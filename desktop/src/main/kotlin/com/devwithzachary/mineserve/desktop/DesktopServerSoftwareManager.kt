@@ -4,6 +4,7 @@ import com.devwithzachary.mineserve.api.MineServeHttpClient
 import com.devwithzachary.mineserve.core.CoreLog
 import com.devwithzachary.mineserve.engine.ServerSoftwareCatalog
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.model.ServerBuildInfo
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.model.determineJavaVersion
 import com.devwithzachary.mineserve.util.FileStorageUtils
@@ -181,6 +182,55 @@ class DesktopServerSoftwareManager(
             true
         } catch (e: Exception) {
             CoreLog.e(TAG, "Upgrade failed for ${server.id}", e)
+            false
+        }
+    }
+
+    fun supportsBuildUpdates(type: ServerType): Boolean = type in setOf(
+        ServerType.PAPER,
+        ServerType.PURPUR,
+        ServerType.FOLIA,
+        ServerType.VELOCITY,
+        ServerType.BEDROCK_GEYSER
+    )
+
+    suspend fun checkForBuildUpdate(server: MinecraftServer): ServerBuildInfo? = withContext(Dispatchers.IO) {
+        val (latestBuild, downloadUrl) = resolveLatestBuild(server.type, server.version) ?: return@withContext null
+        ServerBuildInfo(
+            currentBuild = server.serverBuild,
+            latestBuild = latestBuild,
+            isUpdateAvailable = latestBuild.isNotBlank() && latestBuild != server.serverBuild,
+            downloadUrl = downloadUrl
+        )
+    }
+
+    suspend fun updateServerBuild(
+        server: MinecraftServer,
+        buildInfo: ServerBuildInfo,
+        createBackup: Boolean,
+        processManager: DesktopProcessManager,
+        onProgress: (String, Int) -> Unit
+    ): Boolean = withContext(Dispatchers.IO) {
+        try {
+            if (processManager.isServerRunning(server.id)) {
+                onProgress("Stopping server...", 5)
+                processManager.stopServer(server.id)
+                var waited = 0
+                while (!processManager.isServerFullyStopped(server.id) && waited < 20_000) {
+                    kotlinx.coroutines.delay(250)
+                    waited += 250
+                }
+            }
+            if (createBackup) {
+                onProgress("Creating pre-update backup...", 15)
+                serverRepository.createBackup(server.id, worldOnly = false)
+            }
+            val updated = server.copy(serverBuild = buildInfo.latestBuild)
+            provisionServer(updated, buildInfo.downloadUrl, onProgress)
+            serverRepository.updateServer(updated)
+            true
+        } catch (e: Exception) {
+            CoreLog.e(TAG, "Build update failed for ${server.id}", e)
             false
         }
     }

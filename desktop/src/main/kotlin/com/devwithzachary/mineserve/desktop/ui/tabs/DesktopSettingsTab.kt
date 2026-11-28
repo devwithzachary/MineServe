@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServePreferenceRow
+import com.devwithzachary.mineserve.model.ServerBuildInfo
 import com.devwithzachary.mineserve.designsystem.components.MineServeSettingsGroup
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableMonoText
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
@@ -672,11 +674,109 @@ fun DesktopSettingsTab(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    var checkingBuild by remember(server.id, server.version, server.serverBuild) { mutableStateOf(false) }
+                    var updatingBuild by remember(server.id, server.version, server.serverBuild) { mutableStateOf(false) }
+                    var latestBuildInfo by remember(server.id, server.version, server.serverBuild) { mutableStateOf<ServerBuildInfo?>(null) }
+                    var backupBeforeBuildUpdate by remember(server.id) { mutableStateOf(true) }
+
                     Text(
                         text = "Current: ${server.type.displayName} ${server.version} (Build: ${server.serverBuild ?: "standard"}). Automatically creates a backup before upgrading.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
+
+                    if (viewModel.softwareManager.supportsBuildUpdates(server.type)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FilledTonalButton(
+                                onClick = {
+                                    checkingBuild = true
+                                    viewModel.scope.launch {
+                                        try {
+                                            val info = viewModel.softwareManager.checkForBuildUpdate(server)
+                                            latestBuildInfo = info
+                                            if (info == null) {
+                                                viewModel.showToast("Could not resolve latest build for ${server.type.displayName} ${server.version}")
+                                            } else if (info.isUpdateAvailable) {
+                                                viewModel.showToast("New build available: ${info.latestBuild}")
+                                            } else {
+                                                viewModel.showToast("Already on latest build (${info.latestBuild})")
+                                            }
+                                        } finally {
+                                            checkingBuild = false
+                                        }
+                                    }
+                                },
+                                enabled = !checkingBuild && !updatingBuild && !upgrading,
+                                shape = ShapeDefaults.Small
+                            ) {
+                                Text(if (checkingBuild) "Checking..." else "Check Latest Build")
+                            }
+
+                            latestBuildInfo?.let { info ->
+                                if (info.isUpdateAvailable) {
+                                    Text(
+                                        text = "Build ${info.latestBuild} available (current: ${info.currentBuild ?: "unknown"})",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorScheme.primary
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(
+                                            checked = backupBeforeBuildUpdate,
+                                            onCheckedChange = { backupBeforeBuildUpdate = it }
+                                        )
+                                        Text("Create backup first", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    FilledTonalButton(
+                                        onClick = {
+                                            if (viewModel.processManager.isServerRunning(server.id)) {
+                                                viewModel.showToast("Stop the server before updating builds.")
+                                                return@FilledTonalButton
+                                            }
+                                            updatingBuild = true
+                                            viewModel.scope.launch {
+                                                try {
+                                                    val ok = viewModel.softwareManager.updateServerBuild(
+                                                        server = server,
+                                                        buildInfo = info,
+                                                        createBackup = backupBeforeBuildUpdate,
+                                                        processManager = viewModel.processManager
+                                                    ) { msg, _ ->
+                                                        viewModel.showToast(msg)
+                                                    }
+                                                    if (ok) {
+                                                        latestBuildInfo = info.copy(
+                                                            currentBuild = info.latestBuild,
+                                                            isUpdateAvailable = false
+                                                        )
+                                                        viewModel.showToast("Updated to build ${info.latestBuild}")
+                                                    } else {
+                                                        viewModel.showToast("Build update failed")
+                                                    }
+                                                } finally {
+                                                    updatingBuild = false
+                                                }
+                                            }
+                                        },
+                                        enabled = !updatingBuild && !checkingBuild && !upgrading,
+                                        shape = ShapeDefaults.Small
+                                    ) {
+                                        Text(if (updatingBuild) "Updating..." else "Update Build")
+                                    }
+                                } else {
+                                    Text(
+                                        text = "Up to date on build ${info.latestBuild}.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
                             value = targetVersion,
