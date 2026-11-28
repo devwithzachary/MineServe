@@ -135,6 +135,54 @@ internal class DesktopWebFilesAndBackupHandlers(
                     processManager.sendCommand(server.id, "kick $name $kickReason")
                     true
                 }
+                "gamemode" -> {
+                    val mode = j.optString("mode", "").trim().lowercase()
+                    if (name.isBlank() || mode !in setOf("survival", "creative", "adventure", "spectator")) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Valid player name and gamemode are required"))
+                        return
+                    }
+                    if (!running) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Server is not running"))
+                        return
+                    }
+                    processManager.sendCommand(server.id, "gamemode $mode $name")
+                    true
+                }
+                "teleport" -> {
+                    val target = j.optString("target", "").trim()
+                    val x = j.optString("x", "").trim()
+                    val y = j.optString("y", "").trim()
+                    val z = j.optString("z", "").trim()
+                    if (name.isBlank() || !running) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", if (name.isBlank()) "Player name is required" else "Server is not running"))
+                        return
+                    }
+                    val coordRegex = Regex("""^~?-?\d+(?:\.\d+)?$|^~$""")
+                    val destination = when {
+                        target.isNotBlank() && !target.contains('\n') && !target.contains('\r') && !target.contains(' ') -> target
+                        coordRegex.matches(x) && coordRegex.matches(y) && coordRegex.matches(z) -> "$x $y $z"
+                        else -> {
+                            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Valid teleport target or coordinates required"))
+                            return
+                        }
+                    }
+                    processManager.sendCommand(server.id, "tp $name $destination")
+                    true
+                }
+                "give" -> {
+                    val item = j.optString("item", "").trim()
+                    val amount = j.optInt("amount", 1).coerceIn(1, 640)
+                    if (name.isBlank() || !Regex("""^[a-zA-Z0-9_:-]{1,64}$""").matches(item)) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Valid player name and item ID are required"))
+                        return
+                    }
+                    if (!running) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Server is not running"))
+                        return
+                    }
+                    processManager.sendCommand(server.id, "give $name $item $amount")
+                    true
+                }
                 else -> {
                     DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown player action: $sub"))
                     return

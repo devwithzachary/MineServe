@@ -543,6 +543,56 @@ internal class WebAdminApiHandlers(
                     return badRequest("Server is not running")
                 }
             }
+            "gamemode" -> {
+                val name = json.optString("name", "").trim()
+                val mode = json.optString("mode", "").trim().lowercase()
+                if (name.isBlank()) return badRequest("Player name is required")
+                if (mode !in setOf("survival", "creative", "adventure", "spectator")) {
+                    return badRequest("Invalid gamemode: $mode")
+                }
+                if (!running) return badRequest("Server is not running")
+                processManager.sendCommand(serverId, "gamemode $mode $name")
+                true
+            }
+            "teleport" -> {
+                val name = json.optString("name", "").trim()
+                val target = json.optString("target", "").trim()
+                val x = json.optString("x", "").trim()
+                val y = json.optString("y", "").trim()
+                val z = json.optString("z", "").trim()
+                if (name.isBlank()) return badRequest("Player name is required")
+                if (!running) return badRequest("Server is not running")
+                val destination = when {
+                    target.isNotBlank() -> {
+                        if (target.contains('\n') || target.contains('\r') || target.contains(' ')) {
+                            return badRequest("Invalid teleport target")
+                        }
+                        target
+                    }
+                    x.isNotBlank() && y.isNotBlank() && z.isNotBlank() -> {
+                        val coordRegex = Regex("""^~?-?\d+(?:\.\d+)?$|^~$""")
+                        if (!coordRegex.matches(x) || !coordRegex.matches(y) || !coordRegex.matches(z)) {
+                            return badRequest("Invalid teleport coordinates")
+                        }
+                        "$x $y $z"
+                    }
+                    else -> return badRequest("Teleport target or coordinates required")
+                }
+                processManager.sendCommand(serverId, "tp $name $destination")
+                true
+            }
+            "give" -> {
+                val name = json.optString("name", "").trim()
+                val item = json.optString("item", "").trim()
+                val amount = json.optInt("amount", 1).coerceIn(1, 640)
+                if (name.isBlank()) return badRequest("Player name is required")
+                if (!Regex("""^[a-zA-Z0-9_:-]{1,64}$""").matches(item)) {
+                    return badRequest("Invalid item identifier")
+                }
+                if (!running) return badRequest("Server is not running")
+                processManager.sendCommand(serverId, "give $name $item $amount")
+                true
+            }
             else -> return notFound("Unknown player action: $endpoint")
         }
 

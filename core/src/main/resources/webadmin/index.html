@@ -1675,6 +1675,70 @@
     </form>
   </dialog>
 
+  <!-- Player Action Modal -->
+  <dialog id="player-action-modal" class="m3-dialog-native m3-dialog--md">
+    <div class="modal-header">
+      <h3 id="player-action-title">Manage Player</h3>
+      <button id="close-player-action-modal" class="btn-icon" type="button" aria-label="Close">
+        <svg class="ms-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+    <div class="settings-layout">
+      <div>
+        <div class="form-group">
+          <label>Gamemode</label>
+          <div class="player-quick-bar">
+            <button type="button" class="btn btn-secondary btn-sm" data-gm="survival">Survival</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-gm="creative">Creative</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-gm="adventure">Adventure</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-gm="spectator">Spectator</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Teleport</label>
+          <div class="player-quick-bar" style="margin-bottom:8px;">
+            <select id="pa-tp-player"><option value="">Select target player...</option></select>
+            <button type="button" id="pa-tp-player-btn" class="btn btn-secondary btn-sm">TP to Player</button>
+          </div>
+          <div class="player-quick-bar">
+            <input type="text" id="pa-tp-x" value="0" placeholder="X" style="max-width:74px;">
+            <input type="text" id="pa-tp-y" value="64" placeholder="Y" style="max-width:74px;">
+            <input type="text" id="pa-tp-z" value="0" placeholder="Z" style="max-width:74px;">
+            <button type="button" id="pa-tp-coords-btn" class="btn btn-secondary btn-sm">TP Coords</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Give Item</label>
+          <div class="player-quick-bar" style="margin-bottom:8px;">
+            <button type="button" class="btn btn-ghost btn-sm" data-give-item="minecraft:diamond">Diamond</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-give-item="minecraft:iron_ingot">Iron</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-give-item="minecraft:cooked_beef">Steak</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-give-item="minecraft:golden_apple">Golden Apple</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-give-item="minecraft:ender_pearl">Ender Pearl</button>
+          </div>
+          <div class="player-quick-bar">
+            <input type="text" id="pa-give-item" value="minecraft:diamond" placeholder="minecraft:diamond">
+            <input type="number" id="pa-give-amount" value="16" min="1" max="640" style="max-width:84px;">
+            <button type="button" id="pa-give-btn" class="btn btn-secondary btn-sm">Give</button>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="pa-mod-reason">Kick / Ban Reason</label>
+          <div class="player-quick-bar" style="margin-bottom:8px;">
+            <button type="button" class="btn btn-ghost btn-sm" data-ban-reason="Griefing">Griefing</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-ban-reason="Cheating / Hacking">Cheating</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-ban-reason="Spam / Harassment">Spam</button>
+          </div>
+          <div class="player-quick-bar">
+            <input type="text" id="pa-mod-reason" placeholder="Reason (optional)">
+            <button type="button" id="pa-kick-btn" class="btn btn-secondary btn-sm">Kick</button>
+            <button type="button" id="pa-ban-btn" class="btn btn-danger btn-sm">Ban</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Session Expiry Modal -->
   <dialog id="session-expired-modal" class="m3-dialog-native m3-dialog--sm">
     <div class="modal-header">

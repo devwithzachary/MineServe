@@ -352,6 +352,51 @@ function bindCoreEvents() {
       });
     });
 
+    $("close-player-action-modal")?.addEventListener("click", () => closeDialog("player-action-modal"));
+    document.querySelectorAll("[data-gm]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.managingPlayer) playerListAction("gamemode", { name: state.managingPlayer, mode: btn.dataset.gm });
+      });
+    });
+    $("pa-tp-player-btn")?.addEventListener("click", () => {
+      const target = ($("pa-tp-player")?.value || "").trim();
+      if (!target) { showToast("Select a target player", "error"); return; }
+      if (state.managingPlayer) playerListAction("teleport", { name: state.managingPlayer, target });
+    });
+    $("pa-tp-coords-btn")?.addEventListener("click", () => {
+      const x = ($("pa-tp-x")?.value || "").trim();
+      const y = ($("pa-tp-y")?.value || "").trim();
+      const z = ($("pa-tp-z")?.value || "").trim();
+      if (state.managingPlayer) playerListAction("teleport", { name: state.managingPlayer, x, y, z });
+    });
+    document.querySelectorAll("[data-give-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if ($("pa-give-item")) $("pa-give-item").value = btn.dataset.giveItem || "minecraft:diamond";
+      });
+    });
+    $("pa-give-btn")?.addEventListener("click", () => {
+      const item = ($("pa-give-item")?.value || "").trim();
+      const amount = parseInt($("pa-give-amount")?.value || "1", 10);
+      if (state.managingPlayer && item) playerListAction("give", { name: state.managingPlayer, item, amount });
+    });
+    document.querySelectorAll("[data-ban-reason]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if ($("pa-mod-reason")) $("pa-mod-reason").value = btn.dataset.banReason || "";
+      });
+    });
+    $("pa-kick-btn")?.addEventListener("click", async () => {
+      if (!state.managingPlayer) return;
+      const reason = ($("pa-mod-reason")?.value || "").trim() || "Kicked via Web Admin";
+      await playerListAction("kick", { name: state.managingPlayer, reason });
+      closeDialog("player-action-modal");
+    });
+    $("pa-ban-btn")?.addEventListener("click", async () => {
+      if (!state.managingPlayer) return;
+      const reason = ($("pa-mod-reason")?.value || "").trim() || "Banned via Web Admin";
+      await playerListAction("ban", { action: "add", name: state.managingPlayer, reason });
+      closeDialog("player-action-modal");
+    });
+
     $("plugins-filter-input")?.addEventListener("input", (e) => {
       state.pluginsFilter = e.target.value || "";
       renderInstalledPlugins();

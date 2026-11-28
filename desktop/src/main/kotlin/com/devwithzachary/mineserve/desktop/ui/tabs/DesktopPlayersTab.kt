@@ -97,11 +97,28 @@ fun DesktopPlayersTab(
     var activeFilter by remember { mutableStateOf(DesktopPlayerFilter.ONLINE) }
     var playerLists by remember(server.id) { mutableStateOf(ServerPlayerLists()) }
     var pendingAction by remember { mutableStateOf<PendingPlayerAction?>(null) }
+    var managingPlayer by remember { mutableStateOf<String?>(null) }
 
     val onlinePlayers = metrics?.onlinePlayers ?: emptyList()
 
     LaunchedEffect(server.id, onlinePlayers) {
         playerLists = viewModel.loadPlayerLists(server.id)
+    }
+
+    managingPlayer?.let { targetName ->
+        DesktopPlayerActionDialog(
+            playerName = targetName,
+            onlinePlayers = onlinePlayers,
+            onDismiss = { managingPlayer = null },
+            onSendCommand = { cmd ->
+                viewModel.processManager.sendCommand(server.id, cmd)
+                viewModel.showToast("Sent: $cmd")
+            },
+            onBanWithReason = { target, reason ->
+                viewModel.runPlayerListAction(server.id, "ban", target, reason)
+                playerLists = viewModel.loadPlayerLists(server.id)
+            }
+        )
     }
 
     pendingAction?.let { action ->
@@ -392,6 +409,12 @@ fun DesktopPlayersTab(
                                             }
                                         }
                                         if (row.isOnline) {
+                                            FilledTonalButton(
+                                                onClick = { managingPlayer = row.title },
+                                                shape = ShapeDefaults.Small
+                                            ) {
+                                                Text("Manage")
+                                            }
                                             FilledTonalButton(
                                                 onClick = {
                                                     pendingAction = PendingPlayerAction(

@@ -179,6 +179,7 @@ function renderPlayersRoster() {
     let actionsHtml = "";
     if (r.kind === "online") {
       actionsHtml = `
+        <button type="button" class="btn btn-secondary btn-sm roster-manage-btn" data-name="${escapeHtml(r.title)}">Manage</button>
         ${r.isOp
           ? `<button type="button" class="btn btn-secondary btn-sm roster-deop-btn" data-name="${escapeHtml(r.title)}">De-OP</button>`
           : `<button type="button" class="btn btn-secondary btn-sm roster-op-btn" data-name="${escapeHtml(r.title)}">OP</button>`}
@@ -211,6 +212,9 @@ function renderPlayersRoster() {
     `;
   }).join("");
 
+  table.querySelectorAll(".roster-manage-btn").forEach((b) => {
+    b.addEventListener("click", () => openPlayerActionModal(b.dataset.name));
+  });
   table.querySelectorAll(".roster-op-btn").forEach((b) => {
     b.addEventListener("click", () => playerListAction("ops", { action: "add", name: b.dataset.name, level: 4 }));
   });
@@ -241,6 +245,21 @@ function renderPlayersRoster() {
   table.querySelectorAll(".roster-pardonip-btn").forEach((b) => {
     b.addEventListener("click", () => playerListAction("ban-ip", { action: "remove", ip: b.dataset.ip }));
   });
+}
+
+function openPlayerActionModal(playerName) {
+  if (!playerName) return;
+  state.managingPlayer = playerName;
+  const titleEl = $("player-action-title");
+  if (titleEl) titleEl.textContent = `Manage ${playerName}`;
+  const tpSelect = $("pa-tp-player");
+  if (tpSelect) {
+    const others = (state.playersData?.onlinePlayers || []).filter((p) => p.toLowerCase() !== playerName.toLowerCase());
+    tpSelect.innerHTML = `<option value="">Select target player...</option>` +
+      others.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+  }
+  if ($("pa-mod-reason")) $("pa-mod-reason").value = "";
+  openDialog("player-action-modal");
 }
 
 async function playerListAction(endpoint, payload) {
