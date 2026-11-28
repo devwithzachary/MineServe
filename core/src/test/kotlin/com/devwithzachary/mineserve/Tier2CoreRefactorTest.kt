@@ -9,6 +9,7 @@ import com.devwithzachary.mineserve.model.ScheduleFrequency
 import com.devwithzachary.mineserve.model.ScheduledTask
 import com.devwithzachary.mineserve.model.ScheduledTaskType
 import com.devwithzachary.mineserve.model.ServerType
+import com.devwithzachary.mineserve.net.http.WebHttpUtils
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import java.io.File
 import java.nio.file.Files
@@ -81,5 +82,16 @@ class Tier2CoreRefactorTest {
         } finally {
             root.deleteRecursively()
         }
+    }
+
+    @Test
+    fun webHttpUtilsResolvesModularStaticAssetsSafely() {
+        assertEquals("index.html", WebHttpUtils.resolveStaticAssetName("/"))
+        assertEquals("js/core.js", WebHttpUtils.resolveStaticAssetName("/js/core.js"))
+        assertEquals("css/base.css", WebHttpUtils.resolveStaticAssetName("/css/base.css"))
+        assertEquals("application/javascript; charset=utf-8", WebHttpUtils.contentTypeForAsset("js/core.js"))
+        assertEquals("text/css; charset=utf-8", WebHttpUtils.contentTypeForAsset("css/base.css"))
+        assertNull(WebHttpUtils.resolveStaticAssetName("/js/../secret.js"))
+        assertNull(WebHttpUtils.resolveStaticAssetName("/css/Sub/bad.css"))
     }
 }

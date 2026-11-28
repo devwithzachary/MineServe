@@ -908,39 +908,19 @@ class DesktopWebServer(
     }
 
     private fun serveStaticAsset(out: OutputStream, path: String) {
-        val clean = when (path) {
-            "/", "/index.html" -> "webadmin/index.html"
-            "/mineserve-m3-tokens.css" -> "webadmin/mineserve-m3-tokens.css"
-            "/app.js" -> "webadmin/app.js"
-            "/styles.css" -> "webadmin/styles.css"
-            "/logo.png" -> "webadmin/logo.png"
-            "/fonts/plus-jakarta-sans-400.woff2" -> "webadmin/fonts/plus-jakarta-sans-400.woff2"
-            "/fonts/plus-jakarta-sans-500.woff2" -> "webadmin/fonts/plus-jakarta-sans-500.woff2"
-            "/fonts/plus-jakarta-sans-600.woff2" -> "webadmin/fonts/plus-jakarta-sans-600.woff2"
-            "/fonts/plus-jakarta-sans-700.woff2" -> "webadmin/fonts/plus-jakarta-sans-700.woff2"
-            "/fonts/jetbrains-mono-400.woff2" -> "webadmin/fonts/jetbrains-mono-400.woff2"
-            "/fonts/jetbrains-mono-700.woff2" -> "webadmin/fonts/jetbrains-mono-700.woff2"
-            else -> null
-        }
-        if (clean == null) {
+        val assetName = WebHttpUtils.resolveStaticAssetName(path)
+        if (assetName == null) {
             DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Asset not found"))
             return
         }
+        val clean = "webadmin/$assetName"
         val stream = javaClass.classLoader.getResourceAsStream(clean)
         if (stream == null) {
             DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Asset missing from classpath: $clean"))
             return
         }
         val bytes = stream.use { it.readBytes() }
-        val contentType = when {
-            clean.endsWith(".html") -> "text/html; charset=utf-8"
-            clean.endsWith(".js") -> "application/javascript; charset=utf-8"
-            clean.endsWith(".css") -> "text/css; charset=utf-8"
-            clean.endsWith(".woff2") -> "font/woff2"
-            clean.endsWith(".svg") -> "image/svg+xml"
-            clean.endsWith(".png") -> "image/png"
-            else -> "application/octet-stream"
-        }
+        val contentType = WebHttpUtils.contentTypeForAsset(clean)
         val extraHeaders = if (clean.endsWith(".woff2")) {
             mapOf("Cache-Control" to "public, max-age=31536000, immutable")
         } else {

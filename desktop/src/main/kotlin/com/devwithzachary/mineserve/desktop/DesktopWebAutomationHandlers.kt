@@ -1,0 +1,238 @@
+package com.devwithzachary.mineserve.desktop
+
+import com.devwithzachary.mineserve.api.MineServeHttpClient
+import com.devwithzachary.mineserve.api.ModrinthApiClient
+import com.devwithzachary.mineserve.auth.PanelUser
+import com.devwithzachary.mineserve.auth.Permission
+import com.devwithzachary.mineserve.auth.UserRepository
+import com.devwithzachary.mineserve.engine.ChunkOptimizer
+import com.devwithzachary.mineserve.model.ChunkPruneOptions
+import com.devwithzachary.mineserve.model.DimensionType
+import com.devwithzachary.mineserve.model.DiscordWebhookConfig
+import com.devwithzachary.mineserve.model.InhabitedTimeThreshold
+import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.model.ProxyRoute
+import com.devwithzachary.mineserve.model.ProxyServerConfig
+import com.devwithzachary.mineserve.model.ScheduleFrequency
+import com.devwithzachary.mineserve.model.ScheduledTask
+import com.devwithzachary.mineserve.model.ScheduledTaskType
+import com.devwithzachary.mineserve.model.ServerType
+import com.devwithzachary.mineserve.model.TunnelProvider
+import com.devwithzachary.mineserve.model.WebMapPluginType
+import com.devwithzachary.mineserve.net.http.WebHttpUtils
+import com.devwithzachary.mineserve.net.portforward.PortForwardProtocol
+import com.devwithzachary.mineserve.util.FileStorageUtils
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.OutputStream
+import java.util.UUID
+import java.util.zip.ZipOutputStream
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+
+
+
+internal class DesktopWebAutomationHandlers(
+    private val paths: DesktopDataPaths,
+    private val serverRepository: DesktopServerRepository,
+    private val processManager: DesktopProcessManager,
+    private val userRepository: UserRepository
+) {
+
+    fun handlePerformanceRoutes(
+        out: OutputStream,
+        method: String,
+        server: MinecraftServer,
+        sub: String?,
+        currentUser: PanelUser,
+        effectiveIp: String,
+        requirePerm: (Permission) -> Boolean
+    ) {
+        if (sub == "aikar" && method == "POST") {
+            if (!requirePerm(Permission.SERVER_SETTINGS_WRITE)) return
+            val aikar = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1"
+            serverRepository.updateServer(server.copy(jvmArgs = aikar))
+            userRepository.recordAudit(currentUser, "AIKAR_APPLY", server.name, "Applied Aikar's G1GC flags", effectiveIp)
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
+        } else {
+            val m = processManager.serverMetrics.value[server.id]
+            val serverDir = serverRepository.getServerDirectory(server.id)
+            val diskBytes = FileStorageUtils.calculateDirectorySize(serverDir)
+            val freeBytes = paths.rootDir.usableSpace
+            DesktopWebJsonUtils.sendJson(
+                out, 200, "OK",
+                JSONObject()
+                    .put("status", processManager.getServerStatus(server.id).name)
+                    .put("cpuPercentage", m?.cpuPercentage?.toDouble() ?: 0.0)
+                    .put("ramUsedMb", m?.ramUsedMb ?: 0L)
+                    .put("ramMaxMb", server.allocatedRamMb)
+                    .put("allocatedRamMb", server.allocatedRamMb)
+                    .put("tps", m?.tps ?: 20.0)
+                    .put("mspt", m?.mspt ?: 0.0)
+                    .put("uptimeSeconds", m?.uptimeSeconds ?: 0L)
+                    .put("serverStorageBytes", diskBytes)
+                    .put("freeDeviceStorageBytes", freeBytes)
+                    .put("aikarApplied", server.jvmArgs.contains("G1NewSizePercent"))
+            )
+        }
+    }
+
+
+    fun handleAutomationRoutes(
+        out: OutputStream,
+        method: String,
+        server: MinecraftServer,
+        sub: String?,
+        subAction: String? = null,
+        body: String,
+        currentUser: PanelUser,
+        effectiveIp: String
+    ) {
+        val cfg = server.automationConfig
+        when {
+            sub == null && method == "GET" -> {
+                val arr = JSONArray()
+                cfg.scheduledTasks.forEach { t ->
+                    arr.put(
+                        JSONObject()
+                            .put("id", t.id)
+                            .put("name", t.name)
+                            .put("enabled", t.enabled)
+                            .put("taskType", t.taskType.name)
+                            .put("taskTypeDisplay", t.taskType.displayName)
+                            .put("frequency", t.frequency.name)
+                            .put("frequencyDescription", t.frequencyDescription)
+                            .put("intervalMinutes", t.intervalMinutes)
+                            .put("dailyHour", t.dailyHour)
+                            .put("dailyMinute", t.dailyMinute)
+                            .put("cronExpression", t.cronExpression)
+                            .put("command", t.command)
+                            .put("backupRetentionCount", t.backupRetentionCount)
+                            .put("lastRunTimestamp", t.lastRunTimestamp)
+                    )
+                }
+                DesktopWebJsonUtils.sendJson(
+                    out, 200, "OK",
+                    JSONObject()
+                        .put("idleSleepEnabled", cfg.idleSleepEnabled)
+                        .put("idleSleepTimeoutMinutes", cfg.idleSleepTimeoutMinutes)
+                        .put("autoWakeOnPing", cfg.autoWakeOnPing)
+                        .put("scheduledTasks", arr)
+                )
+            }
+            sub == null && method == "POST" -> {
+                val j = DesktopWebJsonUtils.parseJson(body)
+                val updated = cfg.copy(
+                    idleSleepEnabled = j.optBoolean("idleSleepEnabled", cfg.idleSleepEnabled),
+                    idleSleepTimeoutMinutes = j.optInt("idleSleepTimeoutMinutes", cfg.idleSleepTimeoutMinutes).coerceIn(1, 240),
+                    autoWakeOnPing = j.optBoolean("autoWakeOnPing", cfg.autoWakeOnPing)
+                )
+                serverRepository.updateServer(server.copy(automationConfig = updated))
+                userRepository.recordAudit(currentUser, "AUTOMATION_SAVE", server.name, "Updated automation settings", effectiveIp)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
+            }
+            sub == "tasks" && method == "POST" -> {
+                val j = DesktopWebJsonUtils.parseJson(body)
+                val act = (subAction?.takeIf { it.isNotBlank() } ?: j.optString("action", "add")).lowercase()
+                val tasks = cfg.scheduledTasks.toMutableList()
+                when (act) {
+                    "add" -> {
+                        val tType = runCatching { ScheduledTaskType.valueOf(j.optString("taskType", "WORLD_BACKUP")) }.getOrDefault(ScheduledTaskType.WORLD_BACKUP)
+                        val freq = runCatching { ScheduleFrequency.valueOf(j.optString("frequency", "INTERVAL")) }.getOrDefault(ScheduleFrequency.INTERVAL)
+                        tasks.add(
+                            ScheduledTask(
+                                id = UUID.randomUUID().toString().take(8),
+                                serverId = server.id,
+                                name = j.optString("name", tType.displayName).trim().ifBlank { tType.displayName },
+                                enabled = true,
+                                taskType = tType,
+                                frequency = freq,
+                                intervalMinutes = j.optInt("intervalMinutes", 360).coerceAtLeast(1),
+                                dailyHour = j.optInt("dailyHour", 4).coerceIn(0, 23),
+                                dailyMinute = j.optInt("dailyMinute", 0).coerceIn(0, 59),
+                                cronExpression = j.optString("cronExpression", ""),
+                                command = j.optString("command", ""),
+                                backupRetentionCount = j.optInt("backupRetentionCount", 5).coerceIn(1, 50)
+                            )
+                        )
+                    }
+                    "toggle" -> {
+                        val tid = j.optString("taskId", "")
+                        val idx = tasks.indexOfFirst { it.id == tid }
+                        if (idx >= 0) tasks[idx] = tasks[idx].copy(enabled = !tasks[idx].enabled)
+                    }
+                    "delete" -> {
+                        val tid = j.optString("taskId", "")
+                        tasks.removeAll { it.id == tid }
+                    }
+                }
+                serverRepository.updateServer(server.copy(automationConfig = cfg.copy(scheduledTasks = tasks)))
+                userRepository.recordAudit(currentUser, "AUTOMATION_TASK_${act.uppercase()}", server.name, act, effectiveIp)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
+            }
+            else -> DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+        }
+    }
+
+    fun handleDiscordRoutes(
+        out: OutputStream,
+        method: String,
+        server: MinecraftServer,
+        sub: String?,
+        body: String,
+        currentUser: PanelUser,
+        effectiveIp: String
+    ) {
+        val cfg = server.discordWebhookConfig
+        when {
+            sub == null && method == "GET" -> {
+                DesktopWebJsonUtils.sendJson(
+                    out, 200, "OK",
+                    JSONObject()
+                        .put("enabled", cfg.enabled)
+                        .put("webhookUrl", cfg.webhookUrl)
+                        .put("notifyServerStart", cfg.notifyServerStart)
+                        .put("notifyServerStop", cfg.notifyServerStop)
+                        .put("notifyServerCrash", cfg.notifyServerCrash)
+                        .put("notifyPlayerJoin", cfg.notifyPlayerJoin)
+                        .put("notifyPlayerLeave", cfg.notifyPlayerLeave)
+                        .put("notifyBackupComplete", cfg.notifyBackupComplete)
+                        .put("includePlayerSkins", cfg.includePlayerSkins)
+                )
+            }
+            sub == null && method == "POST" -> {
+                val j = DesktopWebJsonUtils.parseJson(body)
+                val updated = DiscordWebhookConfig(
+                    enabled = j.optBoolean("enabled", cfg.enabled),
+                    webhookUrl = j.optString("webhookUrl", cfg.webhookUrl).trim(),
+                    notifyServerStart = j.optBoolean("notifyServerStart", cfg.notifyServerStart),
+                    notifyServerStop = j.optBoolean("notifyServerStop", cfg.notifyServerStop),
+                    notifyServerCrash = j.optBoolean("notifyServerCrash", cfg.notifyServerCrash),
+                    notifyPlayerJoin = j.optBoolean("notifyPlayerJoin", cfg.notifyPlayerJoin),
+                    notifyPlayerLeave = j.optBoolean("notifyPlayerLeave", cfg.notifyPlayerLeave),
+                    notifyBackupComplete = j.optBoolean("notifyBackupComplete", cfg.notifyBackupComplete),
+                    includePlayerSkins = j.optBoolean("includePlayerSkins", cfg.includePlayerSkins)
+                )
+                serverRepository.updateServer(server.copy(discordWebhookConfig = updated))
+                userRepository.recordAudit(currentUser, "DISCORD_SAVE", server.name, "Updated Discord webhook", effectiveIp)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
+            }
+            sub == "test" && method == "POST" -> {
+                val url = DesktopWebJsonUtils.parseJson(body).optString("webhookUrl", cfg.webhookUrl).trim()
+                val res = kotlinx.coroutines.runBlocking {
+                    com.devwithzachary.mineserve.net.discord.DiscordWebhookClient.sendTestMessage(url, server.name)
+                }
+                res.fold(
+                    onSuccess = { DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true)) },
+                    onFailure = { err -> DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Discord webhook test failed.")) }
+                )
+            }
+            else -> DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+        }
+    }
+
+
+}

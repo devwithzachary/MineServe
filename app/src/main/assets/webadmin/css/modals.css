@@ -1,0 +1,268 @@
+/* Modals, Progress, Toasts, Audit Log & Live Map */
+
+dialog.m3-dialog-native {
+  border: none;
+  border-radius: var(--md-sys-shape-extra-large);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  padding: 24px;
+  width: min(600px, calc(100vw - 32px));
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--ms-elevation-popover);
+  margin: auto;
+}
+
+dialog.m3-dialog-native.m3-dialog--sm {
+  width: min(440px, calc(100vw - 32px));
+}
+
+dialog.m3-dialog-native.m3-dialog--md {
+  width: min(720px, calc(100vw - 32px));
+}
+
+dialog.m3-dialog-native.m3-dialog--lg {
+  width: min(880px, calc(100vw - 32px));
+}
+
+dialog.m3-dialog-native.m3-dialog--xl {
+  width: min(940px, calc(100vw - 32px));
+}
+
+dialog.m3-dialog-native::backdrop {
+  background: var(--md-sys-color-scrim);
+}
+
+dialog.m3-dialog-native:not([open]) {
+  display: none;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--md-sys-color-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  border: none;
+  border-radius: var(--md-sys-shape-extra-large);
+  padding: 24px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.eula-box {
+  margin: 10px 0 14px;
+}
+
+.eula-box a {
+  color: var(--md-sys-color-primary);
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.progress-box {
+  background: var(--md-sys-color-surface-container);
+  border: none;
+  border-radius: var(--md-sys-shape-medium);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.progress-text-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.progress-track {
+  height: 8px;
+  background: var(--md-sys-color-surface-container-highest);
+  border-radius: var(--md-sys-shape-full);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--md-sys-color-primary);
+  transition: width 0.25s ease;
+}
+
+.toast-container {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 100;
+}
+
+.toast {
+  background: var(--md-sys-color-surface-container-highest);
+  border: none;
+  color: var(--md-sys-color-on-surface);
+  padding: 11px 16px;
+  border-radius: var(--md-sys-shape-medium);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--ms-elevation-popover);
+}
+
+.toast.success {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.toast.error {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.files-list.drag-over {
+  outline: 2px dashed var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.audit-filters-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.audit-table-wrap {
+  flex: 1;
+  overflow: auto;
+  border-radius: var(--md-sys-shape-large);
+  background: var(--md-sys-color-surface-container);
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: transparent;
+  font-size: 13px;
+}
+
+.audit-table th,
+.audit-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant-divider);
+  vertical-align: top;
+}
+
+.audit-table tr:last-child td {
+  border-bottom: none;
+}
+
+.audit-table th {
+  position: sticky;
+  top: 0;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  z-index: 1;
+}
+
+.livemap-frame {
+  width: 100%;
+  height: 60vh;
+  border: none;
+  border-radius: var(--md-sys-shape-large);
+  background: var(--ms-console-bg);
+  margin-top: 10px;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.legend-cpu {
+  background: var(--md-sys-color-primary);
+}
+
+.legend-ram {
+  background: var(--md-sys-color-tertiary);
+}
+
+.legend-tps {
+  background: var(--md-sys-color-warning);
+}
+
+.perf-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.chart-wrap {
+  width: 100%;
+  height: 220px;
+  position: relative;
+  background: var(--md-sys-color-surface-container-low);
+  border: none;
+  border-radius: var(--md-sys-shape-medium);
+  overflow: hidden;
+}
+
+#perf-chart-canvas,
+#perf-chart-cpu-canvas,
+#perf-chart-mem-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+

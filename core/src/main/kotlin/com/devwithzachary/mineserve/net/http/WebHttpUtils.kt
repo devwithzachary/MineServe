@@ -137,4 +137,34 @@ object WebHttpUtils {
         }
         out.flush()
     }
+
+    private val STATIC_FONT_REGEX = Regex("^/fonts/[a-z0-9_-]+\\.woff2$")
+    private val STATIC_JS_REGEX = Regex("^/js/[a-z0-9_-]+\\.js$")
+    private val STATIC_CSS_REGEX = Regex("^/css/[a-z0-9_-]+\\.css$")
+
+    fun resolveStaticAssetName(path: String): String? {
+        return when {
+            path == "/" || path == "/index.html" -> "index.html"
+            path == "/mineserve-m3-tokens.css" -> "mineserve-m3-tokens.css"
+            path == "/styles.css" -> "styles.css"
+            path == "/app.js" -> "app.js"
+            path == "/logo.png" -> "logo.png"
+            STATIC_FONT_REGEX.matches(path) -> path.removePrefix("/")
+            STATIC_JS_REGEX.matches(path) -> path.removePrefix("/")
+            STATIC_CSS_REGEX.matches(path) -> path.removePrefix("/")
+            else -> null
+        }
+    }
+
+    fun contentTypeForAsset(assetName: String): String {
+        return when {
+            assetName.endsWith(".html") -> "text/html; charset=utf-8"
+            assetName.endsWith(".css") -> "text/css; charset=utf-8"
+            assetName.endsWith(".js") -> "application/javascript; charset=utf-8"
+            assetName.endsWith(".woff2") -> "font/woff2"
+            assetName.endsWith(".svg") -> "image/svg+xml"
+            assetName.endsWith(".png") -> "image/png"
+            else -> "application/octet-stream"
+        }
+    }
 }

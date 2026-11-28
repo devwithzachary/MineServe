@@ -1,0 +1,442 @@
+"use strict";
+
+async function loadSettings() {
+  if (!state.selectedServerId) return;
+  try {
+    const data = await apiFetch(`/api/servers/${state.selectedServerId}/settings`);
+    state.cachedSettings = data;
+    const srv = data.server || {};
+    const props = data.properties || {};
+
+    $("set-name").value = srv.name || "";
+    configureRamSlider("set-ram", srv.allocatedRamMb || getDeviceRamBounds().defaultMb);
+    $("set-java").value = String(srv.javaVersion || 21);
+    $("set-port").value = props.serverPort || srv.port || 25565;
+    $("set-jvm-args").value = srv.jvmArgs || "";
+    $("set-autostart").checked = !!srv.autoStart;
+    $("set-eula").checked = !!srv.eulaAccepted;
+
+    $("prop-motd").value = props.motd || "";
+    $("prop-max-players").value = props.maxPlayers ?? 20;
+    $("prop-gamemode").value = props.gamemode || "survival";
+    $("prop-difficulty").value = props.difficulty || "normal";
+    $("prop-view-distance").value = props.viewDistance ?? 10;
+    $("prop-sim-distance").value = props.simulationDistance ?? 8;
+    $("prop-level-name").value = props.levelName || "world";
+    $("prop-level-seed").value = props.levelSeed || "";
+
+    $("prop-pvp").checked = !!props.pvp;
+    $("prop-hardcore").checked = !!props.hardcore;
+    $("prop-online-mode").checked = !!props.onlineMode;
+    $("prop-whitelist").checked = !!props.whiteList;
+    $("prop-enforce-whitelist").checked = !!props.enforceWhitelist;
+    $("prop-cmd-block").checked = !!props.enableCommandBlock;
+    $("prop-spawn-monsters").checked = !!props.spawnMonsters;
+    $("prop-spawn-animals").checked = !!props.spawnAnimals;
+    $("prop-spawn-npcs").checked = !!props.spawnNpcs;
+    $("prop-allow-flight").checked = !!props.allowFlight;
+    $("prop-allow-nether").checked = !!props.allowNether;
+    $("prop-force-gamemode").checked = !!props.forceGamemode;
+
+    if ($("world-seed-input")) $("world-seed-input").value = props.levelSeed || "";
+    if ($("world-difficulty")) $("world-difficulty").value = props.difficulty || "normal";
+    if ($("world-gamemode")) $("world-gamemode").value = props.gamemode || "survival";
+    if ($("world-allow-nether")) $("world-allow-nether").checked = !!props.allowNether;
+    if ($("world-spawn-monsters")) $("world-spawn-monsters").checked = !!props.spawnMonsters;
+  } catch (e) {
+    showToast(e.message, "error");
+  }
+}
+
+// Players
+
+async function loadAutomation() {
+  if (!state.selectedServerId) return;
+  try {
+    const a = await apiFetch(`/api/servers/${state.selectedServerId}/automation`);
+    $("auto-idle-sleep").checked = !!a.idleSleepEnabled;
+    $("auto-idle-mins").value = a.idleSleepTimeoutMinutes || 10;
+    $("auto-wake-ping").checked = !!a.autoWakeOnPing;
+
+    const list = $("automation-tasks-list");
+    const tasks = a.scheduledTasks || [];
+    if (tasks.length === 0) {
+      list.innerHTML = `<div class="player-sub" style="padding:14px;">No scheduled tasks configured.</div>`;
+      return;
+    }
+    list.innerHTML = tasks.map((t) => `
+      <div class="m3-table-row">
+        <div>
+          <div><strong>${escapeHtml(t.name)}</strong> <span class="m3-chip m3-chip--neutral">${escapeHtml(t.taskTypeDisplay)}</span></div>
+          <div class="player-sub mono" style="margin-top:2px;">${escapeHtml(t.frequencyDescription)}</div>
+        </div>
+        <div class="player-actions">
+          <button class="btn btn-secondary btn-sm task-toggle-btn" data-id="${escapeHtml(t.id)}">${t.enabled ? "Disable" : "Enable"}</button>
+          <button class="btn btn-danger btn-sm task-del-btn" data-id="${escapeHtml(t.id)}">Delete</button>
+        </div>
+      </div>
+    `).join("");
+
+    list.querySelectorAll(".task-toggle-btn").forEach((b) => {
+      b.addEventListener("click", async () => {
+        try {
+          await apiFetch(`/api/servers/${state.selectedServerId}/automation/tasks/toggle`, {
+            method: "POST", body: JSON.stringify({ taskId: b.dataset.id })
+          });
+          loadAutomation();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+    list.querySelectorAll(".task-del-btn").forEach((b) => {
+      b.addEventListener("click", async () => {
+        try {
+          await apiFetch(`/api/servers/${state.selectedServerId}/automation/tasks/delete`, {
+            method: "POST", body: JSON.stringify({ taskId: b.dataset.id })
+          });
+          loadAutomation();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  } catch (e) {
+    showToast(e.message, "error");
+  }
+}
+
+// World
+async function loadWorld() {
+  if (!state.selectedServerId) return;
+  try {
+    const w = await apiFetch(`/api/servers/${state.selectedServerId}/world`);
+    $("world-level-name").textContent = w.levelName || "world";
+    $("world-totals").textContent = `Total Size: ${formatSize(w.totalSizeBytes || 0)} · Estimated Chunks: ${w.totalEstimatedChunks || 0}`;
+    const list = $("world-dimensions-list");
+    list.innerHTML = (w.dimensions || []).map((d) => `
+      <div class="m3-card" style="background:var(--md-sys-color-surface-container-low);display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div>
+          <div style="font-size:15px;font-weight:700;">${escapeHtml(d.displayName)}</div>
+          <div class="dimension-size">${d.exists ? formatSize(d.sizeBytes) : "0 B"}</div>
+          <div class="player-sub mono">${d.exists ? `${d.regionFileCount} regions | ${d.estimatedChunks} chunks` : "Not generated yet"}</div>
+        </div>
+        <button class="btn btn-danger btn-sm btn-full dim-reset-btn" data-dim="${escapeHtml(d.type)}" ${d.exists ? "" : "disabled"}>Reset ${escapeHtml(d.displayName)}</button>
+      </div>
+    `).join("");
+
+    list.querySelectorAll(".dim-reset-btn").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const ok = await showConfirmDialog({
+          title: "Reset Dimension",
+          message: `Reset ${b.dataset.dim}? A world backup will be created automatically first.`,
+          confirmText: "Reset Dimension",
+          destructive: true
+        });
+        if (!ok) return;
+        try {
+          await apiFetch(`/api/servers/${state.selectedServerId}/world/reset`, {
+            method: "POST", body: JSON.stringify({ dimension: b.dataset.dim, createBackup: true })
+          });
+          showToast("Dimension reset complete");
+          loadWorld();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  } catch (e) {
+    showToast(e.message, "error");
+  }
+  loadPregenStatus();
+  loadRegions();
+}
+
+async function loadPregenStatus() {
+  if (!state.selectedServerId) return;
+  try {
+    const p = await apiFetch(`/api/servers/${state.selectedServerId}/world/pregen`);
+    $("pregen-status-text").textContent = p.isRunning ? `${p.statusMessage} (${p.percent}%)` : (p.statusMessage || "Idle");
+    $("pregen-start-btn").classList.toggle("hidden", !!p.isRunning);
+    $("pregen-stop-btn").classList.toggle("hidden", !p.isRunning);
+  } catch (err) { console.warn("WebUI background request failed", err); }
+}
+
+async function loadRegions() {
+  if (!state.selectedServerId) return;
+  const list = $("regions-list");
+  try {
+    const data = await apiFetch(`/api/servers/${state.selectedServerId}/world/regions`);
+    const regions = data.regions || [];
+    if (regions.length === 0) {
+      list.innerHTML = `<div class="player-sub" style="padding:14px;">No .mca region files found.</div>`;
+      return;
+    }
+    list.innerHTML = regions.map((r) => `
+      <div class="m3-table-row">
+        <div>
+          <div class="mono"><strong>${escapeHtml(r.fileName)}</strong></div>
+          <div class="player-sub mono">${escapeHtml(r.dimensionName)} | ${r.chunkCount}/1024 chunks | ${formatSize(r.sizeBytes)}</div>
+        </div>
+        <button class="btn btn-danger btn-sm region-del-btn" data-dim="${escapeHtml(r.dimension)}" data-file="${escapeHtml(r.fileName)}">Delete</button>
+      </div>
+    `).join("");
+    list.querySelectorAll(".region-del-btn").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const ok = await showConfirmDialog({
+          title: "Delete Region File",
+          message: `Delete ${b.dataset.file}? Stop the server first.`,
+          confirmText: "Delete",
+          destructive: true
+        });
+        if (!ok) return;
+        try {
+          await apiFetch(`/api/servers/${state.selectedServerId}/world/regions/delete`, {
+            method: "POST", body: JSON.stringify({ dimension: b.dataset.dim, fileName: b.dataset.file })
+          });
+          showToast(`Deleted ${b.dataset.file}`);
+          loadWorld();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  } catch (err) {
+    list.innerHTML = `<div class="player-sub">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+// Live Map
+async function loadLiveMap() {
+  if (!state.selectedServerId) return;
+  try {
+    const m = await apiFetch(`/api/servers/${state.selectedServerId}/livemap`);
+    const frame = $("livemap-frame");
+    const installBtn = $("livemap-install-btn");
+    const openBtn = $("livemap-open-btn");
+    const uninstallBtn = $("livemap-uninstall-btn");
+    const portRow = $("livemap-port-row");
+    const portInput = $("livemap-port-input");
+    const conflictBanner = $("livemap-conflict-banner");
+
+    const canEditMap = hasPerm("SERVER_SETTINGS_WRITE");
+    installBtn.classList.toggle("hidden", !canEditMap || m.installed || !m.supportsPluginsOrMods);
+    uninstallBtn.classList.toggle("hidden", !canEditMap || !m.installed);
+    portRow.classList.toggle("hidden", !canEditMap || !m.installed);
+    if (m.installed && document.activeElement !== portInput) {
+      portInput.value = m.port;
+    }
+
+    const showMap = m.installed && m.isServerRunning && !m.portConflict;
+    openBtn.classList.toggle("hidden", !showMap);
+    const emptyBox = $("livemap-empty-state");
+    const emptyDesc = $("livemap-empty-desc");
+
+    if (!m.installed) {
+      const msg = m.supportsPluginsOrMods
+        ? "Squaremap is not installed on this server."
+        : "This server software does not support Squaremap.";
+      $("livemap-status-text").textContent = msg;
+      if (emptyDesc) emptyDesc.textContent = msg;
+      emptyBox?.classList.remove("hidden");
+      conflictBanner.classList.add("hidden");
+      frame.classList.add("hidden");
+      frame.src = "about:blank";
+    } else if (m.portConflict) {
+      const suggested = m.suggestedPort || 8081;
+      $("livemap-status-text").textContent = `Port conflict: Squaremap is on port ${m.port}, which is used by Web Admin.`;
+      emptyBox?.classList.add("hidden");
+      conflictBanner.innerHTML = `
+        <span>Squaremap cannot run on port ${m.port} while the Web Admin panel is using it. Switch Squaremap to port ${suggested} and restart the Minecraft server.</span>
+        <button type="button" id="livemap-fix-port-btn" class="btn btn-primary btn-sm">Switch to Port ${suggested}</button>
+      `;
+      conflictBanner.classList.remove("hidden");
+      $("livemap-fix-port-btn").addEventListener("click", async () => {
+        await saveLiveMapPort(suggested);
+      });
+      frame.classList.add("hidden");
+      frame.src = "about:blank";
+    } else if (!m.isServerRunning) {
+      conflictBanner.classList.add("hidden");
+      const msg = `${m.pluginName} is installed (port ${m.port}). Start the server to view the live map.`;
+      $("livemap-status-text").textContent = msg;
+      if (emptyDesc) emptyDesc.textContent = msg;
+      emptyBox?.classList.remove("hidden");
+      frame.classList.add("hidden");
+      frame.src = "about:blank";
+    } else {
+      conflictBanner.classList.add("hidden");
+      emptyBox?.classList.add("hidden");
+      const mapUrl = `${window.location.protocol}//${window.location.hostname}:${m.port}`;
+      $("livemap-status-text").textContent = `${m.pluginName} active at ${mapUrl}`;
+      openBtn.onclick = () => window.open(mapUrl, "_blank", "noopener");
+      if (frame.src !== mapUrl) frame.src = mapUrl;
+      frame.classList.remove("hidden");
+    }
+  } catch (e) {
+    showToast(e.message, "error");
+  }
+}
+
+async function saveLiveMapPort(port) {
+  if (!state.selectedServerId) return;
+  try {
+    await apiFetch(`/api/servers/${state.selectedServerId}/livemap/port`, {
+      method: "POST",
+      body: JSON.stringify({ port: Number(port) })
+    });
+    showToast(`Squaremap port set to ${port}. Restart the server to apply.`);
+    loadLiveMap();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+// Network (Tunnels & Port Forwarding)
+function syncCloudUnlinkedCallouts() {
+  if (state.isPlayStore) {
+    $("tunnel-cloud-unlinked-callout")?.classList.add("hidden");
+    $("backups-cloud-unlinked-callout")?.classList.add("hidden");
+    $("open-cloud-modal-btn")?.classList.add("hidden");
+    return;
+  }
+  const isCloudProvider = $("net-tunnel-provider")?.value === "MINESERVE_CLOUD";
+  $("tunnel-cloud-unlinked-callout")?.classList.toggle("hidden", !isCloudProvider || !!state.cloudLinked);
+  $("backups-cloud-unlinked-callout")?.classList.toggle("hidden", !!state.cloudLinked);
+}
+
+function updateTunnelProviderFields() {
+  const provider = $("net-tunnel-provider").value;
+  document.querySelectorAll("[data-tunnel-provider]").forEach((el) => {
+    el.classList.toggle("hidden", el.dataset.tunnelProvider !== provider);
+  });
+  syncCloudUnlinkedCallouts();
+}
+
+async function loadNetwork(syncForm = true) {
+  if (!state.selectedServerId) return;
+  try {
+    const n = await apiFetch(`/api/servers/${state.selectedServerId}/network`);
+    const tc = n.tunnelConfig || {};
+    const ts = n.tunnelState || {};
+    if (syncForm) {
+      $("net-tunnel-provider").value = tc.provider || "BORE";
+      $("net-bore-host").value = tc.customRelayHost || "bore.pub";
+      $("net-bore-port").value = tc.customRelayPort || 7835;
+      $("net-cloud-subdomain").value = tc.cloudSubdomain || "";
+      $("net-cloud-region").value = tc.cloudRegion || "us-east";
+      $("net-cloud-domain").value = tc.cloudDomain || "play.mineserve.app";
+      $("net-tunnel-autostart").checked = !!tc.autoStart;
+      updateTunnelProviderFields();
+    }
+
+    if (ts.status === "connected") {
+      $("tunnel-status-text").textContent = ts.panelUrl
+        ? `Connected: ${ts.fullAddress} | Panel: ${ts.panelUrl}`
+        : `Connected: ${ts.fullAddress}`;
+    } else if (ts.status === "connecting") {
+      $("tunnel-status-text").textContent = ts.claimUrl ? `Connecting (Claim: ${ts.claimUrl})` : (ts.message || "Connecting...");
+    } else if (ts.status === "error") {
+      $("tunnel-status-text").textContent = `Error: ${ts.errorMessage}`;
+    } else {
+      $("tunnel-status-text").textContent = "Disconnected";
+    }
+
+    const pc = n.portForwardConfig || {};
+    const ps = n.portForwardState || {};
+    if (syncForm) {
+      $("net-pf-protocol").value = pc.protocol || "BOTH";
+      $("net-pf-lease").value = pc.leaseDurationSeconds || 0;
+      $("net-pf-auto").checked = !!pc.autoForward;
+    }
+
+    if (ps.status === "mapped") {
+      $("pf-status-text").textContent = `Mapped: ${ps.directAddress} (${ps.gatewayName})`;
+    } else if (ps.status === "discovering") {
+      $("pf-status-text").textContent = ps.message || "Discovering router...";
+    } else if (ps.status === "failed") {
+      $("pf-status-text").textContent = `Failed: ${ps.reason}`;
+    } else {
+      $("pf-status-text").textContent = n.localIp ? `Idle (Local IP: ${n.localIp})` : "Idle";
+    }
+  } catch (err) { console.warn("WebUI background request failed", err); }
+}
+
+// Backups
+async function loadDiscordWebhook() {
+  if (!state.selectedServerId) return;
+  try {
+    const d = await apiFetch(`/api/servers/${state.selectedServerId}/discord`);
+    $("discord-enabled").checked = !!d.enabled;
+    $("discord-url").value = d.webhookUrl || "";
+    $("discord-start").checked = d.notifyServerStart !== false;
+    $("discord-stop").checked = d.notifyServerStop !== false;
+    $("discord-crash").checked = d.notifyServerCrash !== false;
+    $("discord-join").checked = d.notifyPlayerJoin !== false;
+    $("discord-leave").checked = d.notifyPlayerLeave !== false;
+    $("discord-backup").checked = d.notifyBackupComplete !== false;
+    $("discord-skins").checked = d.includePlayerSkins !== false;
+  } catch (err) { console.warn("WebUI background request failed", err); }
+}
+
+async function loadProxySettings() {
+  if (!state.selectedServerId) return;
+  try {
+    const p = await apiFetch(`/api/servers/${state.selectedServerId}/proxy`);
+    const body = $("proxy-card-body");
+    if (p.isProxy) {
+      $("proxy-card-title").textContent = "Proxy Network & Linked Servers";
+      $("proxy-card-desc").textContent = `Link backend servers to ${p.proxyType}. Applying writes velocity.toml / config.yml.`;
+      const list = p.candidates || [];
+      const rows = list.length === 0
+        ? `<div class="player-sub" style="margin-bottom:10px;">No backend servers found on this device.</div>`
+        : list.map((c) => `
+            <label class="checkbox-label" style="display:flex;margin-bottom:6px;">
+              <input type="checkbox" class="proxy-route-chk" value="${escapeHtml(c.id)}" ${c.linked ? "checked" : ""}>
+              <span>${escapeHtml(c.name)} (${escapeHtml(c.type)} · 127.0.0.1:${c.port} · alias: ${escapeHtml(c.alias)})</span>
+            </label>
+          `).join("");
+      body.innerHTML = `
+        <label class="checkbox-label" style="margin-bottom:10px;"><input type="checkbox" id="proxy-online-mode" ${p.onlineMode ? "checked" : ""}><span>Proxy Online Mode (Mojang Auth)</span></label>
+        <div style="margin-bottom:10px;">${rows}</div>
+        <div class="player-actions">
+          <button type="button" id="proxy-apply-btn" class="btn btn-primary btn-sm">Apply Proxy Config</button>
+          <button type="button" id="proxy-bind-btn" class="btn btn-secondary btn-sm">Apply &amp; Bind Backends to 127.0.0.1</button>
+        </div>
+      `;
+      const saveProxy = async (bindLoopback) => {
+        const linkedServerIds = Array.from(body.querySelectorAll(".proxy-route-chk:checked")).map((el) => el.value);
+        await apiFetch(`/api/servers/${state.selectedServerId}/proxy`, {
+          method: "POST",
+          body: JSON.stringify({
+            onlineMode: $("proxy-online-mode").checked,
+            linkedServerIds,
+            bindBackendsLoopback: bindLoopback
+          })
+        });
+        showToast(bindLoopback ? "Proxy config applied and backends bound to 127.0.0.1" : "Proxy config applied");
+      };
+      $("proxy-apply-btn").addEventListener("click", () => saveProxy(false).catch((e) => showToast(e.message, "error")));
+      $("proxy-bind-btn").addEventListener("click", () => saveProxy(true).catch((e) => showToast(e.message, "error")));
+    } else {
+      $("proxy-card-title").textContent = "Internal Loopback Binding (Proxy Backend)";
+      $("proxy-card-desc").textContent = "Bind server-ip to 127.0.0.1 and set online-mode=false so only Velocity or BungeeCord can reach this server.";
+      body.innerHTML = `
+        <label class="checkbox-label" style="margin-bottom:10px;"><input type="checkbox" id="backend-loopback-chk" ${p.loopbackOnly ? "checked" : ""}><span>Bind strictly to 127.0.0.1 (Proxy Backend Mode)</span></label>
+        <button type="button" id="backend-loopback-save" class="btn btn-primary btn-sm">Save Loopback Mode</button>
+      `;
+      $("backend-loopback-save").addEventListener("click", async () => {
+        try {
+          await apiFetch(`/api/servers/${state.selectedServerId}/proxy`, {
+            method: "POST",
+            body: JSON.stringify({ loopbackOnly: $("backend-loopback-chk").checked })
+          });
+          showToast("Loopback binding updated");
+        } catch (e) {
+          showToast(e.message, "error");
+        }
+      });
+    }
+  } catch (err) { console.warn("WebUI background request failed", err); }
+}
+

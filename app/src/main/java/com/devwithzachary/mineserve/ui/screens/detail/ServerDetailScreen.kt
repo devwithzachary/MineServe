@@ -262,54 +262,10 @@ fun ServerDetailScreen(
     }
 
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.DeleteForever,
-                    contentDescription = null,
-                    tint = colorScheme.error,
-                    modifier = Modifier.size(32.dp)
-                )
-            },
-            title = {
-                Text(
-                    text = stringResource(R.string.detail_delete_confirm_title),
-                    color = colorScheme.onSurface
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.detail_delete_confirm_msg, server.name),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showDeleteDialog = false
-                        onDeleteServer()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colorScheme.error,
-                        contentColor = colorScheme.onError
-                    ),
-                    shape = ShapeDefaults.Medium
-                ) {
-                    Text(text = stringResource(R.string.detail_delete_confirm_btn))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text(
-                        text = stringResource(R.string.cancel),
-                        color = colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            containerColor = colorScheme.surfaceContainerHighest,
-            shape = ShapeDefaults.ExtraLarge
+        ServerDetailDeleteDialog(
+            serverName = server.name,
+            onDismiss = { showDeleteDialog = false },
+            onConfirmDelete = onDeleteServer
         )
     }
 
@@ -513,230 +469,19 @@ fun ServerDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Connection Card: Stacked LAN IP and Remote Tunnel rows
-            val lanAddress = "$localIp:${server.port}"
-            MineServeCard(
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                clipboard.setText(AnnotatedString(lanAddress))
-                                scope.launch { snackbarHostState.showSnackbar("Copied $lanAddress") }
-                            }
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Lan,
-                            contentDescription = null,
-                            tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "LAN",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(52.dp)
-                        )
-                        Text(
-                            text = lanAddress,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = monoFont,
-                                fontWeight = FontWeight.Medium,
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = "Copy LAN address",
-                            tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-
-                    HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.35f))
-
-                    when (tunnelState) {
-                        is TunnelState.Connected -> {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        clipboard.setText(AnnotatedString(tunnelState.fullAddress))
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar("Copied ${tunnelState.fullAddress}")
-                                        }
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Public,
-                                    contentDescription = null,
-                                    tint = colorScheme.tertiary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "Remote",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colorScheme.tertiary,
-                                    modifier = Modifier.width(52.dp)
-                                )
-                                Text(
-                                    text = tunnelState.fullAddress,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = monoFont,
-                                        fontWeight = FontWeight.Medium,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.ContentCopy,
-                                    contentDescription = "Copy remote address",
-                                    tint = colorScheme.tertiary,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-                        is TunnelState.Connecting -> {
-                            val claimUrl = tunnelState.claimUrl
-                            val connectingTint = if (claimUrl != null) colorScheme.tertiary else extended.warning
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = claimUrl != null) {
-                                        if (claimUrl != null) {
-                                            runCatching {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(claimUrl)))
-                                            }
-                                        }
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Public,
-                                    contentDescription = null,
-                                    tint = connectingTint,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "Remote",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = connectingTint,
-                                    modifier = Modifier.width(52.dp)
-                                )
-                                Text(
-                                    text = if (claimUrl != null) "Tap to claim public tunnel" else "Connecting public tunnel...",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                        else -> {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(onClick = onToggleTunnel)
-                                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Public,
-                                    contentDescription = null,
-                                    tint = colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "Remote",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.width(52.dp)
-                                )
-                                Text(
-                                    text = "Tunnel off",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = "Enable",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (tunnelState is TunnelState.Connected || tunnelState is TunnelState.Connecting) {
-                Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    TunnelSecurityWarningCard()
-                }
-            }
-
-            if (server.type.isBedrockNative) {
-                Surface(
-                    shape = ShapeDefaults.Medium,
-                    color = extended.warningContainer,
-                    contentColor = extended.onWarningContainer,
-                    border = null,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Warning,
-                            contentDescription = null,
-                            tint = extended.warning,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "Bedrock Dedicated Server (Beta)",
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Text(
-                                text = "Native Bedrock hosting is currently experimental. On ARM64 devices, it runs via user-mode qemu-x86_64 emulation.",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-                }
-            }
-
+            ServerDetailConnectionCard(
+                server = server,
+                status = status,
+                localIp = localIp,
+                tunnelState = tunnelState,
+                clipboard = clipboard,
+                onToggleTunnel = onToggleTunnel,
+                onOpenNetworkSettings = {
+                    selectedTab = DetailTab.SETTINGS.ordinal
+                    selectedSettingsSection = SettingsSubSection.GENERAL
+                },
+                onCopyFeedback = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+            )
             // M3 PrimaryScrollableTabRow: Console, Performance, Players, Settings
             PrimaryScrollableTabRow(
                 selectedTabIndex = selectedTab,
