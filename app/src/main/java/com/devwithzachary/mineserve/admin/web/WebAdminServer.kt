@@ -1510,6 +1510,7 @@ class WebAdminServer(
                 sub == "install" && method == "POST" -> extHandlers.handleInstallLiveMap(serverId)
                 sub == "uninstall" && method == "POST" -> extHandlers.handleUninstallLiveMap(serverId)
                 sub == "port" && method == "POST" -> extHandlers.handleSetLiveMapPort(serverId, body)
+                sub == "render" && method == "POST" -> extHandlers.handleLiveMapRender(serverId, body)
                 else -> null
             }
             "network" -> when {

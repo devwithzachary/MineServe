@@ -348,6 +348,36 @@ internal class DesktopWebWorldHandlers(
                 userRepository.recordAudit(currentUser, "LIVEMAP_PORT", server.name, "Port $newPort", effectiveIp)
                 DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("port", newPort))
             }
+            sub == "render" && method == "POST" -> {
+                if (!requirePerm(Permission.SERVER_SETTINGS_WRITE)) return
+                if (!processManager.isServerRunning(server.id)) {
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Start the server before rendering the live map."))
+                    return
+                }
+                val j = DesktopWebJsonUtils.parseJson(body)
+                val action = j.optString("action", "start").lowercase()
+                val dim = j.optString("dimension", "OVERWORLD").uppercase()
+                val levelName = serverRepository.loadServerProperties(server.id).levelName.ifBlank { "world" }
+                val targetWorld = when (dim) {
+                    "NETHER" -> "${levelName}_nether"
+                    "THE_END" -> "${levelName}_the_end"
+                    else -> levelName
+                }
+                val cmd = if (action == "cancel") {
+                    "squaremap cancelrender $targetWorld"
+                } else {
+                    "squaremap fullrender $targetWorld"
+                }
+                processManager.sendCommand(server.id, cmd)
+                userRepository.recordAudit(currentUser, "LIVEMAP_RENDER", server.name, cmd, effectiveIp)
+                DesktopWebJsonUtils.sendJson(
+                    out, 200, "OK",
+                    JSONObject()
+                        .put("success", true)
+                        .put("command", cmd)
+                        .put("world", targetWorld)
+                )
+            }
             else -> DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown livemap route"))
         }
     }

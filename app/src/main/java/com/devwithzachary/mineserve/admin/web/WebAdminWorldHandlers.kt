@@ -341,5 +341,31 @@ internal class WebAdminWorldHandlers(
         return handleGetPregenStatus(serverId)
     }
 
-
+    suspend fun handleLiveMapRender(serverId: String, body: String): WebApiResult {
+        serverRepository.getServer(serverId) ?: return webApiNotFound("Server not found")
+        if (!processManager.isServerRunning(serverId)) {
+            return webApiBadRequest("Start the server before rendering the live map.")
+        }
+        val json = parseWebJsonObject(body)
+        val action = json.optString("action", "start").lowercase()
+        val dim = json.optString("dimension", "OVERWORLD").uppercase()
+        val levelName = serverRepository.loadServerProperties(serverId).levelName.ifBlank { "world" }
+        val targetWorld = when (dim) {
+            "NETHER" -> "${levelName}_nether"
+            "THE_END" -> "${levelName}_the_end"
+            else -> levelName
+        }
+        val cmd = if (action == "cancel") {
+            "squaremap cancelrender $targetWorld"
+        } else {
+            "squaremap fullrender $targetWorld"
+        }
+        processManager.sendCommand(serverId, cmd)
+        return webApiOk(
+            JSONObject()
+                .put("success", true)
+                .put("command", cmd)
+                .put("world", targetWorld)
+        )
+    }
 }

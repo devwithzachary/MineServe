@@ -46,6 +46,7 @@ internal class WebAdminExtendedHandlers(
     suspend fun handleInstallLiveMap(serverId: String) = world.handleInstallLiveMap(serverId)
     fun handleSetLiveMapPort(serverId: String, body: String) = world.handleSetLiveMapPort(serverId, body)
     fun handleUninstallLiveMap(serverId: String) = world.handleUninstallLiveMap(serverId)
+    suspend fun handleLiveMapRender(serverId: String, body: String) = world.handleLiveMapRender(serverId, body)
     suspend fun handleListRegions(serverId: String) = world.handleListRegions(serverId)
     suspend fun handleDeleteRegion(serverId: String, body: String) = world.handleDeleteRegion(serverId, body)
     fun handleGetPregenStatus(serverId: String) = world.handleGetPregenStatus(serverId)

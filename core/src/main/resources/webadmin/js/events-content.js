@@ -159,6 +159,14 @@ function bindContentEvents() {
       await saveLiveMapPort(p);
     });
 
+    $("livemap-fullrender-btn")?.addEventListener("click", () => {
+      triggerLiveMapRender("start");
+    });
+
+    $("livemap-cancelrender-btn")?.addEventListener("click", () => {
+      triggerLiveMapRender("cancel");
+    });
+
     $("livemap-install-btn").addEventListener("click", async () => {
       if (!state.selectedServerId) return;
       showToast("Installing Squaremap...");

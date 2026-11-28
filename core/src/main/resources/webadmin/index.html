@@ -618,6 +618,18 @@
                   <button type="button" id="livemap-uninstall-btn" class="btn btn-danger btn-sm hidden">Uninstall</button>
                 </div>
               </div>
+              <div id="livemap-render-bar" class="files-toolbar hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--md-sys-color-outline-variant);">
+                <span class="player-sub">Full World Render</span>
+                <div class="livemap-port-group">
+                  <select id="livemap-render-dimension" aria-label="Render Dimension">
+                    <option value="OVERWORLD">Overworld</option>
+                    <option value="NETHER">Nether</option>
+                    <option value="THE_END">The End</option>
+                  </select>
+                  <button type="button" id="livemap-fullrender-btn" class="btn btn-secondary btn-sm">Render Full Map</button>
+                  <button type="button" id="livemap-cancelrender-btn" class="btn btn-ghost btn-sm">Cancel Render</button>
+                </div>
+              </div>
               <div id="livemap-conflict-banner" class="conflict-banner hidden"></div>
               <div id="livemap-empty-state" class="empty-state hidden" style="padding:40px 16px;">
                 <div class="m3-empty-icon">

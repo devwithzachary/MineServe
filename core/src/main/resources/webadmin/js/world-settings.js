@@ -229,6 +229,7 @@ async function loadLiveMap() {
 
     const showMap = m.installed && m.isServerRunning && !m.portConflict;
     openBtn.classList.toggle("hidden", !showMap);
+    $("livemap-render-bar")?.classList.toggle("hidden", !canEditMap || !showMap);
     const emptyBox = $("livemap-empty-state");
     const emptyDesc = $("livemap-empty-desc");
 
@@ -287,6 +288,32 @@ async function saveLiveMapPort(port) {
     });
     showToast(`Squaremap port set to ${port}. Restart the server to apply.`);
     loadLiveMap();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function triggerLiveMapRender(action) {
+  if (!state.selectedServerId) return;
+  const dimension = $("livemap-render-dimension")?.value || "OVERWORLD";
+  if (action === "start") {
+    const ok = await showConfirmDialog({
+      title: "Render Full World Map?",
+      message: "Rendering all generated chunks increases CPU usage while Squaremap builds the map tiles.",
+      confirmText: "Start Render"
+    });
+    if (!ok) return;
+  }
+  try {
+    const res = await apiFetch(`/api/servers/${state.selectedServerId}/livemap/render`, {
+      method: "POST",
+      body: JSON.stringify({ action, dimension })
+    });
+    if (action === "cancel") {
+      showToast(`Cancelled active map render for ${res.world || dimension}.`);
+    } else {
+      showToast(`Started full map render for ${res.world || dimension}.`);
+    }
   } catch (err) {
     showToast(err.message, "error");
   }
