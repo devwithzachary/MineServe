@@ -31,6 +31,17 @@ internal class DesktopWebExtendedHandlers(
         requirePerm: (Permission) -> Boolean
     ) = automation.handlePerformanceRoutes(out, method, server, sub, currentUser, effectiveIp, requirePerm)
 
+    fun handleCrashRoutes(
+        out: OutputStream,
+        method: String,
+        server: MinecraftServer,
+        sub: String?,
+        body: String,
+        currentUser: PanelUser,
+        effectiveIp: String,
+        requirePerm: (Permission) -> Boolean
+    ) = automation.handleCrashRoutes(out, method, server, sub, body, currentUser, effectiveIp, requirePerm)
+
     suspend fun handlePluginsRoutes(
         out: OutputStream,
         method: String,

@@ -33,6 +33,69 @@ async function loadConsole() {
   } catch (err) { console.warn("WebUI background request failed", err); }
 }
 
+async function loadCrashReport(explicitClick = false) {
+  const banner = $("crash-diagnosis-banner");
+  if (!state.selectedServerId || !banner) return;
+  try {
+    const data = await apiFetch(`/api/servers/${state.selectedServerId}/crash`);
+    if (!data.hasCrash || !data.report) {
+      banner.classList.add("hidden");
+      banner.innerHTML = "";
+      if (explicitClick) showToast("No crash detected in server logs");
+      return;
+    }
+    const r = data.report;
+    const fixes = Array.isArray(r.suggestedFixes) ? r.suggestedFixes : [];
+    banner.innerHTML = `
+      <div class="crash-banner-header">
+        <div>
+          <strong>Crash Diagnosis: ${escapeHtml(r.title)}</strong>
+          <span class="mono" style="font-size:11.5px;opacity:0.85;margin-left:8px;">(${escapeHtml(r.sourceFile || "Console Log")})</span>
+        </div>
+        <button type="button" id="btn-dismiss-crash" class="btn btn-ghost btn-sm">Dismiss</button>
+      </div>
+      <div class="crash-banner-summary">${escapeHtml(r.summary)}</div>
+      ${r.logSnippet ? `<pre class="crash-banner-snippet">${escapeHtml(r.logSnippet)}</pre>` : ""}
+      ${fixes.length > 0 ? `<div class="crash-banner-actions">${fixes.map((fix, idx) => `<button type="button" class="btn btn-secondary btn-sm crash-fix-btn" data-fix-idx="${idx}">${escapeHtml(fix.label)}</button>`).join("")}</div>` : ""}
+    `;
+    banner.classList.remove("hidden");
+    $("btn-dismiss-crash")?.addEventListener("click", async () => {
+      banner.classList.add("hidden");
+      try { await apiFetch(`/api/servers/${state.selectedServerId}/crash/dismiss`, { method: "POST" }); } catch (_) { /* Ignore dismiss failure */ }
+    });
+    banner.querySelectorAll(".crash-fix-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const fix = fixes[Number(btn.dataset.fixIdx)];
+        if (fix) applyCrashFix(fix);
+      });
+    });
+  } catch (e) {
+    if (explicitClick) showToast(e.message, "error");
+  }
+}
+
+async function applyCrashFix(fix) {
+  if (!state.selectedServerId) return;
+  if (fix.actionType === "OPEN_FILE_EDITOR") {
+    setActiveTab("content");
+    setSubTab("content", "files");
+    openFileEditor(fix.payload || "");
+    return;
+  }
+  try {
+    const res = await apiFetch(`/api/servers/${state.selectedServerId}/crash/fix`, {
+      method: "POST",
+      body: JSON.stringify({ actionType: fix.actionType, payload: fix.payload || "" })
+    });
+    showToast(res.message || "Quick fix applied");
+    const banner = $("crash-diagnosis-banner");
+    if (banner) banner.classList.add("hidden");
+    await loadServerDetails();
+  } catch (e) {
+    showToast(e.message, "error");
+  }
+}
+
 // Files
 
 async function loadPlayers() {

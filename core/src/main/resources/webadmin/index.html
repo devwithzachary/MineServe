@@ -246,11 +246,15 @@
           <div class="m3-card console-card">
             <div class="console-header-row">
               <span id="console-line-count" class="player-sub">Live Server Console</span>
-              <button type="button" id="btn-copy-console" class="btn btn-secondary btn-sm">
-                <svg class="ms-icon ms-icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M9 18q-.825 0-1.412-.587T7 16V4q0-.825.588-1.412T9 2h9q.825 0 1.413.588T20 4v12q0 .825-.587 1.413T18 18zm0-2h9V4H9zm-4 6q-.825 0-1.412-.587T3 20V6h2v14h11v2z"/></svg>
-                <span>Copy Console Output</span>
-              </button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btn-analyze-crash" class="btn btn-secondary btn-sm">Analyze Crash</button>
+                <button type="button" id="btn-copy-console" class="btn btn-secondary btn-sm">
+                  <svg class="ms-icon ms-icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M9 18q-.825 0-1.412-.587T7 16V4q0-.825.588-1.412T9 2h9q.825 0 1.413.588T20 4v12q0 .825-.587 1.413T18 18zm0-2h9V4H9zm-4 6q-.825 0-1.412-.587T3 20V6h2v14h11v2z"/></svg>
+                  <span>Copy Console Output</span>
+                </button>
+              </div>
             </div>
+            <div id="crash-diagnosis-banner" class="crash-banner hidden" role="alert"></div>
             <div id="console-output" class="console-output"></div>
             <div id="console-quick-chips" class="console-quick-chips">
               <button type="button" class="console-quick-chip" data-cmd="save-all">save-all</button>

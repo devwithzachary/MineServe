@@ -820,6 +820,9 @@ class DesktopWebServer(
             "livemap" -> extHandlers.handleLiveMapRoutes(out, method, server, segments.getOrNull(2), body, currentUser, effectiveIp) { perm ->
                 requirePerm(out, currentUser, perm, serverId)
             }
+            "crash" -> extHandlers.handleCrashRoutes(out, method, server, segments.getOrNull(2), body, currentUser, effectiveIp) { perm ->
+                requirePerm(out, currentUser, perm, serverId)
+            }
             "modpack" -> {
                 if (segments.getOrNull(2) == "jobs" && method == "GET") {
                     coreHandlers.handleGetModpackJob(out, serverId, segments.getOrNull(3).orEmpty())

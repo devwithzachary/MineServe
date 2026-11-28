@@ -990,6 +990,25 @@ class WebAdminServer(
                     return true
                 }
 
+                // Crash Diagnostics & 1-Click Quick Fixes
+                if (action == "crash") {
+                    val crashSub = segments.getOrNull(2)
+                    if (crashSub == null && method == "GET") {
+                        if (!requirePerm(out, currentUser, Permission.SERVER_VIEW, serverId)) return true
+                        sendApiResult(out, extHandlers.handleGetCrashReport(serverId))
+                        return true
+                    } else if (crashSub == "fix" && method == "POST") {
+                        if (!requirePerm(out, currentUser, Permission.SERVER_SETTINGS_WRITE, serverId)) return true
+                        userRepository.recordAudit(currentUser, "CRASH_FIX", server.name, "Applied crash quick fix", effectiveIp)
+                        sendApiResult(out, extHandlers.handleApplyCrashFix(serverId, body))
+                        return true
+                    } else if (crashSub == "dismiss" && method == "POST") {
+                        if (!requirePerm(out, currentUser, Permission.SERVER_VIEW, serverId)) return true
+                        sendApiResult(out, WebApiResult(200, "OK", JSONObject().put("success", true)))
+                        return true
+                    }
+                }
+
                 // 5b. GET & POST /api/servers/{id}/console
                 if (action == "console") {
                     if (method == "GET") {

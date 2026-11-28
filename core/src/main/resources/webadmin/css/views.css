@@ -545,3 +545,46 @@
   flex-wrap: wrap;
 }
 
+.crash-banner {
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-medium);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.crash-banner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.crash-banner-summary {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.crash-banner-snippet {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--md-sys-shape-small);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-sys-typescale-font-mono);
+  font-size: 11.5px;
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.crash-banner-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+

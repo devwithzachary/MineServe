@@ -348,6 +348,9 @@ function bindManagementEvents() {
         renderAboutCredits();
       });
     });
+    $("btn-analyze-crash")?.addEventListener("click", () => {
+      if (typeof loadCrashReport === "function") loadCrashReport(true);
+    });
     $("btn-copy-console")?.addEventListener("click", async () => {
       const text = ($("console-output")?.textContent || "").trim();
       if (!text) {

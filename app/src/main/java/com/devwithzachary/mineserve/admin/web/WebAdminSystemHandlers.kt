@@ -3,13 +3,17 @@ package com.devwithzachary.mineserve.admin.web
 import android.content.Context
 import com.devwithzachary.mineserve.diagnostics.DiagnosticManager
 import com.devwithzachary.mineserve.diagnostics.LogFilterMode
+import com.devwithzachary.mineserve.engine.CrashLogAnalyzer
 import com.devwithzachary.mineserve.engine.ServerProcessManager
+import com.devwithzachary.mineserve.model.QuickFixType
 import com.devwithzachary.mineserve.model.ScheduleFrequency
 import com.devwithzachary.mineserve.model.ScheduledTask
 import com.devwithzachary.mineserve.model.ScheduledTaskType
+import com.devwithzachary.mineserve.model.findNextAvailablePort
 import com.devwithzachary.mineserve.repository.ServerRepository
 import com.devwithzachary.mineserve.system.SafeguardConfig
 import com.devwithzachary.mineserve.system.SafeguardPreferences
+import com.devwithzachary.mineserve.util.FileStorageUtils
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -220,5 +224,80 @@ internal class WebAdminSystemHandlers(
         return Pair(zipFile, null)
     }
 
+    suspend fun handleGetCrashReport(serverId: String): WebApiResult {
+        serverRepository.getServer(serverId) ?: return webApiNotFound("Server not found")
+        val serverDir = serverRepository.getServerDirectory(serverId)
+        val report = CrashLogAnalyzer.analyzeServer(serverDir)
+            ?: CrashLogAnalyzer.parseLogContent(processManager.getRecentConsoleLines(serverId, 200).joinToString("\n"))
+        if (report == null) {
+            return webApiOk(JSONObject().put("hasCrash", false))
+        }
+        val fixesArr = JSONArray().apply {
+            report.suggestedFixes.forEach { fix ->
+                put(
+                    JSONObject()
+                        .put("label", fix.label)
+                        .put("description", fix.description)
+                        .put("actionType", fix.actionType.name)
+                        .put("payload", fix.payload)
+                )
+            }
+        }
+        val reportObj = JSONObject()
+            .put("title", report.title)
+            .put("severity", report.severity.name)
+            .put("issueType", report.issueType.name)
+            .put("summary", report.summary)
+            .put("explanation", report.explanation)
+            .put("sourceFile", report.sourceFile)
+            .put("logSnippet", report.logSnippet)
+            .put("suggestedFixes", fixesArr)
+        return webApiOk(JSONObject().put("hasCrash", true).put("report", reportObj))
+    }
 
+    suspend fun handleApplyCrashFix(serverId: String, body: String): WebApiResult {
+        val server = serverRepository.getServer(serverId) ?: return webApiNotFound("Server not found")
+        val serverDir = serverRepository.getServerDirectory(serverId)
+        val json = parseWebJsonObject(body)
+        val actionName = json.optString("actionType", "").trim()
+        val payload = json.optString("payload", "").trim()
+        val actionType = runCatching { QuickFixType.valueOf(actionName) }.getOrNull()
+            ?: return webApiBadRequest("Unsupported quick fix: $actionName")
+
+        val message = when (actionType) {
+            QuickFixType.ACCEPT_EULA -> {
+                File(serverDir, "eula.txt").writeText("eula=true\n")
+                serverRepository.updateServer(server.copy(eulaAccepted = true))
+                "Accepted EULA in eula.txt"
+            }
+            QuickFixType.CHANGE_JAVA_VERSION -> {
+                val jVer = payload.toIntOrNull() ?: 21
+                serverRepository.updateServer(server.copy(javaVersion = jVer))
+                "Switched Java runtime to Java $jVer"
+            }
+            QuickFixType.INCREASE_RAM -> {
+                val nextRam = (payload.toIntOrNull() ?: (server.allocatedRamMb + 1024)).coerceIn(512, 65536)
+                serverRepository.updateServer(server.copy(allocatedRamMb = nextRam))
+                "Updated RAM allocation to ${nextRam} MB"
+            }
+            QuickFixType.CHANGE_PORT -> {
+                val newPort = payload.toIntOrNull()?.coerceIn(1024, 65535)
+                    ?: findNextAvailablePort(serverRepository.servers.value, 25565)
+                serverRepository.updateServer(server.copy(port = newPort))
+                val props = serverRepository.loadServerProperties(serverId)
+                serverRepository.saveServerProperties(serverId, props.copy(serverPort = newPort))
+                "Changed server port to $newPort"
+            }
+            QuickFixType.DELETE_FILE -> {
+                val target = FileStorageUtils.resolveSafePath(serverDir, payload)
+                if (target == null || !target.exists()) {
+                    return webApiBadRequest("File not found: $payload")
+                }
+                if (target.isDirectory) target.deleteRecursively() else target.delete()
+                "Deleted $payload"
+            }
+            QuickFixType.OPEN_FILE_EDITOR -> "Open $payload in the File Editor"
+        }
+        return webApiOk(JSONObject().put("success", true).put("message", message))
+    }
 }

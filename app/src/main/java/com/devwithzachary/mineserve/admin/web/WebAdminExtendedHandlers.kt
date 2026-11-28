@@ -92,4 +92,6 @@ internal class WebAdminExtendedHandlers(
     suspend fun handleCaptureLogcat(filterName: String?) = system.handleCaptureLogcat(filterName)
     suspend fun handleRunSelfTest() = system.handleRunSelfTest()
     suspend fun exportDiagnosticZip(filterName: String?): Pair<File?, WebApiResult?> = system.exportDiagnosticZip(filterName)
+    suspend fun handleGetCrashReport(serverId: String) = system.handleGetCrashReport(serverId)
+    suspend fun handleApplyCrashFix(serverId: String, body: String) = system.handleApplyCrashFix(serverId, body)
 }

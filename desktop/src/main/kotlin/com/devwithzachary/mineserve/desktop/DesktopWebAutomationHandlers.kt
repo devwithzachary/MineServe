@@ -3,12 +3,16 @@ package com.devwithzachary.mineserve.desktop
 import com.devwithzachary.mineserve.auth.PanelUser
 import com.devwithzachary.mineserve.auth.Permission
 import com.devwithzachary.mineserve.auth.UserRepository
+import com.devwithzachary.mineserve.engine.CrashLogAnalyzer
 import com.devwithzachary.mineserve.model.DiscordWebhookConfig
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.model.QuickFixType
 import com.devwithzachary.mineserve.model.ScheduleFrequency
 import com.devwithzachary.mineserve.model.ScheduledTask
 import com.devwithzachary.mineserve.model.ScheduledTaskType
+import com.devwithzachary.mineserve.model.findNextAvailablePort
 import com.devwithzachary.mineserve.util.FileStorageUtils
+import java.io.File
 import java.io.OutputStream
 import java.util.UUID
 import org.json.JSONArray
@@ -214,5 +218,104 @@ internal class DesktopWebAutomationHandlers(
         }
     }
 
-
+    fun handleCrashRoutes(
+        out: OutputStream,
+        method: String,
+        server: MinecraftServer,
+        sub: String?,
+        body: String,
+        currentUser: PanelUser,
+        effectiveIp: String,
+        requirePerm: (Permission) -> Boolean
+    ) {
+        val serverDir = serverRepository.getServerDirectory(server.id)
+        when {
+            sub == null && method == "GET" -> {
+                if (!requirePerm(Permission.SERVER_VIEW)) return
+                val report = processManager.crashReports.value[server.id]
+                    ?: CrashLogAnalyzer.analyzeServer(serverDir)
+                    ?: CrashLogAnalyzer.parseLogContent(processManager.getRecentConsoleLines(server.id, 200).joinToString("\n"))
+                if (report == null) {
+                    DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("hasCrash", false))
+                    return
+                }
+                val fixesArr = JSONArray().apply {
+                    report.suggestedFixes.forEach { fix ->
+                        put(
+                            JSONObject()
+                                .put("label", fix.label)
+                                .put("description", fix.description)
+                                .put("actionType", fix.actionType.name)
+                                .put("payload", fix.payload)
+                        )
+                    }
+                }
+                val reportObj = JSONObject()
+                    .put("title", report.title)
+                    .put("severity", report.severity.name)
+                    .put("issueType", report.issueType.name)
+                    .put("summary", report.summary)
+                    .put("explanation", report.explanation)
+                    .put("sourceFile", report.sourceFile)
+                    .put("logSnippet", report.logSnippet)
+                    .put("suggestedFixes", fixesArr)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("hasCrash", true).put("report", reportObj))
+            }
+            sub == "fix" && method == "POST" -> {
+                if (!requirePerm(Permission.SERVER_SETTINGS_WRITE)) return
+                val j = DesktopWebJsonUtils.parseJson(body)
+                val actionName = j.optString("actionType", "").trim()
+                val payload = j.optString("payload", "").trim()
+                val actionType = runCatching { QuickFixType.valueOf(actionName) }.getOrNull()
+                if (actionType == null) {
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Unsupported quick fix: $actionName"))
+                    return
+                }
+                val message = when (actionType) {
+                    QuickFixType.ACCEPT_EULA -> {
+                        File(serverDir, "eula.txt").writeText("eula=true\n")
+                        serverRepository.updateServer(server.copy(eulaAccepted = true))
+                        "Accepted EULA in eula.txt"
+                    }
+                    QuickFixType.CHANGE_JAVA_VERSION -> {
+                        val jVer = payload.toIntOrNull() ?: 21
+                        serverRepository.updateServer(server.copy(javaVersion = jVer))
+                        "Switched Java runtime to Java $jVer"
+                    }
+                    QuickFixType.INCREASE_RAM -> {
+                        val nextRam = (payload.toIntOrNull() ?: (server.allocatedRamMb + 1024)).coerceIn(512, 65536)
+                        serverRepository.updateServer(server.copy(allocatedRamMb = nextRam))
+                        "Updated RAM allocation to ${nextRam} MB"
+                    }
+                    QuickFixType.CHANGE_PORT -> {
+                        val newPort = payload.toIntOrNull()?.coerceIn(1024, 65535)
+                            ?: findNextAvailablePort(serverRepository.servers.value, 25565)
+                        serverRepository.updateServer(server.copy(port = newPort))
+                        val props = serverRepository.loadServerProperties(server.id)
+                        serverRepository.saveServerProperties(server.id, props.copy(serverPort = newPort))
+                        "Changed server port to $newPort"
+                    }
+                    QuickFixType.DELETE_FILE -> {
+                        val target = FileStorageUtils.resolveSafePath(serverDir, payload)
+                        if (target == null || !target.exists()) {
+                            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "File not found: $payload"))
+                            return
+                        }
+                        if (target.isDirectory) target.deleteRecursively() else target.delete()
+                        "Deleted $payload"
+                    }
+                    QuickFixType.OPEN_FILE_EDITOR -> "Open $payload in the File Editor"
+                }
+                processManager.dismissCrashReport(server.id)
+                userRepository.recordAudit(currentUser, "CRASH_FIX", server.name, message, effectiveIp)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("message", message))
+            }
+            sub == "dismiss" && method == "POST" -> {
+                if (!requirePerm(Permission.SERVER_VIEW)) return
+                processManager.dismissCrashReport(server.id)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
+            }
+            else -> DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+        }
+    }
 }

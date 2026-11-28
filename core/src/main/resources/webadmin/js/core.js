@@ -19,6 +19,7 @@ const state = {
   systemInfo: null,
   cloudLinked: false,
   whatsNewChecked: false,
+  crashCheckedForError: {},
   themeMode: "dark",
   wasAuthenticated: false,
   playersData: null,
@@ -263,6 +264,12 @@ function applyServerMetricsPayload(data) {
 
   const m = data.metrics || {};
   const isRunning = data.status === "RUNNING" || data.status === "STARTING";
+  if (isRunning) {
+    state.crashCheckedForError[data.id] = false;
+  } else if (data.status === "ERROR" && !state.crashCheckedForError[data.id]) {
+    state.crashCheckedForError[data.id] = true;
+    if (typeof loadCrashReport === "function") loadCrashReport(false);
+  }
   const cpu = isRunning ? Number(m.cpuPercentage || 0) : 0;
   const ramUsed = isRunning ? Number(m.ramUsedMb || 0) : 0;
   const ramMax = Number(m.ramMaxMb || data.allocatedRamMb || 1);
@@ -719,6 +726,11 @@ function selectServer(serverId) {
   state.selectedServerId = serverId;
   state.currentPath = "";
   closeFileEditor();
+  const crashBanner = $("crash-diagnosis-banner");
+  if (crashBanner) {
+    crashBanner.classList.add("hidden");
+    crashBanner.innerHTML = "";
+  }
   renderServerList();
 
   if (!serverId) {
