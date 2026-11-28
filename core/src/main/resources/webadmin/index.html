@@ -173,6 +173,11 @@
             <code id="net-public-addr" class="mono hidden"></code>
           </button>
 
+          <button id="btn-share-server" class="m3-chip m3-chip--neutral net-chip-btn" type="button" title="Share Server &amp; QR Code">
+            <svg class="ms-icon ms-icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11V3h8v8zm2-2h4V5H5zM3 21v-8h8v8zm2-2h4v-4H5zm8-8V3h8v8zm2-2h4V5h-4zm4 12v-2h2v2zm-6-6v-2h2v2zm2 2v-2h2v2zm-2 2v-2h2v2zm2 2v-2h2v2zm2-2v-2h2v2zm0-4v-2h2v2zm2 2v-2h2v2z"/></svg>
+            <span>Share</span>
+          </button>
+
           <button id="btn-open-network-tab" class="m3-chip m3-chip--neutral net-chip-btn" type="button">
             <svg class="ms-icon ms-icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M11 21v-6h2v2h8v2h-8v2zm-8-2v-2h6v2zm4-4v-2H3v-2h4V9h2v6zm4-2v-2h10v2zm4-4V3h2v2h4v2h-4v2zM3 7V5h10v2z"/></svg>
             <span>Configure</span>
@@ -1735,6 +1740,71 @@
             <button type="button" id="pa-ban-btn" class="btn btn-danger btn-sm">Ban</button>
           </div>
         </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Server Share Modal (QR Code + Bedrock Deep Link) -->
+  <dialog id="share-server-modal" class="m3-dialog-native m3-dialog--sm">
+    <div class="modal-header">
+      <div>
+        <h3>Share Server</h3>
+        <p id="share-server-subtitle" class="player-sub" style="margin:2px 0 0;"></p>
+      </div>
+      <button id="share-modal-close-btn" class="btn-icon" type="button" aria-label="Close">
+        <svg class="ms-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+
+    <div class="m3-segmented-group" role="tablist" style="margin-bottom:14px;width:100%;">
+      <button type="button" id="share-tab-public" class="m3-segmented-btn" style="flex:1;">Public Online</button>
+      <button type="button" id="share-tab-lan" class="m3-segmented-btn" style="flex:1;">Local LAN</button>
+    </div>
+
+    <div id="share-active-content">
+      <div class="share-qr-wrap">
+        <div id="share-qr-box" class="share-qr-box"></div>
+        <p class="share-qr-caption">Scan to add server in Minecraft Bedrock</p>
+      </div>
+
+      <div id="share-public-warning" class="share-warning hidden">
+        Anyone with this public address can join. Keep whitelist or online-mode enabled.
+      </div>
+
+      <div class="share-info-card">
+        <div class="share-info-row">
+          <div>
+            <span class="share-info-label">Java Edition</span>
+            <code id="share-java-addr" class="mono share-info-val"></code>
+          </div>
+          <button type="button" id="share-copy-java-btn" class="btn btn-ghost btn-sm">Copy</button>
+        </div>
+        <div class="share-info-row">
+          <div>
+            <span class="share-info-label">Bedrock Host / Port</span>
+            <code id="share-bedrock-host-port" class="mono share-info-val"></code>
+          </div>
+        </div>
+        <div class="share-info-row">
+          <div style="min-width:0;flex:1;">
+            <span class="share-info-label">Bedrock 1-Tap Link</span>
+            <code id="share-bedrock-link" class="mono share-info-val share-info-val--truncate"></code>
+          </div>
+          <button type="button" id="share-copy-bedrock-btn" class="btn btn-ghost btn-sm">Copy</button>
+        </div>
+      </div>
+
+      <div class="share-actions">
+        <a id="share-open-bedrock-btn" class="btn btn-primary btn-sm" href="#">Open in Bedrock</a>
+        <button type="button" id="share-copy-invite-btn" class="btn btn-secondary btn-sm">Copy Invite</button>
+      </div>
+    </div>
+
+    <div id="share-offline-content" class="hidden" style="text-align:center;padding:12px 0;">
+      <p id="share-offline-msg" class="player-sub" style="margin:0 0 14px;line-height:1.5;"></p>
+      <div class="share-actions" style="justify-content:center;">
+        <a id="share-claim-link" class="btn btn-primary btn-sm hidden" href="#" target="_blank" rel="noopener noreferrer">Claim Tunnel</a>
+        <button type="button" id="share-open-network-btn" class="btn btn-secondary btn-sm">Configure Public Access</button>
       </div>
     </div>
   </dialog>

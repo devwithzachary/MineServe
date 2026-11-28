@@ -467,3 +467,73 @@ async function loadProxySettings() {
   } catch (err) { console.warn("WebUI background request failed", err); }
 }
 
+async function openShareModal() {
+  if (!state.selectedServerId) return;
+  try {
+    const data = await apiFetch(`/api/servers/${state.selectedServerId}/share`);
+    state.shareData = data;
+    state.shareTab = data.public && data.public.available ? "public" : "lan";
+    renderShareModal();
+    $("share-server-modal")?.showModal();
+  } catch (err) {
+    showToast(err.message || "Failed to load share info", "error");
+  }
+}
+
+function renderShareModal() {
+  const data = state.shareData;
+  if (!data) return;
+  const tab = state.shareTab || "lan";
+  const isPublic = tab === "public";
+
+  $("share-server-subtitle").textContent = `${data.serverName || "Server"} - ${data.serverType || ""} ${data.version || ""}`.trim();
+  $("share-tab-public").classList.toggle("active", isPublic);
+  $("share-tab-lan").classList.toggle("active", !isPublic);
+
+  const endpoint = isPublic ? (data.public || {}) : (data.lan || {});
+  const activeBox = $("share-active-content");
+  const offlineBox = $("share-offline-content");
+
+  if (!endpoint.available) {
+    activeBox.classList.add("hidden");
+    offlineBox.classList.remove("hidden");
+    $("share-offline-msg").textContent = endpoint.message || (isPublic
+      ? "Public Online Link is currently offline. Start a tunnel in Network & Public Access."
+      : "Local LAN IP is unavailable on this host.");
+    const claimEl = $("share-claim-link");
+    if (isPublic && endpoint.claimUrl && /^https?:\/\//i.test(endpoint.claimUrl)) {
+      claimEl.href = endpoint.claimUrl;
+      claimEl.classList.remove("hidden");
+    } else {
+      claimEl.removeAttribute("href");
+      claimEl.classList.add("hidden");
+    }
+    return;
+  }
+
+  offlineBox.classList.add("hidden");
+  activeBox.classList.remove("hidden");
+  $("share-public-warning").classList.toggle("hidden", !isPublic);
+
+  const qrBox = $("share-qr-box");
+  const qrSvg = typeof endpoint.qrSvg === "string" ? endpoint.qrSvg.trim() : "";
+  if (qrSvg.startsWith("<svg ") && qrSvg.endsWith("</svg>")) {
+    qrBox.innerHTML = qrSvg;
+  } else {
+    qrBox.textContent = "QR unavailable";
+  }
+
+  $("share-java-addr").textContent = endpoint.address || "";
+  $("share-bedrock-host-port").textContent = `${endpoint.host || ""} / ${endpoint.port || ""}`;
+  $("share-bedrock-link").textContent = endpoint.bedrockLink || "";
+
+  const openBtn = $("share-open-bedrock-btn");
+  if (endpoint.bedrockLink && endpoint.bedrockLink.startsWith("minecraft://")) {
+    openBtn.href = endpoint.bedrockLink;
+    openBtn.classList.remove("hidden");
+  } else {
+    openBtn.removeAttribute("href");
+    openBtn.classList.add("hidden");
+  }
+}
+

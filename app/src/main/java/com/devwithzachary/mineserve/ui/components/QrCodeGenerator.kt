@@ -1,7 +1,6 @@
 package com.devwithzachary.mineserve.ui.components
 
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.ui.theme.EmeraldLight
 import com.devwithzachary.mineserve.ui.theme.ObsidianCardBorder
 import com.devwithzachary.mineserve.ui.theme.Slate950
+import com.devwithzachary.mineserve.util.QrCodeUtils
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -62,10 +62,8 @@ object QrCodeHelper {
         }
     }
 
-    fun buildBedrockDeepLink(serverName: String, host: String, port: Int): String {
-        val encodedName = Uri.encode(serverName)
-        return "minecraft://?addExternalServer=$encodedName|$host:$port"
-    }
+    fun buildBedrockDeepLink(serverName: String, host: String, port: Int): String =
+        QrCodeUtils.buildBedrockDeepLink(serverName, host, port)
 
     fun buildInviteText(
         serverName: String,

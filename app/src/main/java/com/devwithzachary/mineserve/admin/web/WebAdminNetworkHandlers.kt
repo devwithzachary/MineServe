@@ -14,6 +14,7 @@ import com.devwithzachary.mineserve.net.portforward.PortForwardState
 import com.devwithzachary.mineserve.repository.ServerRepository
 import com.devwithzachary.mineserve.tunnel.TunnelManager
 import com.devwithzachary.mineserve.tunnel.TunnelState
+import com.devwithzachary.mineserve.util.QrCodeUtils
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -81,6 +82,135 @@ internal class WebAdminNetworkHandlers(
                     .put("protocol", pfCfg.protocol.name)
                     .put("leaseDurationSeconds", pfCfg.leaseDurationSeconds))
                 .put("portForwardState", pfStateObj)
+        )
+    }
+
+    fun handleGetShareInfo(serverId: String): WebApiResult {
+        val server = serverRepository.getServer(serverId) ?: return webApiNotFound("Server not found")
+        val localIp = portForwardManager.getLocalWifiIpAddress().orEmpty()
+        val lanAvailable = localIp.isNotBlank()
+        val lanAddress = if (lanAvailable) "$localIp:${server.port}" else ""
+        val lanBedrockLink = if (lanAvailable) QrCodeUtils.buildBedrockDeepLink(server.name, localIp, server.port) else ""
+        val lanInvite = if (lanAvailable) {
+            QrCodeUtils.buildInviteText(
+                serverName = server.name,
+                serverType = server.type.displayName,
+                version = server.version,
+                host = localIp,
+                port = server.port,
+                isPublic = false
+            )
+        } else ""
+        val lanObj = JSONObject()
+            .put("available", lanAvailable)
+            .put("host", localIp)
+            .put("port", if (lanAvailable) server.port else 0)
+            .put("address", lanAddress)
+            .put("bedrockLink", lanBedrockLink)
+            .put("inviteText", lanInvite)
+            .put("qrSvg", if (lanAvailable) QrCodeUtils.generateSvg(lanBedrockLink) else "")
+
+        val providerLabel = when (server.tunnelConfig.provider) {
+            TunnelProvider.MINESERVE_CLOUD -> "MineServe Cloud"
+            TunnelProvider.BORE -> "Bore"
+            TunnelProvider.CUSTOM_BORE -> "Custom Bore"
+            TunnelProvider.PLAYIT -> "Playit.gg"
+        }
+        val tState = tunnelManager.getTunnelState(serverId)
+        val pfState = portForwardManager.getState(serverId)
+        val publicObj = when {
+            tState is TunnelState.Connected -> {
+                val bedrockLink = QrCodeUtils.buildBedrockDeepLink(server.name, tState.publicHost, tState.publicPort)
+                JSONObject()
+                    .put("available", true)
+                    .put("status", "connected")
+                    .put("method", providerLabel)
+                    .put("host", tState.publicHost)
+                    .put("port", tState.publicPort)
+                    .put("address", tState.fullAddress)
+                    .put("panelUrl", "")
+                    .put("claimUrl", "")
+                    .put("message", "")
+                    .put("bedrockLink", bedrockLink)
+                    .put(
+                        "inviteText",
+                        QrCodeUtils.buildInviteText(
+                            serverName = server.name,
+                            serverType = server.type.displayName,
+                            version = server.version,
+                            host = tState.publicHost,
+                            port = tState.publicPort,
+                            isPublic = true,
+                            methodLabel = providerLabel,
+                            displayAddress = tState.fullAddress
+                        )
+                    )
+                    .put("qrSvg", QrCodeUtils.generateSvg(bedrockLink))
+            }
+            pfState is PortForwardState.Mapped -> {
+                val bedrockLink = QrCodeUtils.buildBedrockDeepLink(server.name, pfState.externalIp, pfState.externalPort)
+                JSONObject()
+                    .put("available", true)
+                    .put("status", "mapped")
+                    .put("method", "UPnP / NAT-PMP")
+                    .put("host", pfState.externalIp)
+                    .put("port", pfState.externalPort)
+                    .put("address", pfState.directAddress)
+                    .put("panelUrl", "")
+                    .put("claimUrl", "")
+                    .put("message", "")
+                    .put("bedrockLink", bedrockLink)
+                    .put(
+                        "inviteText",
+                        QrCodeUtils.buildInviteText(
+                            serverName = server.name,
+                            serverType = server.type.displayName,
+                            version = server.version,
+                            host = pfState.externalIp,
+                            port = pfState.externalPort,
+                            isPublic = true,
+                            methodLabel = "UPnP / NAT-PMP",
+                            displayAddress = pfState.directAddress
+                        )
+                    )
+                    .put("qrSvg", QrCodeUtils.generateSvg(bedrockLink))
+            }
+            else -> {
+                val status = when (tState) {
+                    is TunnelState.Connecting -> "connecting"
+                    is TunnelState.Error -> "error"
+                    else -> "disconnected"
+                }
+                val claimUrl = (tState as? TunnelState.Connecting)?.claimUrl.orEmpty()
+                val msg = when (tState) {
+                    is TunnelState.Connecting -> tState.message
+                    is TunnelState.Error -> tState.errorMessage
+                    else -> "Public Online Link is currently offline. Start a tunnel in Network & Public Access."
+                }
+                JSONObject()
+                    .put("available", false)
+                    .put("status", status)
+                    .put("method", providerLabel)
+                    .put("host", "")
+                    .put("port", 0)
+                    .put("address", "")
+                    .put("panelUrl", "")
+                    .put("claimUrl", claimUrl)
+                    .put("message", msg)
+                    .put("bedrockLink", "")
+                    .put("inviteText", "")
+                    .put("qrSvg", "")
+            }
+        }
+
+        return webApiOk(
+            JSONObject()
+                .put("serverName", server.name)
+                .put("serverType", server.type.displayName)
+                .put("version", server.version)
+                .put("port", server.port)
+                .put("lan", lanObj)
+                .put("public", publicObj)
         )
     }
 

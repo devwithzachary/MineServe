@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Stop
@@ -90,6 +91,7 @@ fun DesktopServerHeader(
     val tunnelState by viewModel.tunnelState.collectAsState()
     val portForwardState by viewModel.portForwardState.collectAsState()
     val isRunning = status == ServerStatus.RUNNING || status == ServerStatus.STARTING
+    var showShareDialog by remember(server.id) { mutableStateOf(false) }
     var localIp by remember { mutableStateOf("127.0.0.1") }
     var fwStatus by remember(server.id, server.port, server.type) {
         mutableStateOf(
@@ -411,6 +413,28 @@ fun DesktopServerHeader(
                 }
 
                 FilledTonalButton(
+                    onClick = { showShareDialog = true },
+                    shape = ShapeDefaults.Small,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = colorScheme.secondaryContainer,
+                        contentColor = colorScheme.onSecondaryContainer
+                    ),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    modifier = Modifier.height(30.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.QrCode2,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "Share",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+
+                FilledTonalButton(
                     onClick = { viewModel.openServerSettings() },
                     shape = ShapeDefaults.Small,
                     colors = ButtonDefaults.filledTonalButtonColors(
@@ -431,6 +455,19 @@ fun DesktopServerHeader(
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
+            }
+
+            if (showShareDialog) {
+                DesktopServerShareDialog(
+                    server = server,
+                    localIp = localIp,
+                    tunnelState = tunnelState,
+                    portForwardState = portForwardState,
+                    onCopy = { text, message -> viewModel.copyToClipboard(text, message) },
+                    onOpenUrl = { url -> viewModel.openUrlInBrowser(url) },
+                    onEnableTunnel = { viewModel.networkManager.startTunnel(server) },
+                    onDismiss = { showShareDialog = false }
+                )
             }
 
             // Firewall Warning Banner if active and no tunnel is connected

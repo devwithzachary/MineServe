@@ -53,6 +53,7 @@ internal class WebAdminExtendedHandlers(
     fun handlePregenAction(serverId: String, body: String) = world.handlePregenAction(serverId, body)
 
     fun handleGetNetwork(serverId: String) = network.handleGetNetwork(serverId)
+    fun handleGetShareInfo(serverId: String) = network.handleGetShareInfo(serverId)
     suspend fun handleTunnelAction(serverId: String, body: String) = network.handleTunnelAction(serverId, body)
     suspend fun handlePortForwardAction(serverId: String, body: String) = network.handlePortForwardAction(serverId, body)
     fun handleGetDiscord(serverId: String) = network.handleGetDiscord(serverId)

@@ -135,4 +135,7 @@ internal class DesktopWebExtendedHandlers(
     ) = network.handleProxyRoutes(out, method, server, body, currentUser, effectiveIp, accessibleServerIds)
 
     fun buildNetworkSummary(server: MinecraftServer) = network.buildNetworkSummary(server)
+
+    fun handleShareRoute(out: OutputStream, method: String, server: MinecraftServer) =
+        network.handleShareRoute(out, method, server)
 }

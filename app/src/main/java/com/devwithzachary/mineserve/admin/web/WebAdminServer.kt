@@ -1009,6 +1009,13 @@ class WebAdminServer(
                     }
                 }
 
+                // Server Share Info (QR Code + Bedrock Deep Link)
+                if (action == "share" && method == "GET") {
+                    if (!requirePerm(out, currentUser, Permission.SERVER_VIEW, serverId)) return true
+                    sendApiResult(out, extHandlers.handleGetShareInfo(serverId))
+                    return true
+                }
+
                 // 5b. GET & POST /api/servers/{id}/console
                 if (action == "console") {
                     if (method == "GET") {

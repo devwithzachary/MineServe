@@ -152,6 +152,32 @@ function bindCoreEvents() {
     $("btn-open-network-tab")?.addEventListener("click", () => {
       setActiveTab("management", "settings");
     });
+    $("btn-share-server")?.addEventListener("click", openShareModal);
+    $("share-modal-close-btn")?.addEventListener("click", () => $("share-server-modal")?.close());
+    $("share-tab-public")?.addEventListener("click", () => {
+      state.shareTab = "public";
+      renderShareModal();
+    });
+    $("share-tab-lan")?.addEventListener("click", () => {
+      state.shareTab = "lan";
+      renderShareModal();
+    });
+    $("share-copy-java-btn")?.addEventListener("click", () => {
+      const endpoint = state.shareTab === "public" ? state.shareData?.public : state.shareData?.lan;
+      if (endpoint?.address) copyTextToClipboard(endpoint.address, "server address");
+    });
+    $("share-copy-bedrock-btn")?.addEventListener("click", () => {
+      const endpoint = state.shareTab === "public" ? state.shareData?.public : state.shareData?.lan;
+      if (endpoint?.bedrockLink) copyTextToClipboard(endpoint.bedrockLink, "Bedrock link");
+    });
+    $("share-copy-invite-btn")?.addEventListener("click", () => {
+      const endpoint = state.shareTab === "public" ? state.shareData?.public : state.shareData?.lan;
+      if (endpoint?.inviteText) copyTextToClipboard(endpoint.inviteText, "server invite");
+    });
+    $("share-open-network-btn")?.addEventListener("click", () => {
+      $("share-server-modal")?.close();
+      setActiveTab("management", "settings");
+    });
     $("set-ram")?.addEventListener("input", (e) => {
       const disp = $("set-ram-display");
       if (disp) disp.textContent = formatRamValue(e.target.value);
