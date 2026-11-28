@@ -29,7 +29,7 @@ class SafBackupStorage(private val context: Context) {
                 return@withContext Result.failure(IOException("No write permission for the selected storage folder."))
             }
 
-            // Check if existing file exists and delete it to replace
+            // Replace existing backup with the same name
             rootDoc.findFile(backupFile.name)?.delete()
 
             val newFile = rootDoc.createFile("application/zip", backupFile.name)

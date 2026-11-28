@@ -109,7 +109,7 @@ fun AutomationTab(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Preserve battery and RAM with zero-overhead standby",
+                            text = "Save battery and RAM with lightweight standby",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

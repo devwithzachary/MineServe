@@ -96,7 +96,7 @@ fun SquaremapInstallView(
                 }
 
                 Text(
-                    text = "Lightweight, ultra-fast 2D web map optimized for mobile devices with minimal RAM and CPU overhead. Features real-time player tracking, multi-world support, and Leaflet web rendering.",
+                    text = "Lightweight 2D web map built for low RAM and CPU usage, with live player tracking, multi-world support, and Leaflet rendering.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

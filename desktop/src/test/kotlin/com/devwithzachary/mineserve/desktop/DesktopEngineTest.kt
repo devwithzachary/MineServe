@@ -488,7 +488,7 @@ class DesktopEngineTest {
         assertEquals(com.devwithzachary.mineserve.model.CrashIssueType.EULA_NOT_ACCEPTED, eulaReport!!.issueType)
 
         // WorldPregenManager
-        val tempRoot = Files.createTempDirectory("mineserve_phase2_test").toFile()
+        val tempRoot = Files.createTempDirectory("mineserve_desktop_test").toFile()
         try {
             val paths = DesktopDataPaths(tempRoot)
             val repo = DesktopServerRepository(paths)

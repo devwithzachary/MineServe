@@ -170,7 +170,7 @@ fun GitHubUpdateDialog(
                             text = "Google Play and direct GitHub releases use different Android signing keys. Android will prevent updating in-place over the Play Store build.\n\n" +
                                 "1. Back up your servers in Server Details -> Backups.\n" +
                                 "2. Uninstall the Play Store version.\n" +
-                                "3. Install the GitHub APK (future GitHub updates will install seamlessly without uninstalling).",
+                                "3. Install the GitHub APK (future GitHub updates will install in place without uninstalling).",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

@@ -31,7 +31,8 @@ While AI is a powerful aid, **human accountability is absolute**.
 * All commits, PR descriptions, and issue discussions must be handled directly by a human developer.
 * Be prepared to answer questions, justify architectural decisions, and address feedback during PR reviews.
 
-### 3. Automated PRs Will Be Rejected * **Unsolicited automated AI bot Pull Requests will be closed and rejected immediately.**
+### 3. Automated PRs Will Be Rejected
+* **Unsolicited automated AI bot Pull Requests will be closed and rejected immediately.**
 * PRs generated automatically by automated bots without human review, testing, and active maintainer participation are not accepted.
 
 ---

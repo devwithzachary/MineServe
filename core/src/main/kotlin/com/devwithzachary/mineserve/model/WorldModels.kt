@@ -117,7 +117,7 @@ data class ChunkPruneResult(
 }
 
 /**
- * Supported Web Map plugin (Squaremap: lightweight, ultra-fast 2D map optimized for mobile hosting).
+ * Supported Web Map plugin (Squaremap: lightweight 2D map built for mobile hosting).
  */
 enum class WebMapPluginType(
     val displayName: String,
@@ -129,7 +129,7 @@ enum class WebMapPluginType(
         displayName = "Squaremap",
         defaultPort = 8081,
         modrinthSlug = "squaremap",
-        description = "Lightweight, ultra-fast 2D web map with real-time player markers and minimal CPU/RAM overhead, specifically tailored for mobile servers."
+        description = "Lightweight 2D web map with live player markers and low CPU and RAM usage, suited for mobile servers."
     );
 
     companion object {

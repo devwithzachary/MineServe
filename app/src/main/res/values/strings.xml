@@ -134,7 +134,7 @@
     <string name="tab_network">Network</string>
     <string name="detail_delete_server">Delete Server</string>
     <string name="detail_delete_confirm_title">Delete Server Permanently?</string>
-    <string name="detail_delete_confirm_msg">Are you sure you want to delete \'%s\'?\n\n⚠️ This action CANNOT be undone:\n• World saves, Nether, and End dimensions will be permanently erased.\n• All player inventories, configs, backups, and installed plugins/mods will be deleted.\n• If the server is currently running, it will be stopped and terminated immediately.</string>
+    <string name="detail_delete_confirm_msg">Are you sure you want to delete \'%s\'?\n\nThis action cannot be undone:\n• World saves, Nether, and End dimensions will be permanently erased.\n• All player inventories, configs, backups, and installed plugins/mods will be deleted.\n• If the server is currently running, it will be stopped and terminated immediately.</string>
     <string name="detail_delete_confirm_btn">Delete Permanently</string>
 
     <!-- Console Tab -->

@@ -31,7 +31,6 @@ if ! command -v docker >/dev/null 2>&1; then
     exit 1
 fi
 
-# Check if Docker daemon is responsive
 if ! docker info >/dev/null 2>&1; then
     echo "Error: Docker daemon is not running."
     echo ""

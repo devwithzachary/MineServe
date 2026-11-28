@@ -1,8 +1,4 @@
-/* ==========================================================================
-   MineServe Headless WebUI Stylesheet (Material Design 3)
-   All color values, font faces, and base M3 primitives live in
-   mineserve-m3-tokens.css. Zero raw hex literals in this file.
-   ========================================================================== */
+/* MineServe Headless WebUI Stylesheet (Material Design 3) - Color tokens and font faces live in mineserve-m3-tokens.css. */
 
 * {
   box-sizing: border-box;

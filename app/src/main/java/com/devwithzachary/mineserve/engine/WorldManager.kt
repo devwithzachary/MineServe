@@ -218,7 +218,6 @@ object WorldManager {
                 while (entry != null) {
                     val rawName = entry.name.replace('\\', '/')
 
-                    // Check if entry belongs to the world
                     if (rootPrefix.isEmpty() || rawName.startsWith(rootPrefix)) {
                         val relPath = if (rootPrefix.isNotEmpty()) rawName.removePrefix(rootPrefix) else rawName
                         if (relPath.isNotEmpty()) {

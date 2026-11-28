@@ -153,7 +153,7 @@ object MineServeAboutData {
         SharedSoftwareCredit(
             name = "Velocity & BungeeCord",
             category = SharedCreditCategory.SERVERS,
-            description = "High-performance Minecraft proxy servers enabling multi-server networks and seamless server switching.",
+            description = "High-performance Minecraft proxy servers for linking multiple servers into a single network.",
             url = "https://papermc.io/software/velocity",
             license = "GPL-3.0 / BSD-3-Clause",
             tag = "Proxy Network"
@@ -161,7 +161,7 @@ object MineServeAboutData {
         SharedSoftwareCredit(
             name = "GeyserMC & Floodgate",
             category = SharedCreditCategory.SERVERS,
-            description = "Protocol translation proxy enabling Bedrock edition players to connect seamlessly to Java servers.",
+            description = "Protocol translation proxy that lets Bedrock Edition players join Java Edition servers.",
             url = "https://geysermc.org",
             license = "MIT",
             tag = "Cross-Play"
@@ -169,7 +169,7 @@ object MineServeAboutData {
         SharedSoftwareCredit(
             name = "Squaremap",
             category = SharedCreditCategory.SERVERS,
-            description = "Lightweight, ultra-fast 2D live web map for Minecraft servers with real-time player tracking and minimal resource overhead.",
+            description = "Lightweight 2D live web map for Minecraft servers with live player tracking and low resource usage.",
             url = "https://github.com/jpenilla/squaremap",
             license = "MIT",
             tag = "Live Web Map"
@@ -314,15 +314,23 @@ object MineServeAboutData {
             initialExpanded = false,
             highlights = listOf(
                 PlatformChangelogHighlight(
-                    text = "Play Store Compliance & Android Reliability: Hid external donation links and GitHub APK self-update prompts on Google Play Store builds (retained on direct APK and F-Droid builds), fixed Bore and MineServe Cloud tunnels on Android 6 to 12, wired Keep Screen Awake on the live console, kept the foreground service active while Web Remote Admin is running, and honored custom JVM flags.",
+                    text = "Updated Google Play Store builds to hide external donation links and GitHub self-update prompts while keeping them on direct APK and F-Droid builds.",
                     platform = ChangelogPlatform.ANDROID
                 ),
                 PlatformChangelogHighlight(
-                    text = "Linux Desktop, Headless & Packaging Fixes: Fixed 0755 executable permissions and 512x512/pixmap desktop icons on Arch/CachyOS and Debian/Ubuntu, added graceful blocking server shutdown on Quit/SIGTERM, fixed Playit.gg port detection, added live --reset-admin reload on running daemons, added systemd sysusers/StateDirectory provisioning, fixed Docker builds (-PexcludeAndroid=true), and improved Desktop UI responsiveness, system tray safety, and Web Admin parity.",
+                    text = "Fixed Bore and MineServe Cloud tunnels on Android 6 through 12, wired Keep Screen Awake on the console, and respected custom JVM flags.",
+                    platform = ChangelogPlatform.ANDROID
+                ),
+                PlatformChangelogHighlight(
+                    text = "Fixed Linux package executable permissions, desktop icons, clean server shutdown on quit, Playit.gg port detection, and Docker builds.",
                     platform = ChangelogPlatform.LINUX
                 ),
                 PlatformChangelogHighlight(
-                    text = "Security, World & Web Admin Hardening: Made the Chunk Pruner fail-safe on Minecraft 1.20.5+ LZ4 and external .mcc chunks, fixed Forge vs NeoForge and proxy Modrinth searches, hardened file/upload/modpack path containment and RBAC session revocation, and fixed Web UI telemetry chart fills, cloud backup loading, and error toasts.",
+                    text = "Made the chunk pruner skip Minecraft 1.20.5+ compressed and external chunk files safely, and fixed Forge, NeoForge, and proxy searches on Modrinth.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Hardened file path checks, login rate limiting, and session revocation, and fixed web admin telemetry charts and cloud backup loading.",
                     platform = ChangelogPlatform.ALL
                 )
             )
@@ -333,31 +341,31 @@ object MineServeAboutData {
             initialExpanded = false,
             highlights = listOf(
                 PlatformChangelogHighlight(
-                    text = "MineServe for Linux (Desktop GUI & Headless Beta): Added a native Linux server engine and adaptive multi-pane Compose Desktop GUI (:desktop) with Linux System Tray integration, HiDPI UI scaling, portable Adoptium OpenJDK 8/17/21/25 provisioning, /proc telemetry, active firewall detection, client-only modpack filtering, Crash Watchdog auto-restart, systemd unit generation, and the embedded Web Admin panel.",
+                    text = "Added a native Linux desktop app and headless server beta with system tray support, HiDPI scaling, portable OpenJDK downloads, firewall checks, and systemd setup.",
                     platform = ChangelogPlatform.LINUX
                 ),
                 PlatformChangelogHighlight(
-                    text = "Multi-User Web Admin, RBAC & Audit Log: Create and manage multiple panel user accounts with Owner, Admin, Moderator, or Viewer roles, restrict users to specific servers, view and revoke active sessions, change passwords, and inspect the live audit log from both the app and the Web UI.",
+                    text = "Added multi-user web admin accounts with Owner, Admin, Moderator, and Viewer roles, per-server access limits, session management, and CSV audit export.",
                     platform = ChangelogPlatform.ALL
                 ),
                 PlatformChangelogHighlight(
-                    text = "In-App Cloud Sign-In & Localized Pricing: Sign in to MineServe Cloud directly inside the app with a 6-digit email code, with regional currency pricing estimates on direct builds.",
+                    text = "Added in-app 6-digit email sign-in for MineServe Cloud and regional currency pricing estimates on direct builds.",
                     platform = ChangelogPlatform.ALL
                 ),
                 PlatformChangelogHighlight(
-                    text = "Smooth First-Run Setup Progress: Re-weighted initial runtime setup across download, extraction, and live OpenJDK package installation steps so the progress bar moves steadily instead of stalling at 98%.",
+                    text = "Re-weighted Android first-run setup stages so progress advances steadily during OpenJDK installation instead of stalling at 98%.",
                     platform = ChangelogPlatform.ANDROID
                 ),
                 PlatformChangelogHighlight(
-                    text = "End-to-End Web Remote Admin Upgrades: Added real-time SSE live console streaming (2,000-line scrollback), full-screen searchable Audit Log with CSV export, drag-and-drop File Manager (upload, download, create, rename, unzip), Java Runtime Manager (8/17/21/25), in-place Server Version Upgrader, Import Existing Server (.zip), live public join address bar, device-aware RAM sliders, and fixed Restart.",
+                    text = "Added live console streaming, drag-and-drop file uploads, Java runtime management, in-place upgrades, and .zip imports in the web admin panel.",
                     platform = ChangelogPlatform.ALL
                 ),
                 PlatformChangelogHighlight(
-                    text = "Automatic Client-Only Mod Filtering (.mrpack): Automatically detects and disables client-only rendering/UI mods (such as Sodium, Iris, ImmediatelyFast, EntityCulling) and duplicate JARs when importing Modrinth .mrpack archives or booting modded servers.",
+                    text = "Added automatic disabling of client-only mods when importing .mrpack modpacks or booting modded servers.",
                     platform = ChangelogPlatform.ALL
                 ),
                 PlatformChangelogHighlight(
-                    text = "Networking & Reliability Fixes: Changed Squaremap Live Map's default port to 8081 so it never collides with Web Remote Admin on port 8080, fixed Squaremap uninstall state refresh, prevented already-connected MineServe Cloud tunnels from reconnecting on server boot with clean port-reclaim retry limits, improved Web Admin login rate limiting behind reverse proxies, and ensured panel tunnels shut down cleanly.",
+                    text = "Changed Squaremap's default port to 8081 to avoid colliding with the web panel and fixed web restart, Live Map uninstall refresh, and tunnel reconnect loops.",
                     platform = ChangelogPlatform.ALL
                 )
             )
@@ -367,30 +375,22 @@ object MineServeAboutData {
             date = "November 19, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("MineServe Cloud Account Linking: Link your optional MineServe Cloud account in App Settings to view your plan, backup quota, and custom server addresses."),
-                PlatformChangelogHighlight("MineServe Cloud Backups: Select MineServe Cloud in a server's Backups tab to upload world backups to encrypted cloud storage, auto-sync new backups, and restore or delete cloud snapshots."),
-                PlatformChangelogHighlight("MineServe Cloud Tunnels: Reserve and connect custom *.play.mineserve.app (and Pro *.playms.uk) server addresses and regional relays directly from Server Settings."),
-                PlatformChangelogHighlight("Dedicated MineServe Cloud Page: Access your MineServe Cloud account, storage usage, and transparent plan pricing directly from the app."),
-                PlatformChangelogHighlight("In-App Diagnostics & Log Export: Capture redacted app/engine logs, run a one-tap tunnel & DNS network self-test, and export diagnostic .zip bundles from App Settings."),
+                PlatformChangelogHighlight("Added optional MineServe Cloud integration for linking an account, reserving custom game and panel subdomains, and syncing cloud backups."),
+                PlatformChangelogHighlight("Added an in-app diagnostics screen and web panel tool to capture redacted logs, run network self-tests, and export diagnostic .zip bundles."),
                 PlatformChangelogHighlight(
-                    text = "Resumable Background Downloads & Local Import: Initial Ubuntu rootfs and server JAR downloads now continue safely in the background via foreground service, resume from partial downloads, and support importing local .tar.gz / .jar / .zip files.",
+                    text = "Updated initial rootfs and server JAR downloads to continue in the background and resume from partial downloads if interrupted.",
                     platform = ChangelogPlatform.ANDROID
                 ),
                 PlatformChangelogHighlight(
-                    text = "Android Home Screen Widget & Quick Settings Tile: Monitor your primary server's status and start or stop it with one tap from your home screen or Quick Settings panel.",
+                    text = "Added an Android home screen widget, a Quick Settings tile, and configurable battery and temperature auto-stop safeguards.",
                     platform = ChangelogPlatform.ANDROID
                 ),
                 PlatformChangelogHighlight(
-                    text = "Battery & Thermal Safeguards: Configure automatic server shutdown in App Settings when battery drops below a chosen percentage (while unplugged) or device temperature exceeds a safe threshold.",
+                    text = "Added a What's New screen on major updates with step-by-step guides to new features.",
                     platform = ChangelogPlatform.ANDROID
                 ),
-                PlatformChangelogHighlight(
-                    text = "What's New Feature Guide: Added a friendly What's New screen on first launch of major (1.x) updates with step-by-step guides on where to find new features, plus controls in App Settings to review it anytime or disable future update prompts.",
-                    platform = ChangelogPlatform.ANDROID
-                ),
-                PlatformChangelogHighlight("Web Remote Admin v1.7.0 Parity: Manage MineServe Cloud tunnels and R2 snapshots, capture redacted logs, and run network self-tests directly from the Web UI."),
-                PlatformChangelogHighlight("World Pre-Generation & Region Inspector: Pre-generate chunks around spawn via Chunky or native /forceload stepping and inspect or delete bloated .mca region files in both the app and Web UI."),
-                PlatformChangelogHighlight("Performance & Architecture: Added full-width responsive terminal line reflow and extracted shared core networking and engine models into a dedicated :core module.")
+                PlatformChangelogHighlight("Added chunk pre-generation around spawn and a visual .mca region file inspector in the World tab and web panel."),
+                PlatformChangelogHighlight("Updated the terminal view to reflow text lines cleanly across both phone screens and wide browser windows.")
             )
         ),
         PlatformReleaseChangelog(
@@ -399,11 +399,7 @@ object MineServeAboutData {
             initialExpanded = false,
             highlights = listOf(
                 PlatformChangelogHighlight(
-                    text = "F-Droid Packaging Compliance: Enabled R8 minification and optimizations with comprehensive ProGuard rules for JNI, Kotlinx serialization, and Compose.",
-                    platform = ChangelogPlatform.ANDROID
-                ),
-                PlatformChangelogHighlight(
-                    text = "Binary Optimization: Reduced release APK footprint while maintaining complete runtime stability and native execution.",
+                    text = "Enabled R8 code shrinking and optimization for smaller release APKs and F-Droid packaging compliance.",
                     platform = ChangelogPlatform.ANDROID
                 )
             )
@@ -413,13 +409,11 @@ object MineServeAboutData {
             date = "November 12, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("Full Feature-Parity Web UI: Create and delete servers, manage players (Whitelist, Ops, Bans), configure automation and scheduled tasks, and edit all server settings directly from your browser."),
-                PlatformChangelogHighlight("Web Performance, World & Live Map: Added live CPU/RAM/TPS telemetry charts over time, 1-click Aikar's flags, world import/export, configurable chunk pruning, and Squaremap live map integration with automatic port conflict protection."),
-                PlatformChangelogHighlight("Web Backups, Plugins & Networking: Added browser-based backup creation/restore/download, Modrinth plugin/mod search and install, custom .jar upload, .mrpack modpack importer, and Bore/Playit.gg tunnel and UPnP/NAT-PMP port forwarding controls."),
-                PlatformChangelogHighlight("Discord Webhook & Event Bridge: Configure Discord webhooks per server in Settings or the Web UI to broadcast server online/offline/crash events, player join/leave notices with skins, and completed backups with zero plugins."),
-                PlatformChangelogHighlight("Proxy & Multi-Server Networks (Velocity & BungeeCord): Create Velocity or BungeeCord proxies, link multiple backend servers into a unified network, and bind backends strictly to 127.0.0.1."),
-                PlatformChangelogHighlight("Native Bedrock Dedicated Server (BDS - Beta): Experimental support for Mojang's official Bedrock Dedicated Server with Bedrock-tailored diagnostics."),
-                PlatformChangelogHighlight("NeoForge Java Runtime Fix: Correctly maps NeoForge 21.x to Java 21 and added a manual Java version selector (8, 17, 21, 25) in Server Settings.")
+                PlatformChangelogHighlight("Added full feature parity to the web admin panel for server creation, player management, world tools, live maps, backups, mods, and tunnels."),
+                PlatformChangelogHighlight("Added per-server Discord webhook alerts for server start, stop, crash, player join/leave events, and completed backups."),
+                PlatformChangelogHighlight("Added Velocity and BungeeCord proxy support with multi-server routing and internal 127.0.0.1 backend binding."),
+                PlatformChangelogHighlight("Added beta support for Mojang's official Bedrock Dedicated Server on Android."),
+                PlatformChangelogHighlight("Fixed NeoForge 21.x servers being assigned Java 8 instead of Java 21 and added a manual Java version selector in Server Settings.")
             )
         ),
         PlatformReleaseChangelog(
@@ -427,8 +421,8 @@ object MineServeAboutData {
             date = "November 11, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("Project Supporters & Community Links: Updated Project Supporters recognition across Credits and About for Patreon, YouTube, and Buy Me a Coffee members, added a direct Buy Me a Coffee button on Credits, and unified Discord community invite links."),
-                PlatformChangelogHighlight("UI & Layout Polish: Updated the About screen supporters section to wrap chips cleanly across rows and refined support button spacing.")
+                PlatformChangelogHighlight("Expanded supporter recognition on the Credits and About screens and added a direct Buy Me a Coffee link."),
+                PlatformChangelogHighlight("Updated the About screen supporter list to wrap cleanly across rows on narrower screens.")
             )
         ),
         PlatformReleaseChangelog(
@@ -436,12 +430,12 @@ object MineServeAboutData {
             date = "October 29, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("Universal Port Forwarding: Zero-config UPnP and NAT-PMP router port mapping so friends can connect directly via WAN IP without third-party tunnel proxies."),
-                PlatformChangelogHighlight("Web Remote Admin Panel: Manage your servers, terminal console, and files from a desktop browser or tablet over Wi-Fi or public tunnels with secure authentication."),
-                PlatformChangelogHighlight("Cloud Backup Sync (F-Droid Compliant): Automated off-device world backup sync to Nextcloud, ownCloud, WebDAV, or cloud folders with zero proprietary SDKs."),
-                PlatformChangelogHighlight("Modrinth Modpack Importer: 1-tap download and installation of official Modrinth .mrpack modpacks with automatic dependency resolution and config extraction."),
-                PlatformChangelogHighlight("Live Telemetry & Diagnostics: Real-time rolling Canvas TPS and MSPT performance charts, proactive lag diagnostics, and 1-tap Aikar's optimized G1GC flags."),
-                PlatformChangelogHighlight("UI & Layout Polish: Enhanced wizard EULA responsiveness, high-contrast mod toggles, and dynamic telemetry chart colors.")
+                PlatformChangelogHighlight("Added a built-in LAN web remote admin panel with live console, file editor, metrics, QR code sharing, and rate-limited login."),
+                PlatformChangelogHighlight("Added automatic UPnP and NAT-PMP router port forwarding for direct connections without manual router configuration."),
+                PlatformChangelogHighlight("Added F-Droid compliant cloud backup sync via Nextcloud, WebDAV, and Android Storage Access Framework folders."),
+                PlatformChangelogHighlight("Added a one-tap Modrinth .mrpack modpack importer with client-only mod filtering and checksum checks."),
+                PlatformChangelogHighlight("Added rolling TPS and MSPT telemetry charts, lag diagnostics, Aikar's JVM flag presets, and low-storage warnings."),
+                PlatformChangelogHighlight("Improved EULA link wrapping in the server creation wizard and increased mod toggle switch contrast.")
             )
         ),
         PlatformReleaseChangelog(
@@ -450,12 +444,11 @@ object MineServeAboutData {
             initialExpanded = false,
             highlights = listOf(
                 PlatformChangelogHighlight(
-                    text = "x86_64 Emulator & PRoot Reliability: Fixed OpenJDK installation failures and eliminated SELinux permission denial floods under PRoot on Android x86_64 emulators and devices.",
+                    text = "Fixed OpenJDK installation failures and SELinux permission log spam under PRoot on x86_64 Android devices and emulators.",
                     platform = ChangelogPlatform.ANDROID
                 ),
-                PlatformChangelogHighlight("Runtime Setup & Console Diagnostics: First-time setup now streams live OpenJDK installation logs and surfaces any installation errors with retry controls, while server console buffers persist across startups and errors."),
-                PlatformChangelogHighlight("Device-Aware RAM Allocation: Server creation wizard now automatically scales default and maximum RAM preselection to leave memory headroom for the host OS."),
-                PlatformChangelogHighlight("Architecture & Performance: Streamlined codebase modularity across large composables and repositories, eliminated dead code paths, and optimized live console parsing.")
+                PlatformChangelogHighlight("Updated initial setup to stream OpenJDK installation logs with retry controls and kept server console logs visible across startup errors."),
+                PlatformChangelogHighlight("Updated the server creation wizard to choose default and maximum RAM limits based on total device memory.")
             )
         ),
         PlatformReleaseChangelog(
@@ -463,14 +456,13 @@ object MineServeAboutData {
             date = "October 20, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("Minecraft EULA Opt-In: Server creation wizard now requires explicit opt-in to the Minecraft End User License Agreement before creating a server."),
+                PlatformChangelogHighlight("Updated the server creation wizard to require explicit acceptance of the Minecraft EULA and preserved existing eula.txt files on startup."),
                 PlatformChangelogHighlight(
-                    text = "Security & Backup Protection: Android automatic cloud backup is explicitly disabled and extraction rules configured to prevent server world data and sensitive credentials from being backed up.",
+                    text = "Disabled Android automatic cloud backups for app data so server worlds and tunnel secrets are never backed up unencrypted.",
                     platform = ChangelogPlatform.ANDROID
                 ),
-                PlatformChangelogHighlight("Network & Startup Privacy: Automatic GitHub release update check at startup is now disabled by default with on-demand user toggle in App Settings."),
-                PlatformChangelogHighlight("Native Tunnel Submodules: Integrated Playit and Bore native Rust source repositories as pinned git submodules for enhanced build reproducibility."),
-                PlatformChangelogHighlight("F-Droid Review Compliance: Dropped unofficial archive mirror fallbacks in Mojang version resolution and standardized repository licensing under GPL-3.0.")
+                PlatformChangelogHighlight("Disabled automatic GitHub update checks at startup by default while keeping opt-in checks in App Settings."),
+                PlatformChangelogHighlight("Pinned playit-agent and bore sources as git submodules and removed unofficial archive mirror fallbacks for F-Droid compliance.")
             )
         ),
         PlatformReleaseChangelog(
@@ -478,12 +470,11 @@ object MineServeAboutData {
             date = "October 2, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("High-Performance Native Tunneling: Playit.gg and Bore tunnel agents run directly as native host processes, reducing public tunnel latency."),
-                PlatformChangelogHighlight("Minecraft Forge & Legacy Support: Run Forge modded servers with automatic installer execution, alongside full support for historical Minecraft releases down to version 1.0 with automated Java 8 runtime mapping."),
-                PlatformChangelogHighlight("In-App Zip Extraction & Batch Import: Unpack zip archives directly in the file manager with subfolder routing and optional archive cleanup, plus multi-file batch imports for plugins and mods."),
-                PlatformChangelogHighlight("Visual Player & Whitelist Management: Full player management for Whitelists, Operators, Banned Players, and Banned IPs."),
-                PlatformChangelogHighlight("Server Settings & RAM Reallocation: Adjust allocated RAM memory on existing servers directly within Settings with live memory guidance, alongside automatic port collision detection."),
-                PlatformChangelogHighlight("Engine Reliability & Architecture: Modular ServerSoftwareManager lifecycle, automated live map upgrades, and unified OkHttp networking.")
+                PlatformChangelogHighlight("Moved Playit.gg and Bore tunneling agents to native host processes to reduce multiplayer latency and jitter."),
+                PlatformChangelogHighlight("Added Minecraft Forge support (1.1 through 1.20+) and historical Vanilla versions down to 1.0 with automatic Java 8 mapping."),
+                PlatformChangelogHighlight("Added in-app .zip extraction in the file manager with subfolder routing, optional cleanup, and batch file imports."),
+                PlatformChangelogHighlight("Added visual management tables and a dedicated player management page with 3D avatars for whitelists, ops, and bans."),
+                PlatformChangelogHighlight("Added dynamic RAM adjustment for existing servers and automatic port conflict warnings in the setup wizard.")
             )
         ),
         PlatformReleaseChangelog(
@@ -491,10 +482,10 @@ object MineServeAboutData {
             date = "September 17, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("Standby Auto-Wake on Ping: Servers automatically start up on player ping across both Java Edition (TCP) and Bedrock Edition (RakNet) with dynamic port binding."),
-                PlatformChangelogHighlight("World Backup Deletion & Retention: Delete individual backups directly in the app and set automatic retention limits on scheduled backup tasks to automatically prune older backups."),
-                PlatformChangelogHighlight("Live Web Map Full World Render: Render complete world map tiles across all dimensions (Overworld, Nether, and The End)."),
-                PlatformChangelogHighlight("Performance & Reliability: Centralized network clients, O(1) terminal scrollback memory buffers, and scoped file descriptors.")
+                PlatformChangelogHighlight("Fixed standby auto-wake port binding retries on shutdown and added Bedrock server list status responses while in standby."),
+                PlatformChangelogHighlight("Added manual backup deletion and automatic retention limits for scheduled backup tasks."),
+                PlatformChangelogHighlight("Added full-world map rendering across Overworld, Nether, and End dimensions in Live Map."),
+                PlatformChangelogHighlight("Fixed WebView memory leaks when leaving Live Map, prevented leaked network connections, and improved Android 6.0 compatibility.")
             )
         ),
         PlatformReleaseChangelog(
@@ -502,13 +493,11 @@ object MineServeAboutData {
             date = "September 10, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("Smart Idle Auto-Shutdown: Automatically stops running Minecraft servers after N minutes of 0 connected players."),
-                PlatformChangelogHighlight("Auto-Wake on Ping: Standby socket listener on the server port (TCP for Java, UDP RakNet for Bedrock). When a player queries or joins from their Minecraft server list, the server spins up automatically."),
-                PlatformChangelogHighlight("Dedicated Automation Tab: New tab in Server Details providing configuration for Smart Sleep, Auto-Wake on Ping, and active scheduler management."),
-                PlatformChangelogHighlight("Flexible Scheduled Tasks & Cron Engine: Automated background timer engine supporting intervals, daily schedules, weekly schedules, and 5-field cron syntax."),
-                PlatformChangelogHighlight("Upstream Server Build Updates & In-Place Version Upgrades: Upgrade existing servers to newer Minecraft versions or builds directly from Settings with automated safety backups."),
-                PlatformChangelogHighlight("World Import/Export, Dimension Reset & Chunk Pruning: Pure Kotlin Anvil (.mca) optimizer that deletes uninhabited chunks to shrink world storage footprint."),
-                PlatformChangelogHighlight("Embedded Live Web Map (Squaremap): Dedicated Live Map tab with 1-click Squaremap installation and uninstall support.")
+                PlatformChangelogHighlight("Added smart idle auto-shutdown and auto-wake on player ping for both Java and Bedrock servers."),
+                PlatformChangelogHighlight("Added an Automation tab with scheduled backups, restarts, and announcements using interval, daily, weekly, or cron schedules."),
+                PlatformChangelogHighlight("Added customizable console quick-command macros, slash-command auto-completion, and command history navigation."),
+                PlatformChangelogHighlight("Added one-tap Paper and Purpur build updates and in-place Minecraft version upgrades with automatic safety backups."),
+                PlatformChangelogHighlight("Added .zip and .mcworld world import/export, one-tap Nether and End resets, chunk pruning, and embedded Squaremap live maps.")
             )
         ),
         PlatformReleaseChangelog(
@@ -516,9 +505,10 @@ object MineServeAboutData {
             date = "September 2, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("Full In-App File Explorer & Code Editor: Directory navigation and built-in config editor for YAML, JSON, TOML, and properties files."),
-                PlatformChangelogHighlight("Real-Time TPS & Engine Health Diagnostics: Live engine telemetry combining real-time CPU core utilization, tick duration (MSPT), tick budget headroom, and passive overload detection."),
-                PlatformChangelogHighlight("Playit.gg Claim & Connection Reliability: Automatic claim URL detection, ANSI escape code filtering, and reliable public address resolution.")
+                PlatformChangelogHighlight("Added an in-app file explorer and syntax-highlighted config editor with line numbers and search and replace."),
+                PlatformChangelogHighlight("Added a crash log analyzer that detects common startup errors and offers one-tap fixes."),
+                PlatformChangelogHighlight("Added live TPS, MSPT, and overload diagnostics in the Performance tab and synced server console timestamps to local device time."),
+                PlatformChangelogHighlight("Fixed Playit.gg public tunnel address detection and claim banner dismissal.")
             )
         ),
         PlatformReleaseChangelog(
@@ -526,9 +516,10 @@ object MineServeAboutData {
             date = "August 28, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("Public Tunneling & Zero-Port-Forwarding: Support for both instant free tunnels (bore.pub) and persistent Playit.gg tunnels."),
-                PlatformChangelogHighlight("GitHub Release Update Checker: Real-time update checks against GitHub Releases."),
-                PlatformChangelogHighlight("Patreon Supporters Recognition: Added dedicated supporters recognition on the Credits and About screens.")
+                PlatformChangelogHighlight("Added public multiplayer tunneling with both instant bore.pub tunnels and persistent Playit.gg tunnels."),
+                PlatformChangelogHighlight("Added server sharing via QR codes, Bedrock one-tap deep links, and formatted share-sheet invites."),
+                PlatformChangelogHighlight("Added scrollable terminal history with word selection, drag handles, copy, and share actions."),
+                PlatformChangelogHighlight("Added optional GitHub release update checking in App Settings and supporter recognition on Credits and About.")
             )
         ),
         PlatformReleaseChangelog(
@@ -536,14 +527,14 @@ object MineServeAboutData {
             date = "August 26, 2026",
             initialExpanded = false,
             highlights = listOf(
-                PlatformChangelogHighlight("Multi-Engine Minecraft Server Creation & Management: Full support for PaperMC, PurpurMC, Folia, FabricMC, NeoForged, Mojang Vanilla, and Bedrock Geyser / Floodgate."),
+                PlatformChangelogHighlight("Initial release supporting Paper, Purpur, Folia, Fabric, NeoForge, Vanilla, and Bedrock cross-play via GeyserMC."),
                 PlatformChangelogHighlight(
-                    text = "Rootless PRoot Virtualization & Container Architecture: 100% rootless operation on unrooted Android devices using minimal Ubuntu 24.04 LTS rootfs container.",
+                    text = "Runs 100% rootless on Android using PRoot and an Ubuntu 24.04 container.",
                     platform = ChangelogPlatform.ANDROID
                 ),
-                PlatformChangelogHighlight("Multi-Version OpenJDK Isolation: Automatic installation and binding of Java 25, 21, 17, and 8."),
-                PlatformChangelogHighlight("Context-Aware Plugins & Mods Management: Modrinth API integration with search, filters, metadata details, and direct .jar installation/importing."),
-                PlatformChangelogHighlight("Interactive Live Terminal & Performance Telemetry: Live console output stream with command prompt and real-time CPU %, Resident RAM, active player counts, and disk footprints.")
+                PlatformChangelogHighlight("Added automatic OpenJDK 8, 17, 21, and 25 installation per server version."),
+                PlatformChangelogHighlight("Added Modrinth plugin and mod search with one-tap installation and custom .jar file import."),
+                PlatformChangelogHighlight("Added a live colored terminal console, CPU/RAM/disk performance metrics, visual server.properties editing, and .zip backups.")
             )
         )
     )

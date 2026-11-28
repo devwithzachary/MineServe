@@ -115,7 +115,7 @@ See [USER_GUIDE.md](USER_GUIDE.md) for headless CLI flags (`mineserve --headless
 ## Documentation & Community
 
 - **[User Guide](USER_GUIDE.md)**: Complete platform setup, 6-tab workspace reference, CLI flags, diagnostics, and source build guide.
-- **[Roadmap](ROADMAP.md)**: Planned features for `v1.9.0` and `v2.0.0`.
+- **[Roadmap](ROADMAP.md)**: Planned features for `v1.9.1` and `v2.0.0`.
 - **[Changelog](CHANGELOG.md)**: Full technical release history.
 - **[Website](https://mineserve.app)** & **[Discord Community](https://discord.gg/QdT9yCrKmV)**.
 - **License**: [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
