@@ -103,6 +103,8 @@ TARGET_ROOT="$WEB_DIR"
 if [ "$DRY_RUN" -eq 1 ]; then
     TARGET_ROOT="$PROJECT_ROOT/release/repo-staging"
 fi
+mkdir -p "$TARGET_ROOT"
+TARGET_ROOT="$(cd "$TARGET_ROOT" && pwd)"
 
 DEB_FILE="$PROJECT_ROOT/release/MineServe-${VERSION_NAME}-linux-amd64.deb"
 if [ ! -f "$DEB_FILE" ]; then

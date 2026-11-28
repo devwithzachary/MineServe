@@ -371,7 +371,7 @@ jobs:
           if [ "$IS_PRERELEASE" = "false" ] && [ -n "$GPG_PRIVATE_KEY" ] && [ -n "$GPG_KEY_ID" ] && [ -n "$WEB_REPO_PAT" ]; then
             echo "$GPG_PRIVATE_KEY" | gpg --batch --import
             git clone "https://x-access-token:${WEB_REPO_PAT}@github.com/devwithzachary/MineServe-web.git" web-repo
-            ./scripts/publish_apt_rpm_repos.sh --gpg-key "$GPG_KEY_ID" --version "$RELEASE_VERSION" --web-dir web-repo
+            ./scripts/publish_apt_rpm_repos.sh --gpg-key "$GPG_KEY_ID" --version "$RELEASE_VERSION" --web-dir "$PWD/web-repo"
             cd web-repo
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
