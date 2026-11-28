@@ -5,6 +5,7 @@ import com.devwithzachary.mineserve.auth.Permission
 import com.devwithzachary.mineserve.auth.UserRepository
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.net.http.WebHttpUtils
+import com.devwithzachary.mineserve.repository.PlayerListStore
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import java.io.File
 import java.io.OutputStream
@@ -24,37 +25,123 @@ internal class DesktopWebFilesAndBackupHandlers(
     private val scopeProvider: () -> CoroutineScope?
 ) {
     fun handlePlayers(out: OutputStream, method: String, server: MinecraftServer, sub: String?, body: String, currentUser: PanelUser, effectiveIp: String) {
+        val dir = serverRepository.getServerDirectory(server.id)
         if (sub == null && method == "GET") {
             val online = processManager.serverMetrics.value[server.id]?.onlinePlayers ?: emptyList()
-            val dir = serverRepository.getServerDirectory(server.id)
+            val lists = PlayerListStore.loadPlayerLists(dir)
+            val whitelistArr = JSONArray().apply {
+                lists.whitelist.forEach { put(JSONObject().put("name", it.name).put("uuid", it.uuid)) }
+            }
+            val opsArr = JSONArray().apply {
+                lists.ops.forEach { put(JSONObject().put("name", it.name).put("level", it.level).put("uuid", it.uuid)) }
+            }
+            val bannedArr = JSONArray().apply {
+                lists.bannedPlayers.forEach {
+                    put(JSONObject().put("name", it.name).put("reason", it.reason).put("created", it.created))
+                }
+            }
+            val bannedIpArr = JSONArray().apply {
+                lists.bannedIps.forEach {
+                    put(JSONObject().put("ip", it.ip).put("reason", it.reason).put("created", it.created))
+                }
+            }
             DesktopWebJsonUtils.sendJson(
                 out, 200, "OK",
                 JSONObject()
                     .put("onlinePlayers", JSONArray(online))
-                    .put("whitelist", DesktopWebJsonUtils.readJsonArrayFile(dir, "whitelist.json"))
-                    .put("ops", DesktopWebJsonUtils.readJsonArrayFile(dir, "ops.json"))
-                    .put("bannedPlayers", DesktopWebJsonUtils.readJsonArrayFile(dir, "banned-players.json"))
-                    .put("bannedIps", DesktopWebJsonUtils.readJsonArrayFile(dir, "banned-ips.json"))
+                    .put("whitelist", whitelistArr)
+                    .put("ops", opsArr)
+                    .put("bannedPlayers", bannedArr)
+                    .put("bannedIps", bannedIpArr)
             )
         } else if (sub != null && method == "POST") {
             val j = DesktopWebJsonUtils.parseJson(body)
             val act = j.optString("action", "add").lowercase()
             val name = j.optString("name", "").trim()
             val ip = j.optString("ip", "").trim()
-            val reason = j.optString("reason", "Action via Web Admin")
-            val cmd = when (sub) {
-                "whitelist" -> if (act == "remove") "whitelist remove $name" else "whitelist add $name"
-                "ops" -> if (act == "remove") "deop $name" else "op $name"
-                "ban" -> if (act == "remove") "pardon $name" else "ban $name $reason"
-                "ban-ip" -> if (act == "remove") "pardon-ip $ip" else "ban-ip $ip $reason"
-                "kick" -> "kick $name $reason"
-                else -> ""
+            val reason = j.optString("reason", "").ifBlank { "Banned by an operator." }
+            val running = processManager.isServerRunning(server.id)
+
+            val success = when (sub) {
+                "whitelist" -> {
+                    if (name.isBlank()) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Player name is required"))
+                        return
+                    }
+                    if (act == "remove") {
+                        if (running) {
+                            processManager.sendCommand(server.id, "whitelist remove $name")
+                            processManager.sendCommand(server.id, "whitelist reload")
+                        }
+                        PlayerListStore.removeWhitelistPlayer(dir, name)
+                    } else {
+                        if (running) {
+                            processManager.sendCommand(server.id, "whitelist add $name")
+                            processManager.sendCommand(server.id, "whitelist reload")
+                        }
+                        PlayerListStore.addWhitelistPlayer(dir, name)
+                    }
+                }
+                "ops" -> {
+                    if (name.isBlank()) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Player name is required"))
+                        return
+                    }
+                    val level = j.optInt("level", 4).coerceIn(1, 4)
+                    if (act == "remove") {
+                        if (running) processManager.sendCommand(server.id, "deop $name")
+                        PlayerListStore.removeOp(dir, name)
+                    } else {
+                        if (running) processManager.sendCommand(server.id, "op $name")
+                        PlayerListStore.addOp(dir, name, level)
+                    }
+                }
+                "ban" -> {
+                    if (name.isBlank()) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Player name is required"))
+                        return
+                    }
+                    if (act == "remove") {
+                        if (running) processManager.sendCommand(server.id, "pardon $name")
+                        PlayerListStore.removeBannedPlayer(dir, name)
+                    } else {
+                        if (running) processManager.sendCommand(server.id, "ban $name $reason")
+                        PlayerListStore.addBannedPlayer(dir, name, reason)
+                    }
+                }
+                "ban-ip" -> {
+                    if (ip.isBlank()) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "IP address is required"))
+                        return
+                    }
+                    if (act == "remove") {
+                        if (running) processManager.sendCommand(server.id, "pardon-ip $ip")
+                        PlayerListStore.removeBannedIp(dir, ip)
+                    } else {
+                        if (running) processManager.sendCommand(server.id, "ban-ip $ip $reason")
+                        PlayerListStore.addBannedIp(dir, ip, reason)
+                    }
+                }
+                "kick" -> {
+                    if (name.isBlank()) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Player name is required"))
+                        return
+                    }
+                    if (!running) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Server is not running"))
+                        return
+                    }
+                    val kickReason = j.optString("reason", "Kicked via Web Admin").ifBlank { "Kicked via Web Admin" }
+                    processManager.sendCommand(server.id, "kick $name $kickReason")
+                    true
+                }
+                else -> {
+                    DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown player action: $sub"))
+                    return
+                }
             }
-            if (cmd.isNotBlank() && processManager.isServerRunning(server.id)) {
-                processManager.sendCommand(server.id, cmd)
-            }
-            userRepository.recordAudit(currentUser, "PLAYER_ACTION", server.name, cmd.ifBlank { sub }, effectiveIp)
-            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
+            userRepository.recordAudit(currentUser, "PLAYER_ACTION", server.name, "$sub:$act ${name.ifBlank { ip }}", effectiveIp)
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", success))
         } else {
             DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
         }

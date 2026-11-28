@@ -112,8 +112,7 @@ fun DesktopPlayersTab(
             isDestructive = action.isDestructive,
             icon = if (action.isDestructive) Icons.Rounded.Block else Icons.Rounded.Shield,
             onConfirm = {
-                viewModel.processManager.sendCommand(server.id, "${action.commandPrefix} ${action.username}")
-                viewModel.showToast("Sent: ${action.commandPrefix} ${action.username}")
+                viewModel.runPlayerListAction(server.id, action.commandPrefix, action.username)
                 playerLists = viewModel.loadPlayerLists(server.id)
                 pendingAction = null
             }
@@ -206,6 +205,7 @@ fun DesktopPlayersTab(
                     Triple("Whitelist", "whitelist add", false),
                     Triple("Kick", "kick", true),
                     Triple("Ban", "ban", true),
+                    Triple("Ban IP", "ban-ip", true),
                     Triple("Pardon", "pardon", false)
                 ).forEach { (label, cmdPrefix, destructive) ->
                     FilledTonalButton(
@@ -221,8 +221,8 @@ fun DesktopPlayersTab(
                                         isDestructive = true
                                     )
                                 } else {
-                                    viewModel.processManager.sendCommand(server.id, "$cmdPrefix $p")
-                                    viewModel.showToast("Sent: $cmdPrefix $p")
+                                    viewModel.runPlayerListAction(server.id, cmdPrefix, p)
+                                    playerLists = viewModel.loadPlayerLists(server.id)
                                 }
                             }
                         },
@@ -363,8 +363,8 @@ fun DesktopPlayersTab(
                                         FilledTonalButton(
                                             onClick = {
                                                 val cmd = if (row.isOp) "deop" else "op"
-                                                viewModel.processManager.sendCommand(server.id, "$cmd ${row.title}")
-                                                viewModel.showToast("Sent: $cmd ${row.title}")
+                                                viewModel.runPlayerListAction(server.id, cmd, row.title)
+                                                playerLists = viewModel.loadPlayerLists(server.id)
                                             },
                                             shape = ShapeDefaults.Small
                                         ) {
@@ -373,8 +373,8 @@ fun DesktopPlayersTab(
                                         if (activeFilter == DesktopPlayerFilter.WHITELISTED) {
                                             FilledTonalButton(
                                                 onClick = {
-                                                    viewModel.processManager.sendCommand(server.id, "whitelist remove ${row.title}")
-                                                    viewModel.showToast("Removed ${row.title} from whitelist")
+                                                    viewModel.runPlayerListAction(server.id, "whitelist remove", row.title)
+                                                    playerLists = viewModel.loadPlayerLists(server.id)
                                                 },
                                                 shape = ShapeDefaults.Small
                                             ) {
@@ -383,8 +383,8 @@ fun DesktopPlayersTab(
                                         } else {
                                             FilledTonalButton(
                                                 onClick = {
-                                                    viewModel.processManager.sendCommand(server.id, "whitelist add ${row.title}")
-                                                    viewModel.showToast("Whitelisted ${row.title}")
+                                                    viewModel.runPlayerListAction(server.id, "whitelist add", row.title)
+                                                    playerLists = viewModel.loadPlayerLists(server.id)
                                                 },
                                                 shape = ShapeDefaults.Small
                                             ) {

@@ -16,18 +16,15 @@ import com.devwithzachary.mineserve.desktop.DesktopWebServer
 import com.devwithzachary.mineserve.desktop.PortableJavaManager
 import com.devwithzachary.mineserve.engine.ChunkOptimizer
 import com.devwithzachary.mineserve.model.BackupEntry
-import com.devwithzachary.mineserve.model.BannedIpEntry
-import com.devwithzachary.mineserve.model.BannedPlayerEntry
 import com.devwithzachary.mineserve.model.ChunkPruneOptions
 import com.devwithzachary.mineserve.model.DimensionType
 import com.devwithzachary.mineserve.model.FileEntry
 import com.devwithzachary.mineserve.model.InhabitedTimeThreshold
 import com.devwithzachary.mineserve.model.MinecraftServer
-import com.devwithzachary.mineserve.model.OpEntry
 import com.devwithzachary.mineserve.model.PluginModEntry
 import com.devwithzachary.mineserve.model.ServerPlayerLists
 import com.devwithzachary.mineserve.model.WebMapPluginType
-import com.devwithzachary.mineserve.model.WhitelistEntry
+import com.devwithzachary.mineserve.repository.PlayerListStore
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import com.devwithzachary.mineserve.util.ServerModFilter
 import java.awt.Toolkit
@@ -449,75 +446,76 @@ class DesktopViewModel(
     }
 
     fun loadPlayerLists(serverId: String): ServerPlayerLists {
-        val dir = serverRepository.getServerDirectory(serverId)
-        val whitelist = runCatching {
-            val f = File(dir, "whitelist.json")
-            if (!f.exists()) emptyList() else {
-                val arr = JSONArray(f.readText())
-                (0 until arr.length()).mapNotNull { i ->
-                    val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                    WhitelistEntry(uuid = o.optString("uuid", ""), name = o.optString("name", ""))
-                }.filter { it.name.isNotBlank() }
-            }
-        }.getOrDefault(emptyList())
+        return PlayerListStore.loadPlayerLists(serverRepository.getServerDirectory(serverId))
+    }
 
-        val ops = runCatching {
-            val f = File(dir, "ops.json")
-            if (!f.exists()) emptyList() else {
-                val arr = JSONArray(f.readText())
-                (0 until arr.length()).mapNotNull { i ->
-                    val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                    OpEntry(
-                        uuid = o.optString("uuid", ""),
-                        name = o.optString("name", ""),
-                        level = o.optInt("level", 4),
-                        bypassesPlayerLimit = o.optBoolean("bypassesPlayerLimit", false)
-                    )
-                }.filter { it.name.isNotBlank() }
-            }
-        }.getOrDefault(emptyList())
+    fun runPlayerListAction(
+        serverId: String,
+        commandPrefix: String,
+        target: String,
+        reason: String = "Banned by an operator."
+    ): Boolean {
+        val cleanTarget = target.trim()
+        if (cleanTarget.isEmpty()) return false
+        val serverDir = serverRepository.getServerDirectory(serverId)
+        val running = processManager.isServerRunning(serverId)
 
-        val bannedPlayers = runCatching {
-            val f = File(dir, "banned-players.json")
-            if (!f.exists()) emptyList() else {
-                val arr = JSONArray(f.readText())
-                (0 until arr.length()).mapNotNull { i ->
-                    val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                    BannedPlayerEntry(
-                        uuid = o.optString("uuid", ""),
-                        name = o.optString("name", ""),
-                        created = o.optString("created", ""),
-                        source = o.optString("source", "Server"),
-                        expires = o.optString("expires", "forever"),
-                        reason = o.optString("reason", "Banned by an operator.")
-                    )
-                }.filter { it.name.isNotBlank() }
+        val persisted = when (commandPrefix) {
+            "op" -> {
+                if (running) processManager.sendCommand(serverId, "op $cleanTarget")
+                PlayerListStore.addOp(serverDir, cleanTarget)
             }
-        }.getOrDefault(emptyList())
-
-        val bannedIps = runCatching {
-            val f = File(dir, "banned-ips.json")
-            if (!f.exists()) emptyList() else {
-                val arr = JSONArray(f.readText())
-                (0 until arr.length()).mapNotNull { i ->
-                    val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                    BannedIpEntry(
-                        ip = o.optString("ip", ""),
-                        created = o.optString("created", ""),
-                        source = o.optString("source", "Server"),
-                        expires = o.optString("expires", "forever"),
-                        reason = o.optString("reason", "Banned by an operator.")
-                    )
-                }.filter { it.ip.isNotBlank() }
+            "deop" -> {
+                if (running) processManager.sendCommand(serverId, "deop $cleanTarget")
+                PlayerListStore.removeOp(serverDir, cleanTarget)
             }
-        }.getOrDefault(emptyList())
-
-        return ServerPlayerLists(
-            whitelist = whitelist,
-            ops = ops,
-            bannedPlayers = bannedPlayers,
-            bannedIps = bannedIps
-        )
+            "whitelist add" -> {
+                if (running) {
+                    processManager.sendCommand(serverId, "whitelist add $cleanTarget")
+                    processManager.sendCommand(serverId, "whitelist reload")
+                }
+                PlayerListStore.addWhitelistPlayer(serverDir, cleanTarget)
+            }
+            "whitelist remove" -> {
+                if (running) {
+                    processManager.sendCommand(serverId, "whitelist remove $cleanTarget")
+                    processManager.sendCommand(serverId, "whitelist reload")
+                }
+                PlayerListStore.removeWhitelistPlayer(serverDir, cleanTarget)
+            }
+            "ban" -> {
+                if (running) processManager.sendCommand(serverId, "ban $cleanTarget $reason")
+                PlayerListStore.addBannedPlayer(serverDir, cleanTarget, reason)
+            }
+            "pardon" -> {
+                if (running) processManager.sendCommand(serverId, "pardon $cleanTarget")
+                PlayerListStore.removeBannedPlayer(serverDir, cleanTarget)
+            }
+            "ban-ip" -> {
+                if (running) processManager.sendCommand(serverId, "ban-ip $cleanTarget $reason")
+                PlayerListStore.addBannedIp(serverDir, cleanTarget, reason)
+            }
+            "pardon-ip" -> {
+                if (running) processManager.sendCommand(serverId, "pardon-ip $cleanTarget")
+                PlayerListStore.removeBannedIp(serverDir, cleanTarget)
+            }
+            "kick" -> {
+                if (!running) {
+                    showToast("Server must be running to kick a player")
+                    return false
+                }
+                processManager.sendCommand(serverId, "kick $cleanTarget")
+                true
+            }
+            else -> {
+                if (running) processManager.sendCommand(serverId, "$commandPrefix $cleanTarget")
+                running
+            }
+        }
+        if (persisted) {
+            showToast(if (running) "Sent: $commandPrefix $cleanTarget" else "Updated (offline): $commandPrefix $cleanTarget")
+        }
+        return persisted
     }
 
     fun openFileForEditing(serverId: String, relativePath: String) {
