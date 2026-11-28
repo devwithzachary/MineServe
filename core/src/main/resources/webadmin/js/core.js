@@ -269,6 +269,12 @@ function applyServerMetricsPayload(data) {
   const tpsNum = typeof m.tps === "number" ? m.tps : 20.0;
   const msptNum = typeof m.mspt === "number" ? m.mspt : 0.0;
   const onlinePlayers = Number(m.onlinePlayerCount || 0);
+  if (Array.isArray(m.onlinePlayers)) {
+    state.playersData = { ...(state.playersData || {}), onlinePlayers: m.onlinePlayers };
+    if (getEffectiveTab() === "players" && typeof renderPlayersRoster === "function") {
+      renderPlayersRoster();
+    }
+  }
 
   $("metric-cpu").textContent = `${cpu.toFixed(1)}%`;
   $("metric-ram").textContent = `${ramUsed} / ${data.allocatedRamMb || ramMax} MB`;

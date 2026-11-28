@@ -777,8 +777,10 @@ class DesktopWebServer(
                 coreHandlers.handleSettings(out, method, server, body, currentUser, effectiveIp)
             }
             "players" -> {
-                if (!requirePerm(out, currentUser, Permission.SERVER_PLAYERS, serverId)) return
-                coreHandlers.handlePlayers(out, method, server, segments.getOrNull(2), body, currentUser, effectiveIp)
+                val playerSub = segments.getOrNull(2)
+                val requiredPerm = if (playerSub == null && method == "GET") Permission.SERVER_VIEW else Permission.SERVER_PLAYERS
+                if (!requirePerm(out, currentUser, requiredPerm, serverId)) return
+                coreHandlers.handlePlayers(out, method, server, playerSub, body, currentUser, effectiveIp)
             }
             "files" -> {
                 if (!requirePerm(out, currentUser, Permission.SERVER_FILES_WRITE, serverId)) return

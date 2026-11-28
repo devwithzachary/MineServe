@@ -100,7 +100,7 @@ fun DesktopPlayersTab(
 
     val onlinePlayers = metrics?.onlinePlayers ?: emptyList()
 
-    LaunchedEffect(server.id, onlinePlayers.size) {
+    LaunchedEffect(server.id, onlinePlayers) {
         playerLists = viewModel.loadPlayerLists(server.id)
     }
 

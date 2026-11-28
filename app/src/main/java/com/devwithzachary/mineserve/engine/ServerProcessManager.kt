@@ -474,32 +474,49 @@ class ServerProcessManager private constructor(
 
             scope.launch(Dispatchers.IO) {
                 val buffer = ByteArray(4096)
+                val lineBuffer = ConsoleLineBuffer()
                 val inputStream = pty.inputStream
+                val onPlayerJoined: (String) -> Unit = { player ->
+                    DiscordWebhookClient.notifyPlayerJoin(session.server, player, session.onlinePlayers.size)
+                }
+                val onPlayerLeft: (String) -> Unit = { player ->
+                    DiscordWebhookClient.notifyPlayerLeave(session.server, player, session.onlinePlayers.size)
+                }
+                val onStatusUpdate: (String, ServerStatus) -> Unit = { sId, newStatus ->
+                    updateStatus(sId, newStatus, onStatusChanged)
+                    if (newStatus == ServerStatus.RUNNING && !session.hasNotifiedStarted) {
+                        session.hasNotifiedStarted = true
+                        DiscordWebhookClient.notifyServerStart(session.server)
+                    }
+                }
                 try {
                     while (isActive) {
                         val read = inputStream.read(buffer)
                         if (read <= 0) break
                         session.emulator.appendBytes(buffer, read)
-                        ConsoleOutputParser.parseBuffer(
-                            serverId = server.id,
-                            buffer = buffer,
-                            length = read,
-                            session = session,
-                            onPlayerJoined = { player ->
-                                DiscordWebhookClient.notifyPlayerJoin(session.server, player, session.onlinePlayers.size)
-                            },
-                            onPlayerLeft = { player ->
-                                DiscordWebhookClient.notifyPlayerLeave(session.server, player, session.onlinePlayers.size)
-                            },
-                            onUpdateStatus = { sId, newStatus ->
-                                updateStatus(sId, newStatus, onStatusChanged)
-                                if (newStatus == ServerStatus.RUNNING && !session.hasNotifiedStarted) {
-                                    session.hasNotifiedStarted = true
-                                    DiscordWebhookClient.notifyServerStart(session.server)
-                                }
-                            }
-                        )
+                        val completedLines = lineBuffer.append(buffer, read)
+                        if (completedLines.isNotEmpty()) {
+                            ConsoleOutputParser.parseLines(
+                                serverId = server.id,
+                                lines = completedLines,
+                                session = session,
+                                onPlayerJoined = onPlayerJoined,
+                                onPlayerLeft = onPlayerLeft,
+                                onUpdateStatus = onStatusUpdate
+                            )
+                        }
                         triggerRefresh(server.id)
+                    }
+                    val remainingLines = lineBuffer.flush()
+                    if (remainingLines.isNotEmpty()) {
+                        ConsoleOutputParser.parseLines(
+                            serverId = server.id,
+                            lines = remainingLines,
+                            session = session,
+                            onPlayerJoined = onPlayerJoined,
+                            onPlayerLeft = onPlayerLeft,
+                            onUpdateStatus = onStatusUpdate
+                        )
                     }
                 } catch (e: Exception) {
                     Log.d(TAG, "PTY stream closed for server ${server.id}: ${e.message}")

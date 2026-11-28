@@ -1,7 +1,9 @@
 package com.devwithzachary.mineserve.desktop
 
 import com.devwithzachary.mineserve.core.CoreLog
+import com.devwithzachary.mineserve.engine.ConsoleEvent
 import com.devwithzachary.mineserve.engine.CrashLogAnalyzer
+import com.devwithzachary.mineserve.engine.ServerConsoleEventParser
 import com.devwithzachary.mineserve.engine.StandbyPingManager
 import com.devwithzachary.mineserve.model.CrashDiagnosticReport
 import com.devwithzachary.mineserve.model.MinecraftServer
@@ -38,10 +40,6 @@ class DesktopProcessManager(
         private const val MAX_CONSOLE_LINES = 2000
         private const val MAX_CRASH_RESTARTS = 3
         private const val CRASH_WINDOW_MS = 5 * 60 * 1000L
-
-        private val DONE_REGEX = Regex("""Done \([0-9.,]+s\)!|Listening on /|Server started\.""", RegexOption.IGNORE_CASE)
-        private val JOIN_REGEX = Regex("""([a-zA-Z0-9_]{3,16}) joined the game""")
-        private val LEAVE_REGEX = Regex("""([a-zA-Z0-9_]{3,16}) left the game""")
     }
 
     private data class RunningSession(
@@ -57,6 +55,7 @@ class DesktopProcessManager(
         var currentMspt: Double = 15.0,
         var totalLagWarnings: Int = 0,
         var lastLagWarningTime: Long = 0L,
+        var lastTpsLogTime: Long = 0L,
         val tpsHistory: ArrayDeque<Float> = ArrayDeque(30),
         val msptHistory: ArrayDeque<Float> = ArrayDeque(30)
     )
@@ -220,51 +219,82 @@ class DesktopProcessManager(
                     while (reader.readLine().also { line = it } != null) {
                         val current = line ?: break
                         appendConsoleLine(server.id, current)
-                        if (getServerStatus(server.id) == ServerStatus.STARTING && DONE_REGEX.containsMatchIn(current)) {
-                            updateStatus(server.id, ServerStatus.RUNNING)
-                            val latest = serverRepository.getServer(server.id) ?: server
-                            session.idleStartTimeMillis = System.currentTimeMillis()
-                            DiscordWebhookClient.notifyServerStart(latest)
-                            if (latest.tunnelConfig.autoStart &&
-                                networkManager != null &&
-                                networkManager.getTunnelState(server.id) is DesktopTunnelState.Disconnected
-                            ) {
-                                appendConsoleLine(server.id, "[MineServe Network] Auto-starting ${latest.tunnelConfig.provider.displayName} tunnel...")
-                                networkManager.startTunnel(latest)
-                            }
-                            if (latest.portForwardConfig.autoForward &&
-                                networkManager != null &&
-                                networkManager.getPortForwardState(server.id) is DesktopPortForwardState.Idle
-                            ) {
-                                appendConsoleLine(server.id, "[MineServe Network] Auto-forwarding port ${latest.port} via UPnP/NAT-PMP...")
-                                networkManager.startPortForward(latest)
-                            }
-                            if (!hasActiveTunnel(server.id)) {
-                                val fw = DesktopFirewallChecker.checkInboundPort(server.port, isUdp = server.type == ServerType.BEDROCK_BDS)
-                                if (fw.isActive && !fw.isPortConfirmedOpen && !fw.warningMessage.isNullOrBlank()) {
-                                    appendConsoleLine(server.id, "[MineServe Firewall] WARNING: ${fw.warningMessage}")
-                                    CoreLog.w(TAG, "[${server.name}] ${fw.warningMessage}")
+                        for (event in ServerConsoleEventParser.parseLine(current)) {
+                            when (event) {
+                                is ConsoleEvent.ServerReady -> {
+                                    if (getServerStatus(server.id) == ServerStatus.STARTING) {
+                                        updateStatus(server.id, ServerStatus.RUNNING)
+                                        val latest = serverRepository.getServer(server.id) ?: server
+                                        session.idleStartTimeMillis = System.currentTimeMillis()
+                                        DiscordWebhookClient.notifyServerStart(latest)
+                                        if (latest.tunnelConfig.autoStart &&
+                                            networkManager != null &&
+                                            networkManager.getTunnelState(server.id) is DesktopTunnelState.Disconnected
+                                        ) {
+                                            appendConsoleLine(server.id, "[MineServe Network] Auto-starting ${latest.tunnelConfig.provider.displayName} tunnel...")
+                                            networkManager.startTunnel(latest)
+                                        }
+                                        if (latest.portForwardConfig.autoForward &&
+                                            networkManager != null &&
+                                            networkManager.getPortForwardState(server.id) is DesktopPortForwardState.Idle
+                                        ) {
+                                            appendConsoleLine(server.id, "[MineServe Network] Auto-forwarding port ${latest.port} via UPnP/NAT-PMP...")
+                                            networkManager.startPortForward(latest)
+                                        }
+                                        if (!hasActiveTunnel(server.id)) {
+                                            val fw = DesktopFirewallChecker.checkInboundPort(server.port, isUdp = server.type == ServerType.BEDROCK_BDS)
+                                            if (fw.isActive && !fw.isPortConfirmedOpen && !fw.warningMessage.isNullOrBlank()) {
+                                                appendConsoleLine(server.id, "[MineServe Firewall] WARNING: ${fw.warningMessage}")
+                                                CoreLog.w(TAG, "[${server.name}] ${fw.warningMessage}")
+                                            }
+                                        }
+                                    }
+                                }
+                                is ConsoleEvent.ServerStopping -> {
+                                    val st = getServerStatus(server.id)
+                                    if (st == ServerStatus.RUNNING || st == ServerStatus.STARTING) {
+                                        updateStatus(server.id, ServerStatus.STOPPING)
+                                    }
+                                }
+                                is ConsoleEvent.PlayerJoined -> {
+                                    val added = session.onlinePlayers.add(event.username)
+                                    session.idleStartTimeMillis = null
+                                    session.isAutoSleeping = false
+                                    if (added) {
+                                        val latest = serverRepository.getServer(server.id) ?: server
+                                        DiscordWebhookClient.notifyPlayerJoin(latest, event.username, session.onlinePlayers.size)
+                                    }
+                                }
+                                is ConsoleEvent.PlayerLeft -> {
+                                    val removed = session.onlinePlayers.remove(event.username)
+                                    if (session.onlinePlayers.isEmpty()) {
+                                        session.idleStartTimeMillis = System.currentTimeMillis()
+                                    }
+                                    if (removed) {
+                                        val latest = serverRepository.getServer(server.id) ?: server
+                                        DiscordWebhookClient.notifyPlayerLeave(latest, event.username, session.onlinePlayers.size)
+                                    }
+                                }
+                                is ConsoleEvent.LagWarning -> {
+                                    val now = System.currentTimeMillis()
+                                    session.totalLagWarnings++
+                                    session.lastLagWarningTime = now
+                                    session.lastTpsLogTime = now
+                                    val (nextTps, nextMspt) = ServerConsoleEventParser.computeLagDropTps(session.currentTps, event.msBehind)
+                                    session.currentTps = nextTps
+                                    session.currentMspt = nextMspt
+                                }
+                                is ConsoleEvent.TpsSample -> {
+                                    session.currentTps = event.tps
+                                    session.currentMspt = if (event.tps >= 19.95) 20.0 else (1000.0 / event.tps)
+                                    session.lastTpsLogTime = System.currentTimeMillis()
+                                }
+                                is ConsoleEvent.MsptSample -> {
+                                    session.currentMspt = event.mspt
+                                    session.currentTps = if (event.mspt <= 50.0) 20.0 else (1000.0 / event.mspt).coerceIn(0.0, 20.0)
+                                    session.lastTpsLogTime = System.currentTimeMillis()
                                 }
                             }
-                        }
-                        JOIN_REGEX.find(current)?.groupValues?.getOrNull(1)?.let { player ->
-                            session.onlinePlayers.add(player)
-                            session.idleStartTimeMillis = null
-                            val latest = serverRepository.getServer(server.id) ?: server
-                            DiscordWebhookClient.notifyPlayerJoin(latest, player, session.onlinePlayers.size)
-                        }
-                        LEAVE_REGEX.find(current)?.groupValues?.getOrNull(1)?.let { player ->
-                            session.onlinePlayers.remove(player)
-                            if (session.onlinePlayers.isEmpty()) {
-                                session.idleStartTimeMillis = System.currentTimeMillis()
-                            }
-                            val latest = serverRepository.getServer(server.id) ?: server
-                            DiscordWebhookClient.notifyPlayerLeave(latest, player, session.onlinePlayers.size)
-                        }
-                        if (current.contains("Can't keep up!", ignoreCase = true)) {
-                            session.totalLagWarnings++
-                            session.lastLagWarningTime = System.currentTimeMillis()
-                            session.currentTps = (session.currentTps - 2.5).coerceIn(5.0, 20.0)
                         }
                     }
                 }
@@ -491,8 +521,11 @@ class DesktopProcessManager(
                         } else if (session.onlinePlayers.isNotEmpty()) {
                             session.idleStartTimeMillis = null
                         }
+                        val hasRecentSample = (now - session.lastTpsLogTime) < 15_000L
                         val isRecentLag = (now - session.lastLagWarningTime) < 30_000L
-                        if (isRecentLag) {
+                        if (hasRecentSample) {
+                            // Keep recent /tps, /tick query, or lag-drop sample
+                        } else if (isRecentLag) {
                             val targetTps = if (cpuPct > 85f) (20.0 - (cpuPct - 85f) * 0.15).coerceIn(14.0, 20.0) else 20.0
                             session.currentTps = (session.currentTps + (targetTps - session.currentTps) * 0.15).coerceIn(1.0, 20.0)
                             session.currentMspt = if (session.currentTps >= 19.9) {

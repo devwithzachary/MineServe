@@ -948,12 +948,13 @@ class WebAdminServer(
 
                 // 4d. Players Endpoints: /api/servers/{id}/players[/whitelist|ops|ban|ban-ip|kick]
                 if (action == "players") {
-                    if (!requirePerm(out, currentUser, Permission.SERVER_PLAYERS, serverId)) return true
                     val playerAction = segments.getOrNull(2)
                     if (playerAction == null && method == "GET") {
+                        if (!requirePerm(out, currentUser, Permission.SERVER_VIEW, serverId)) return true
                         sendApiResult(out, apiHandlers.handleGetPlayers(serverId))
                         return true
                     } else if (playerAction != null && method == "POST") {
+                        if (!requirePerm(out, currentUser, Permission.SERVER_PLAYERS, serverId)) return true
                         userRepository.recordAudit(currentUser, "PLAYER_ACTION", server.name, "Action: $playerAction", effectiveIp)
                         sendApiResult(out, apiHandlers.handlePlayerAction(serverId, playerAction, body))
                         return true
