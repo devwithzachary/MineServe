@@ -71,7 +71,7 @@ object DesktopDiagnosticsManager {
     suspend fun runNetworkSelfTest(): List<DesktopSelfTestItem> = withContext(Dispatchers.IO) {
         val checks = mutableListOf<DesktopSelfTestItem>()
 
-        // 1. Local LAN IP & Gateway
+        // Local LAN IP & Gateway
         val lanIp = DesktopHostTelemetry.getLocalIpAddress()
         val gwIp = DesktopHostTelemetry.getDefaultGatewayIp()
         checks.add(
@@ -82,7 +82,7 @@ object DesktopDiagnosticsManager {
             )
         )
 
-        // 2. DNS Resolution (bore.pub & api.mineserve.app)
+        // DNS Resolution (bore.pub & api.mineserve.app)
         val dnsRes = runCatching {
             val boreIp = InetAddress.getByName("bore.pub").hostAddress
             val cloudIp = InetAddress.getByName("api.mineserve.app").hostAddress
@@ -96,7 +96,7 @@ object DesktopDiagnosticsManager {
             )
         )
 
-        // 3. Bore TCP Control Port Reachability
+        // Bore TCP Control Port Reachability
         val boreTcp = runCatching {
             Socket().use { sock ->
                 sock.connect(InetSocketAddress("bore.pub", 7835), 4000)
@@ -111,7 +111,7 @@ object DesktopDiagnosticsManager {
             )
         )
 
-        // 4. MineServe Cloud API Health
+        // MineServe Cloud API Health
         val cloudHealth = runCatching {
             val req = MineServeHttpClient.newRequestBuilder("https://api.mineserve.app/health").get().build()
             MineServeHttpClient.client.newCall(req).execute().use { resp ->
@@ -127,7 +127,7 @@ object DesktopDiagnosticsManager {
             )
         )
 
-        // 5. Linux Host Firewall Status
+        // Linux Host Firewall Status
         val fw = DesktopFirewallChecker.checkInboundPort(25565, isUdp = false)
         checks.add(
             DesktopSelfTestItem(

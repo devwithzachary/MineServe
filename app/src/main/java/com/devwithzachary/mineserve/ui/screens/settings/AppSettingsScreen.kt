@@ -159,7 +159,7 @@ fun AppSettingsScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // 1. Appearance & Theme
+            // Appearance & Theme
             MineServeSettingsGroup(title = "Appearance & Theme") {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -218,7 +218,7 @@ fun AppSettingsScreen(
                 }
             }
 
-            // 2. MineServe Cloud Account
+            // MineServe Cloud Account
             MineServeCloudCard(
                 cloudState = cloudState,
                 onOpenCloudPortal = onOpenCloudPortal,
@@ -227,16 +227,16 @@ fun AppSettingsScreen(
                 onOpenCloudPage = onOpenCloudPage
             )
 
-            // 3. Notifications
+            // Notifications
             NotificationPermissionCard()
 
-            // 4. Container Runtime
+            // Container Runtime
             ContainerRuntimeCard(
                 storageUsedMb = storageUsedMb,
                 onReinstallRuntime = onReinstallRuntime
             )
 
-            // 5. Java Environments
+            // Java Environments
             JavaEnvironmentCard(
                 isJavaVersionInstalled = isJavaVersionInstalled,
                 installingJavaVer = installingJavaVer,
@@ -244,7 +244,7 @@ fun AppSettingsScreen(
                 onInstallJava = onInstallJava
             )
 
-            // 6. Remote Admin & Diagnostics
+            // Remote Admin & Diagnostics
             MineServeSettingsGroup(title = "Remote Access & Diagnostics") {
                 MineServePreferenceRow(
                     title = "Web Remote Admin",
@@ -282,7 +282,7 @@ fun AppSettingsScreen(
                 }
             }
 
-            // 7. Behavior & Safeguards
+            // Behavior & Safeguards
             val safeguardPrefs = remember { SafeguardPreferences(settingsContext) }
             var safeguardConfig by remember { mutableStateOf(safeguardPrefs.load()) }
             val chipColors = FilterChipDefaults.filterChipColors(
@@ -371,7 +371,7 @@ fun AppSettingsScreen(
                 }
             }
 
-            // 8. App Updates & Releases
+            // App Updates & Releases
             MineServeSettingsGroup(title = "App Updates & Releases") {
                 MineServePreferenceRow(
                     title = "Show What's New After Updates",
@@ -450,7 +450,7 @@ fun AppSettingsScreen(
                 }
             }
 
-            // 9. About MineServe
+            // About MineServe
             MineServeSettingsGroup(title = stringResource(R.string.settings_about_section)) {
                 if (onAboutClick != null) {
                     MineServePreferenceRow(

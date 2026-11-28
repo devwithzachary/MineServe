@@ -1,5 +1,7 @@
 package com.devwithzachary.mineserve.repository
 
+import android.util.Log
+
 import android.content.Context
 import android.content.SharedPreferences
 import com.devwithzachary.mineserve.model.ConsoleMacro
@@ -44,7 +46,7 @@ class ConsolePreferences(context: Context) {
         try {
             val serialized = json.encodeToString(macros)
             prefs.edit().putString(KEY_MACROS_JSON, serialized).apply()
-        } catch (_: Exception) {}
+        } catch (e: Exception) { Log.w("ConsolePreferences", "Failed to save console preferences", e) }
     }
 
     fun resetMacrosToDefaults(): List<ConsoleMacro> {
@@ -77,7 +79,7 @@ class ConsolePreferences(context: Context) {
         try {
             val serialized = json.encodeToString(trimmedHistory)
             prefs.edit().putString(KEY_HISTORY_JSON, serialized).apply()
-        } catch (_: Exception) {}
+        } catch (e: Exception) { Log.w("ConsolePreferences", "Failed to save console preferences", e) }
 
         return trimmedHistory
     }

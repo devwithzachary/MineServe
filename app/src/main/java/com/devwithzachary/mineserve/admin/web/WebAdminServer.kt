@@ -113,7 +113,7 @@ class WebAdminServer(
         acceptJob = null
         try {
             serverSocket?.close()
-        } catch (_: Exception) {}
+        } catch (_: Exception) { /* Ignore server socket close error */ }
         serverSocket = null
         Log.i(TAG, "Web Admin server stopped")
     }
@@ -794,7 +794,7 @@ class WebAdminServer(
                         return
                     }
 
-                    // 1. GET or DELETE /api/servers/{id}
+                    // GET or DELETE /api/servers/{id}
                     if (segments.size == 1 && method == "DELETE") {
                         if (!requirePerm(out, currentUser, Permission.MANAGE_HOST, serverId)) return
                         userRepository.recordAudit(currentUser, "SERVER_DELETE", server.name, "Deleted server ${server.id}", effectiveIp)
@@ -832,7 +832,7 @@ class WebAdminServer(
 
                     val action = segments.getOrNull(1)
 
-                    // 2. POST /api/servers/{id}/start
+                    // POST /api/servers/{id}/start
                     if (action == "start" && method == "POST") {
                         if (!requirePerm(out, currentUser, Permission.SERVER_CONTROL, serverId)) return
                         val serverDir = serverRepository.getServerDirectory(server.id)
@@ -843,7 +843,7 @@ class WebAdminServer(
                         return
                     }
 
-                    // 3. POST /api/servers/{id}/stop
+                    // POST /api/servers/{id}/stop
                     if (action == "stop" && method == "POST") {
                         if (!requirePerm(out, currentUser, Permission.SERVER_CONTROL, serverId)) return
                         processManager.stopServer(server.id)
@@ -853,7 +853,7 @@ class WebAdminServer(
                         return
                     }
 
-                    // 4. POST /api/servers/{id}/restart
+                    // POST /api/servers/{id}/restart
                     if (action == "restart" && method == "POST") {
                         if (!requirePerm(out, currentUser, Permission.SERVER_CONTROL, serverId)) return
                         val serverDir = serverRepository.getServerDirectory(server.id)
@@ -935,7 +935,7 @@ class WebAdminServer(
                         return
                     }
 
-                    // 5. GET /api/servers/{id}/stream (Real-Time SSE Console & Telemetry)
+                    // GET /api/servers/{id}/stream (Real-Time SSE Console & Telemetry)
                     if (action == "stream" && method == "GET") {
                         handleServerSseStream(socket, out, server, token)
                         return
@@ -966,7 +966,7 @@ class WebAdminServer(
                         }
                     }
 
-                    // 6. Files Endpoints (Admin+ only)
+                    // Files Endpoints (Admin+ only)
                     if (action == "files") {
                         if (!requirePerm(out, currentUser, Permission.SERVER_FILES_WRITE, serverId)) return
                         val fileAction = segments.getOrNull(2)
@@ -1123,7 +1123,7 @@ class WebAdminServer(
         } catch (e: Exception) {
             Log.e(TAG, "Error handling client request from $clientIp", e)
         } finally {
-            try { socket.close() } catch (_: Exception) {}
+            try { socket.close() } catch (_: Exception) { /* Ignore client socket close error */ }
         }
     }
 

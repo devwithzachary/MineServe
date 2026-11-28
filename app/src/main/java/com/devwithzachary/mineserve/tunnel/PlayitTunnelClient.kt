@@ -37,13 +37,13 @@ class PlayitTunnelClient(
         private val ANSI_REGEX = Regex("\u001B\\[[0-9;]*[a-zA-Z]")
         private val CLAIM_URL_REGEX = Regex("https://playit\\.gg/claim/[a-zA-Z0-9_-]+")
 
-        // 1. Matches: "abc.ply.gg:12345 => 127.0.0.1:25565" or "cool.joinmc.link => 127.0.0.1:25565" or "147.185.221.16:12345 => 127.0.0.1:25565"
+        // Matches: "abc.ply.gg:12345 => 127.0.0.1:25565" or "cool.joinmc.link => 127.0.0.1:25565" or "147.185.221.16:12345 => 127.0.0.1:25565"
         private val MAPPING_ARROW_REGEX = Regex("""([a-zA-Z0-9_.-]+(?::[0-9]+)?)\s*=>\s*(?:127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\]|local)""", RegexOption.IGNORE_CASE)
 
-        // 2. Matches playit / joinmc domains: "abc.ply.gg:12345" or "xyz.gl.joinmc.link" or "myname.playit.gg:25565"
+        // Matches playit / joinmc domains: "abc.ply.gg:12345" or "xyz.gl.joinmc.link" or "myname.playit.gg:25565"
         private val DOMAIN_ADDR_REGEX = Regex("""\b([a-zA-Z0-9_.-]+\.(?:ply\.gg|joinmc\.link|playit\.gg))(?::([0-9]+))?\b""", RegexOption.IGNORE_CASE)
 
-        // 3. Matches IP:port before arrow: "147.185.221.16:12345 =>"
+        // Matches IP:port before arrow: "147.185.221.16:12345 =>"
         private val IP_PORT_ARROW_REGEX = Regex("""\b((?:\d{1,3}\.){3}\d{1,3}):([0-9]+)\s*=>""")
 
         private fun stripAnsi(text: String): String {
@@ -71,7 +71,7 @@ class PlayitTunnelClient(
             } else {
                 proc.destroy()
             }
-        } catch (_: Exception) {}
+        } catch (_: Exception) { /* Ignore process destroy error */ }
     }
 
     fun stop() {
@@ -244,7 +244,7 @@ class PlayitTunnelClient(
                     val line = stripAnsi(rawLine).trim()
                     Log.d(TAG, "[playit] $line")
 
-                    // 1. Check for Claim URL
+                    // Check for Claim URL
                     val claimMatch = CLAIM_URL_REGEX.find(line)
                     if (claimMatch != null && !hasClaimed && assignedAddress == null) {
                         val claimUrl = claimMatch.value
@@ -257,7 +257,7 @@ class PlayitTunnelClient(
                         continue
                     }
 
-                    // 2. Check for Claim Authorization / Setup Complete indicators
+                    // Check for Claim Authorization / Setup Complete indicators
                     if (!hasClaimed && (
                         line.contains("Loaded secret", ignoreCase = true) ||
                         line.contains("Registered agent", ignoreCase = true) ||
@@ -279,7 +279,7 @@ class PlayitTunnelClient(
                         }
                     }
 
-                    // 3. Check for Mapping Arrow (e.g. "abc.ply.gg:12345 => 127.0.0.1:25565")
+                    // Check for Mapping Arrow (e.g. "abc.ply.gg:12345 => 127.0.0.1:25565")
                     val arrowMatch = MAPPING_ARROW_REGEX.find(line)
                     if (arrowMatch != null) {
                         val fullHostPort = arrowMatch.groupValues[1]
@@ -302,7 +302,7 @@ class PlayitTunnelClient(
                         continue
                     }
 
-                    // 4. Check for Domain Match (e.g. "subdomain.ply.gg:12345" or "foo.joinmc.link")
+                    // Check for Domain Match (e.g. "subdomain.ply.gg:12345" or "foo.joinmc.link")
                     val domainMatch = DOMAIN_ADDR_REGEX.find(line)
                     if (domainMatch != null && assignedAddress == null) {
                         val host = domainMatch.groupValues[1]
@@ -322,7 +322,7 @@ class PlayitTunnelClient(
                         continue
                     }
 
-                    // 5. Check for IP:Port before arrow match
+                    // Check for IP:Port before arrow match
                     val ipMatch = IP_PORT_ARROW_REGEX.find(line)
                     if (ipMatch != null && assignedAddress == null) {
                         val host = ipMatch.groupValues[1]
@@ -341,7 +341,7 @@ class PlayitTunnelClient(
                         continue
                     }
 
-                    // 6. Check for No Tunnels notice if claimed but 0 tunnels
+                    // Check for No Tunnels notice if claimed but 0 tunnels
                     if (hasClaimed && assignedAddress == null && (
                         line.contains("0 tunnels", ignoreCase = true) ||
                         line.contains("No tunnels configured", ignoreCase = true)
@@ -354,7 +354,7 @@ class PlayitTunnelClient(
                         )
                     }
 
-                    // 7. Check for general errors
+                    // Check for general errors
                     if (line.contains("error", ignoreCase = true) &&
                         !line.contains("loading secret", ignoreCase = true) &&
                         !line.contains("no secret", ignoreCase = true) &&
@@ -459,7 +459,7 @@ class PlayitTunnelClient(
                     if (match != null) {
                         return match.groupValues[1].trim()
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) { Log.w(TAG, "Failed to parse Playit output", e) }
             }
         }
         return null

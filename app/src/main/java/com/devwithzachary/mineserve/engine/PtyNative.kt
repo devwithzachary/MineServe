@@ -25,13 +25,13 @@ class PtyProcess(
         if (!destroyed.compareAndSet(false, true)) return
         try {
             outputStream.close()
-        } catch (_: Exception) {}
+        } catch (_: Exception) { /* Ignore stream close error during PTY cleanup */ }
         try {
             inputStream.close()
-        } catch (_: Exception) {}
+        } catch (_: Exception) { /* Ignore stream close error during PTY cleanup */ }
         try {
             parcelFd.close()
-        } catch (_: Exception) {}
+        } catch (_: Exception) { /* Ignore stream close error during PTY cleanup */ }
     }
 }
 

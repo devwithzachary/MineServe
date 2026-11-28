@@ -959,7 +959,7 @@ private fun getLocalIpAddress(): String? {
                 }
             }
         }
-    } catch (_: Exception) {}
+    } catch (_: Exception) { /* Network interfaces unavailable */ }
     return null
 }
 

@@ -347,7 +347,7 @@ fun main(args: Array<String>) {
                     SwingUtilities.invokeLater {
                         composeWindowRef?.isAlwaysOnTop = false
                     }
-                } catch (_: Exception) {}
+                } catch (_: Exception) { /* Ignore AWT window raise failure on shutdown */ }
             }.start()
         }
 

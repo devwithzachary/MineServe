@@ -214,19 +214,19 @@ class ServerProcessManager private constructor(
 
         scope.launch {
             try {
-                // 1. Ensure container system files are configured and eula.txt exists without auto-overriding user opt-in
+                // Ensure container system files are configured and eula.txt exists without auto-overriding user opt-in
                 rootfsManager.ensureSystemFilesConfigured()
                 val eulaFile = File(serverDir, "eula.txt")
                 if (!eulaFile.exists()) {
                     eulaFile.writeText("eula=${if (server.eulaAccepted) "true" else "false"}\n")
                 }
 
-                // 2. Ensure server directories exist
+                // Ensure server directories exist
                 File(serverDir, "plugins").mkdirs()
                 File(serverDir, "mods").mkdirs()
                 File(serverDir, "world").mkdirs()
 
-                // 3. Ensure legacy files and properties are sanitized for early Minecraft versions
+                // Ensure legacy files and properties are sanitized for early Minecraft versions
                 LegacyServerSanitizer.sanitize(server, serverDir)
 
                 if (!server.type.isBedrockNative && !javaRuntimeManager.isJavaInstalled(server.javaVersion)) {
@@ -512,8 +512,8 @@ class ServerProcessManager private constructor(
                     session.isAutoSleeping = false
                     val autoWakeEnabled = session.server.automationConfig.autoWakeOnPing
                     session.ptyProcess?.let { pty ->
-                        try { pty.destroy() } catch (_: Exception) {}
-                        try { PtyNative.waitForProcess(pty.pid) } catch (_: Exception) {}
+                        try { pty.destroy() } catch (_: Exception) { /* Process may have already exited */ }
+                        try { PtyNative.waitForProcess(pty.pid) } catch (_: Exception) { /* Process already reaped */ }
                     }
                     sessions.remove(server.id, session)
 
@@ -566,7 +566,7 @@ class ServerProcessManager private constructor(
             }
             if (sessions[serverId] !== session) return@launch
             if (isProcessActive(serverId) || sessions[serverId] === session) {
-                try { session.ptyProcess?.destroy() } catch (_: Exception) {}
+                try { session.ptyProcess?.destroy() } catch (_: Exception) { /* Ignore PTY destroy failure during teardown */ }
                 killProcessesForServer(serverId, session.pid)
                 sessions.remove(serverId, session)
                 if (session.server.automationConfig.autoWakeOnPing) {
@@ -585,18 +585,18 @@ class ServerProcessManager private constructor(
 
         if (session != null) {
             try {
-                // 1. Send stop command first
+                // Send stop command first
                 try {
                     session.ptyProcess?.outputStream?.write("stop\n".toByteArray(Charsets.UTF_8))
                     session.ptyProcess?.outputStream?.flush()
-                } catch (_: Exception) {}
+                } catch (_: Exception) { /* Stdin may already be closed */ }
 
-                // 2. Destroy PTY wrapper
-                try { session.ptyProcess?.destroy() } catch (_: Exception) {}
+                // Destroy PTY wrapper
+                try { session.ptyProcess?.destroy() } catch (_: Exception) { /* Ignore PTY destroy failure during teardown */ }
 
-                // 3. Close streams
-                try { session.ptyProcess?.inputStream?.close() } catch (_: Exception) {}
-                try { session.ptyProcess?.outputStream?.close() } catch (_: Exception) {}
+                // Close streams
+                try { session.ptyProcess?.inputStream?.close() } catch (_: Exception) { /* Stream already closed */ }
+                try { session.ptyProcess?.outputStream?.close() } catch (_: Exception) { /* Stream already closed */ }
             } catch (e: Exception) {
                 Log.e(TAG, "Error cleaning up server session $serverId", e)
             }
@@ -606,7 +606,7 @@ class ServerProcessManager private constructor(
         TunnelManager.getInstance(context).stopTunnel(serverId)
         StandbyPingManager.instance.stopStandby(serverId)
 
-        // 4. Force-kill all processes in process tree (libproot, java, bash, etc.)
+        // Force-kill all processes in process tree (libproot, java, bash, etc.)
         killProcessesForServer(serverId, pid)
 
         // Update state maps
@@ -656,7 +656,7 @@ class ServerProcessManager private constructor(
                         if (cmdline.contains(serverId) || cmdline.contains("/servers/$serverId")) {
                             match = true
                         }
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) { /* Process exited or /proc entry unreadable */ }
 
                     if (!match) {
                         try {
@@ -672,7 +672,7 @@ class ServerProcessManager private constructor(
                                     }
                                 }
                             }
-                        } catch (_: Exception) {}
+                        } catch (_: Exception) { /* Process exited or /proc entry unreadable */ }
                     }
 
                     if (match) {
@@ -690,8 +690,8 @@ class ServerProcessManager private constructor(
         val pids = getServerPids(serverId, primaryPid)
         for (pid in pids) {
             Log.d(TAG, "killProcessesForServer: Killing PID $pid for server $serverId")
-            try { android.system.Os.kill(pid, 9) } catch (_: Exception) {}
-            try { android.os.Process.sendSignal(pid, 9) } catch (_: Exception) {}
+            try { android.system.Os.kill(pid, 9) } catch (_: Exception) { /* Process already exited */ }
+            try { android.os.Process.sendSignal(pid, 9) } catch (_: Exception) { /* Process already exited */ }
         }
     }
 
@@ -744,7 +744,7 @@ class ServerProcessManager private constructor(
                 }
                 if (sessions.containsKey(server.id) || isProcessActive(server.id)) {
                     val stale = sessions.remove(server.id)
-                    try { stale?.ptyProcess?.destroy() } catch (_: Exception) {}
+                    try { stale?.ptyProcess?.destroy() } catch (_: Exception) { /* Ignore stale PTY teardown error */ }
                     if (stale != null) {
                         killProcessesForServer(server.id, stale.pid)
                     }
@@ -911,7 +911,7 @@ class ServerProcessManager private constructor(
                         }
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) { /* Process exited or /proc entry unreadable */ }
         }
         val mb = totalRssKb / 1024L
         return if (mb > 10) mb else (session.server.allocatedRamMb / 4L).coerceAtLeast(256L)
@@ -949,7 +949,7 @@ class ServerProcessManager private constructor(
                         }
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) { /* Process exited or /proc entry unreadable */ }
         }
 
         return if (countedPids > 0) {

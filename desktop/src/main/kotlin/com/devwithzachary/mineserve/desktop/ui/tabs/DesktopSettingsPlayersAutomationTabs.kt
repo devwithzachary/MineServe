@@ -203,7 +203,7 @@ fun DesktopSettingsTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // 1. JVM & Runtime Allocation
+        // JVM & Runtime Allocation
         MineServeSettingsGroup(title = "JVM & Runtime Allocation") {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -266,7 +266,7 @@ fun DesktopSettingsTab(
             )
         }
 
-        // 2. Public Tunneling & UPnP Port Forwarding (Diamond tertiary accents)
+        // Public Tunneling & UPnP Port Forwarding (Diamond tertiary accents)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
             MineServeSettingsGroup(
                 title = "Public Multiplayer Tunneling",
@@ -549,7 +549,7 @@ fun DesktopSettingsTab(
             }
         }
 
-        // 3. Visual server.properties
+        // Visual server.properties
         MineServeSettingsGroup(title = "server.properties & Gameplay") {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -686,7 +686,7 @@ fun DesktopSettingsTab(
             }
         }
 
-        // 4. Version Upgrader & Proxy Loopback Binding
+        // Version Upgrader & Proxy Loopback Binding
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
             MineServeSettingsGroup(
                 title = "In-Place Version & Build Upgrader",
@@ -919,7 +919,7 @@ fun DesktopSettingsTab(
             }
         }
 
-        // 5. Danger Zone
+        // Danger Zone
         MineServeCard(
             containerColor = colorScheme.errorContainer.copy(alpha = 0.35f),
             modifier = Modifier.fillMaxWidth()
@@ -1385,7 +1385,7 @@ fun DesktopAutomationTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // 1. Smart Idle Sleep & Auto-Wake
+        // Smart Idle Sleep & Auto-Wake
         MineServeSettingsGroup(title = "Smart Idle Sleep & Auto-Wake") {
             MineServePreferenceRow(
                 title = "Enable Idle Auto-Sleep",
@@ -1431,7 +1431,7 @@ fun DesktopAutomationTab(
             }
         }
 
-        // 2. Scheduled Tasks (Interval & Cron)
+        // Scheduled Tasks (Interval & Cron)
         MineServeCard(modifier = Modifier.fillMaxWidth()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1609,7 +1609,7 @@ fun DesktopAutomationTab(
             }
         }
 
-        // 3. Discord Webhook Event Notifications
+        // Discord Webhook Event Notifications
         MineServeSettingsGroup(title = "Discord Webhook Notifications") {
             MineServePreferenceRow(
                 title = "Enable Webhook Alerts",

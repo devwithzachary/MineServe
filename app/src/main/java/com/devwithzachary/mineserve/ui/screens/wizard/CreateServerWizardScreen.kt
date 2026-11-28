@@ -1,5 +1,7 @@
 package com.devwithzachary.mineserve.ui.screens.wizard
 
+import android.util.Log
+
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -234,7 +236,7 @@ fun CreateServerWizardScreen(
                 availableVersions = sorted
                 selectedVersion = sorted.first()
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) { Log.w("CreateServerWizard", "Failed to load software versions", e) }
         isLoadingVersions = false
     }
 

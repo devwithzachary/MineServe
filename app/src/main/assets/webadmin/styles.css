@@ -60,9 +60,7 @@ body {
   color: var(--md-sys-color-error);
 }
 
-/* ==========================================================================
-   Buttons & Inputs (Material Design 3)
-   ========================================================================== */
+/* Buttons & Inputs (Material Design 3) */
 
 .btn {
   display: inline-flex;
@@ -370,9 +368,7 @@ input[type="file"]::file-selector-button {
   opacity: 0.9;
 }
 
-/* ==========================================================================
-   Login View
-   ========================================================================== */
+/* Login View */
 
 .login-container {
   min-height: 100vh;
@@ -466,9 +462,7 @@ input[type="file"]::file-selector-button {
   font-size: 13px;
 }
 
-/* ==========================================================================
-   Desktop-Parity App Shell & 280px Navigation Drawer
-   ========================================================================== */
+/* Desktop-Parity App Shell & 280px Navigation Drawer */
 
 .app-shell {
   display: flex;
@@ -878,9 +872,7 @@ input[type="file"]::file-selector-button {
   color: var(--md-sys-color-error);
 }
 
-/* ==========================================================================
-   Main Content, Unified Desktop Header & Telemetry Tiles
-   ========================================================================== */
+/* Main Content, Unified Desktop Header & Telemetry Tiles */
 
 .main-content {
   flex: 1;
@@ -1074,9 +1066,7 @@ input[type="file"]::file-selector-button {
   background: var(--md-sys-color-error);
 }
 
-/* ==========================================================================
-   Empty State & 6-Tab SecondaryTabRow
-   ========================================================================== */
+/* Empty State & 6-Tab SecondaryTabRow */
 
 .empty-state {
   flex: 1;
@@ -1194,9 +1184,7 @@ input[type="file"]::file-selector-button {
   display: flex;
 }
 
-/* ==========================================================================
-   Console Tab (Terminal Viewport + Quick Chips + Command Input)
-   ========================================================================== */
+/* Console Tab (Terminal Viewport + Quick Chips + Command Input) */
 
 .console-card {
   flex: 1;
@@ -1270,9 +1258,7 @@ input[type="file"]::file-selector-button {
   font-family: var(--md-sys-typescale-font-mono);
 }
 
-/* ==========================================================================
-   Files, Settings, Players, Performance & Live Map
-   ========================================================================== */
+/* Files, Settings, Players, Performance & Live Map */
 
 .files-toolbar {
   display: flex;
@@ -1478,9 +1464,7 @@ input[type="file"]::file-selector-button {
   flex-wrap: wrap;
 }
 
-/* ==========================================================================
-   Modals, Progress, Toasts, Audit Log & Live Map
-   ========================================================================== */
+/* Modals, Progress, Toasts, Audit Log & Live Map */
 
 dialog.m3-dialog-native {
   border: none;
@@ -2014,9 +1998,7 @@ dialog.m3-dialog-native:not([open]) {
   flex-wrap: wrap;
 }
 
-/* ==========================================================================
-   Responsive Mobile Drawer (< 960px)
-   ========================================================================== */
+/* Responsive Mobile Drawer (< 960px) */
 
 .mobile-only {
   display: none;

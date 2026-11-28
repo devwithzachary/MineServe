@@ -140,7 +140,7 @@ class ServerRepository(
         listOf("banned-players.txt", "banned-ips.txt", "ops.txt", "white-list.txt").forEach { name ->
             val f = File(serverDir, name)
             if (!f.exists()) {
-                try { f.createNewFile() } catch (_: Exception) {}
+                try { f.createNewFile() } catch (e: Exception) { Log.w(TAG, "Failed to create default server file ${f.name}", e) }
             }
         }
 

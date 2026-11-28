@@ -78,10 +78,10 @@ class BoreTunnelClient(
         clientScope = null
         try {
             controlSocket?.setSoLinger(true, 0)
-        } catch (_: Exception) {}
+        } catch (_: Exception) { /* Ignore socket or process teardown error */ }
         try {
             controlSocket?.close()
-        } catch (_: Exception) {}
+        } catch (_: Exception) { /* Ignore socket or process teardown error */ }
         controlSocket = null
         destroyProcessSafely(nativeProcess)
         nativeProcess = null
@@ -96,7 +96,7 @@ class BoreTunnelClient(
             } else {
                 proc.destroy()
             }
-        } catch (_: Exception) {}
+        } catch (_: Exception) { /* Ignore socket or process teardown error */ }
     }
 
     private suspend fun runNativeBoreLoop(parentScope: CoroutineScope, boreBin: File) {
@@ -319,7 +319,7 @@ class BoreTunnelClient(
             } finally {
                 try {
                     socket?.close()
-                } catch (_: Exception) {}
+                } catch (_: Exception) { /* Ignore socket or process teardown error */ }
                 controlSocket = null
             }
 
@@ -343,14 +343,14 @@ class BoreTunnelClient(
 
             try {
                 Log.i(TAG, "Connecting proxy to bore relay $relayHost:$relayPort for connId $connId")
-                // 1. Connect to relay control host
+                // Connect to relay control host
                 relayProxySocket = Socket().apply {
                     connect(InetSocketAddress(relayHost, relayPort), CONNECT_TIMEOUT_MS)
                     tcpNoDelay = true
                     soTimeout = 0
                 }
 
-                // 2. Authenticate if relay requires secret, then send Accept Handshake
+                // Authenticate if relay requires secret, then send Accept Handshake
                 if (secret.isNotBlank()) {
                     authenticateIfRequired(relayProxySocket.getInputStream(), relayProxySocket.getOutputStream())
                 }
@@ -360,7 +360,7 @@ class BoreTunnelClient(
                 writeNullTerminatedMessage(relayProxySocket.getOutputStream(), acceptJson.toString())
                 Log.i(TAG, "Sent Accept for $connId, connecting to local Minecraft server 127.0.0.1:$targetLocalPort")
 
-                // 3. Connect to local Minecraft server
+                // Connect to local Minecraft server
                 localServerSocket = Socket().apply {
                     connect(InetSocketAddress("127.0.0.1", targetLocalPort), CONNECT_TIMEOUT_MS)
                     tcpNoDelay = true
@@ -368,7 +368,7 @@ class BoreTunnelClient(
                 }
                 Log.i(TAG, "Successfully linked proxy connection $connId to Minecraft server on port $targetLocalPort")
 
-                // 4. Pipe bidirectionally raw bytes
+                // Pipe bidirectionally raw bytes
                 val relayIn = relayProxySocket.getInputStream()
                 val relayOut = relayProxySocket.getOutputStream()
                 val localIn = localServerSocket.getInputStream()
@@ -376,12 +376,12 @@ class BoreTunnelClient(
 
                 val relayToLocal = launch {
                     BoreProtocolSupport.pipeStreams(relayIn, localOut, BUFFER_SIZE)
-                    try { localServerSocket.shutdownOutput() } catch (_: Exception) {}
+                    try { localServerSocket.shutdownOutput() } catch (_: Exception) { /* Ignore socket or process teardown error */ }
                 }
 
                 val localToRelay = launch {
                     BoreProtocolSupport.pipeStreams(localIn, relayOut, BUFFER_SIZE)
-                    try { relayProxySocket.shutdownOutput() } catch (_: Exception) {}
+                    try { relayProxySocket.shutdownOutput() } catch (_: Exception) { /* Ignore socket or process teardown error */ }
                 }
 
                 relayToLocal.join()
@@ -392,8 +392,8 @@ class BoreTunnelClient(
                     Log.w(TAG, "Proxy connection $connId ended: ${e.message}", e)
                 }
             } finally {
-                try { relayProxySocket?.close() } catch (_: Exception) {}
-                try { localServerSocket?.close() } catch (_: Exception) {}
+                try { relayProxySocket?.close() } catch (_: Exception) { /* Ignore socket or process teardown error */ }
+                try { localServerSocket?.close() } catch (_: Exception) { /* Ignore socket or process teardown error */ }
                 activeConnectionsCount.decrementAndGet().coerceAtLeast(0)
                 notifyConnectionCount()
             }

@@ -1,5 +1,7 @@
 package com.devwithzachary.mineserve.ui.screens.settings
 
+import android.util.Log
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -595,7 +597,7 @@ fun RemoteAdminScreen(
                                                 try {
                                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(exp.claimUrl))
                                                     context.startActivity(intent)
-                                                } catch (_: Exception) {}
+                                                } catch (e: Exception) { Log.w("RemoteAdminScreen", "Unable to open Playit claim URL", e) }
                                             },
                                             colors = ButtonDefaults.filledTonalButtonColors(
                                                 containerColor = MaterialTheme.colorScheme.primaryContainer,

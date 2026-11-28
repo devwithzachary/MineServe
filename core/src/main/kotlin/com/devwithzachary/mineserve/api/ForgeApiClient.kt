@@ -58,7 +58,7 @@ class ForgeApiClient(
             // Build candidate URLs to handle Forge maven naming variations across historical releases
             val candidates = mutableListOf<String>()
 
-            // 1. Known historical Forge naming quirks
+            // Known historical Forge naming quirks
             when {
                 mcVersion == "1.7.10" && promoVersion.contains("1614") -> {
                     candidates.add("$MAVEN_BASE/1.7.10-10.13.4.1614-1.7.10/forge-1.7.10-10.13.4.1614-1.7.10-installer.jar")
@@ -76,7 +76,7 @@ class ForgeApiClient(
 
             val fullVersion = "$mcVersion-$promoVersion"
 
-            // 2. Early archive distributions (1.1 - 1.4.7)
+            // Early archive distributions (1.1 - 1.4.7)
             if (mcVersion in setOf("1.1", "1.2.3", "1.2.4", "1.2.5")) {
                 candidates.add("$MAVEN_BASE/$fullVersion/forge-$fullVersion-server.zip")
             }
@@ -84,7 +84,7 @@ class ForgeApiClient(
                 candidates.add("$MAVEN_BASE/$fullVersion/forge-$fullVersion-universal.zip")
             }
 
-            // 3. Standard installer pattern (used for 1.5.2 up to latest)
+            // Standard installer pattern (used for 1.5.2 up to latest)
             candidates.add("$MAVEN_BASE/$fullVersion/forge-$fullVersion-installer.jar")
             candidates.add("$MAVEN_BASE/$fullVersion-$mcVersion/forge-$fullVersion-$mcVersion-installer.jar")
 
@@ -99,7 +99,7 @@ class ForgeApiClient(
                             return@withContext url
                         }
                     }
-                } catch (_: Exception) {}
+                } catch (_: Exception) { /* Probe failed; try next candidate URL */ }
             }
 
             // Default fallback to first candidate if probe was blocked or offline

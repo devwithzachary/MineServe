@@ -47,7 +47,7 @@
   function applyTheme(mode) {
     const normalized = mode === "light" || mode === "system" ? mode : "dark";
     state.themeMode = normalized;
-    try { localStorage.setItem("mineserve_web_theme", normalized); } catch (_) {}
+    try { localStorage.setItem("mineserve_web_theme", normalized); } catch (_) { /* Ignore unavailable localStorage */ }
     document.documentElement.dataset.theme = resolveTheme(normalized);
     document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.themeChoice === normalized);
@@ -59,7 +59,7 @@
 
   function initTheme() {
     let saved = "dark";
-    try { saved = localStorage.getItem("mineserve_web_theme") || "dark"; } catch (_) {}
+    try { saved = localStorage.getItem("mineserve_web_theme") || "dark"; } catch (_) { /* Ignore unavailable localStorage */ }
     applyTheme(saved);
     if (window.matchMedia) {
       const mq = window.matchMedia("(prefers-color-scheme: light)");
@@ -232,7 +232,7 @@
     });
     const text = await res.text();
     let data = {};
-    try { data = text ? JSON.parse(text) : {}; } catch (_) {}
+    try { data = text ? JSON.parse(text) : {}; } catch (_) { /* Non-JSON error bodies fall back to empty payload */ }
     if (res.status === 401 && url !== "/api/login") {
       if (state.wasAuthenticated) {
         openDialog("session-expired-modal");
@@ -249,7 +249,7 @@
 
   function disconnectServerStream() {
     if (state.eventSource) {
-      try { state.eventSource.close(); } catch (_) {}
+      try { state.eventSource.close(); } catch (_) { /* Ignore close errors on torn-down EventSource */ }
       state.eventSource = null;
       state.sseConnected = false;
     }
@@ -309,14 +309,14 @@
         try {
           const data = JSON.parse(evt.data);
           updateConsoleOutput(data.lines || []);
-        } catch (_) {}
+        } catch (err) { console.warn("Malformed console SSE payload", err); }
       });
       es.addEventListener("status", (evt) => {
         if (state.selectedServerId !== serverId) return;
         try {
           const data = JSON.parse(evt.data);
           applyServerMetricsPayload(data);
-        } catch (_) {}
+        } catch (err) { console.warn("Malformed status SSE payload", err); }
       });
       es.onerror = () => {
         state.sseConnected = false;
@@ -742,7 +742,7 @@
     try {
       const data = await apiFetch(`/api/servers/${state.selectedServerId}`);
       applyServerMetricsPayload(data);
-    } catch (_) {}
+    } catch (err) { console.warn("WebUI background request failed", err); }
   }
 
   function loadActiveTabData() {
@@ -814,7 +814,7 @@
     try {
       const data = await apiFetch(`/api/servers/${state.selectedServerId}/console?limit=2000`);
       updateConsoleOutput(data.lines || []);
-    } catch (_) {}
+    } catch (err) { console.warn("WebUI background request failed", err); }
   }
 
   // Files
@@ -1027,7 +1027,7 @@
       const data = await apiFetch(`/api/servers/${state.selectedServerId}/players`);
       state.playersData = data;
       renderPlayersRoster();
-    } catch (_) {}
+    } catch (err) { console.warn("WebUI background request failed", err); }
   }
 
   function renderPlayersRoster() {
@@ -1355,7 +1355,7 @@
         recordPerfSample(state.selectedServerId, cpu, ramUsed, ramMax, tps, mspt);
       }
       renderPerfChart();
-    } catch (_) {}
+    } catch (err) { console.warn("WebUI background request failed", err); }
   }
 
   // Automation
@@ -1468,7 +1468,7 @@
       $("pregen-status-text").textContent = p.isRunning ? `${p.statusMessage} (${p.percent}%)` : (p.statusMessage || "Idle");
       $("pregen-start-btn").classList.toggle("hidden", !!p.isRunning);
       $("pregen-stop-btn").classList.toggle("hidden", !p.isRunning);
-    } catch (_) {}
+    } catch (err) { console.warn("WebUI background request failed", err); }
   }
 
   async function loadRegions() {
@@ -1668,7 +1668,7 @@
       } else {
         $("pf-status-text").textContent = n.localIp ? `Idle (Local IP: ${n.localIp})` : "Idle";
       }
-    } catch (_) {}
+    } catch (err) { console.warn("WebUI background request failed", err); }
   }
 
   // Backups
@@ -1685,7 +1685,7 @@
       $("discord-leave").checked = d.notifyPlayerLeave !== false;
       $("discord-backup").checked = d.notifyBackupComplete !== false;
       $("discord-skins").checked = d.includePlayerSkins !== false;
-    } catch (_) {}
+    } catch (err) { console.warn("WebUI background request failed", err); }
   }
 
   async function loadProxySettings() {
@@ -1746,7 +1746,7 @@
           }
         });
       }
-    } catch (_) {}
+    } catch (err) { console.warn("WebUI background request failed", err); }
   }
 
   async function loadBackups() {
@@ -2189,7 +2189,7 @@
           body: JSON.stringify({ markSeen: true })
         });
       }
-    } catch (_) {}
+    } catch (err) { console.warn("WebUI background request failed", err); }
   }
 
   // Event Listeners
@@ -2254,7 +2254,7 @@
 
     $("logout-btn").addEventListener("click", async () => {
       closeAccountPopover();
-      try { await apiFetch("/api/logout", { method: "POST" }); } catch (_) {}
+      try { await apiFetch("/api/logout", { method: "POST" }); } catch (_) { /* Clear local session even if server logout fails */ }
       showLogin();
     });
 
@@ -3072,7 +3072,7 @@
         $("sg-battery-pct").value = String(sg.minBatteryPercent || 15);
         $("sg-thermal-enabled").checked = !!sg.thermalAutoStopEnabled;
         $("sg-thermal-c").value = String(sg.maxBatteryTempC || 45);
-      } catch (_) {}
+      } catch (err) { console.warn("WebUI background request failed", err); }
     };
 
     const openCloudModal = () => {
@@ -3103,7 +3103,7 @@
         const dirs = await apiFetch("/api/host/directories");
         if ($("host-dir-servers") && dirs.serversDir) $("host-dir-servers").value = dirs.serversDir;
         if ($("host-dir-runtimes") && dirs.runtimesDir) $("host-dir-runtimes").value = dirs.runtimesDir;
-      } catch (_) {}
+      } catch (err) { console.warn("WebUI background request failed", err); }
     };
 
     const saveHostDirectories = async (serversDir, runtimesDir) => {
@@ -3170,7 +3170,7 @@
           })
         });
         if ($("settings-whatsnew-autoshow")) $("settings-whatsnew-autoshow").checked = !neverShow;
-      } catch (_) {}
+      } catch (err) { console.warn("WebUI background request failed", err); }
     };
 
     $("close-whatsnew-modal")?.addEventListener("click", closeWhatsNewModal);
@@ -3183,7 +3183,7 @@
           method: "POST",
           body: JSON.stringify({ markSeen: true, showOnUpdateEnabled })
         });
-      } catch (_) {}
+      } catch (err) { console.warn("WebUI background request failed", err); }
     });
     $("settings-whatsnew-autoshow")?.addEventListener("change", async (e) => {
       const showOnUpdateEnabled = !!e.target.checked;
@@ -3194,7 +3194,7 @@
           body: JSON.stringify({ showOnUpdateEnabled })
         });
         showToast(showOnUpdateEnabled ? "What's New guide will show after major updates" : "What's New auto-popup disabled");
-      } catch (_) {}
+      } catch (err) { console.warn("WebUI background request failed", err); }
     });
     $("open-whatsnew-from-settings-btn")?.addEventListener("click", () => {
       loadWhatsNewData(false, true);
@@ -3807,7 +3807,7 @@
           };
           xhr.onload = () => {
             let parsed = {};
-            try { parsed = JSON.parse(xhr.responseText || "{}"); } catch (_) {}
+            try { parsed = JSON.parse(xhr.responseText || "{}"); } catch (_) { /* Non-JSON upload response falls back to empty object */ }
             if (xhr.status >= 200 && xhr.status < 300) resolve(parsed);
             else reject(new Error(parsed.error || `Import failed (${xhr.status})`));
           };

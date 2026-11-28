@@ -73,7 +73,7 @@ class ModpackInstaller {
                 return target
             }
 
-            // 1. First pass: extract modrinth.index.json and apply overrides
+            // First pass: extract modrinth.index.json and apply overrides
             var modpackIndex: ModpackIndex? = null
             streamProvider()?.use { stream ->
                 ZipInputStream(stream).use { zipIn ->
@@ -108,7 +108,7 @@ class ModpackInstaller {
                 IllegalArgumentException("Invalid .mrpack archive: modrinth.index.json is missing.")
             )
 
-            // 2. Filter server-compatible files to download
+            // Filter server-compatible files to download
             val filesToDownload = index.files.filter { it.isServerCompatible && it.downloads.isNotEmpty() }
             val totalCount = filesToDownload.size
 
@@ -116,7 +116,7 @@ class ModpackInstaller {
 
             val modsDir = File(serverDir, "mods").apply { if (!exists()) mkdirs() }
 
-            // 3. Download mod files
+            // Download mod files
             for ((idx, fileEntry) in filesToDownload.withIndex()) {
                 val fileName = File(fileEntry.path).name
                 val targetFile = safeTarget(fileEntry.path)

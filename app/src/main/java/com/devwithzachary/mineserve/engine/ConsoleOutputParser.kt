@@ -30,7 +30,7 @@ object ConsoleOutputParser {
             val line = rawLine.replace(ANSI_COLOR_REGEX, "").trim()
             if (line.isBlank()) continue
 
-            // 1. Done / Running trigger (includes Velocity/BungeeCord "Listening on /" and BDS "Server started.")
+            // Done / Running trigger (includes Velocity/BungeeCord "Listening on /" and BDS "Server started.")
             if (line.contains("Done (") || line.contains("For help, type \"help\"") ||
                 line.contains("Time elapsed:") || line.contains("Listening on /") ||
                 line.contains("Server started.")
@@ -38,7 +38,7 @@ object ConsoleOutputParser {
                 onUpdateStatus(serverId, ServerStatus.RUNNING)
             }
 
-            // 2. Player joins
+            // Player joins
             if (line.contains("joined the game", ignoreCase = true) ||
                 line.contains("logged in with entity id", ignoreCase = true) ||
                 line.contains("logged in", ignoreCase = true) ||
@@ -55,7 +55,7 @@ object ConsoleOutputParser {
                 }
             }
 
-            // 3. Player leaves
+            // Player leaves
             if (line.contains("left the game", ignoreCase = true) ||
                 line.contains("lost connection", ignoreCase = true) ||
                 line.contains("logged out", ignoreCase = true) ||
@@ -71,7 +71,7 @@ object ConsoleOutputParser {
                 }
             }
 
-            // 4. Server overload / tick lag detection ("Can't keep up!")
+            // Server overload / tick lag detection ("Can't keep up!")
             if (line.contains("Can't keep up!", ignoreCase = true)) {
                 val match = LAG_WARNING_REGEX.find(line)
                 val msBehind = match?.groupValues?.get(1)?.toDoubleOrNull() ?: 1000.0
@@ -84,7 +84,7 @@ object ConsoleOutputParser {
                 session.currentMspt = (1000.0 / session.currentTps).coerceIn(50.0, 500.0)
             }
 
-            // 5. Paper / Purpur / Spigot /tps output
+            // Paper / Purpur / Spigot /tps output
             if (line.contains("TPS from last", ignoreCase = true)) {
                 val match = PAPER_TPS_REGEX.find(line)
                 match?.groupValues?.get(1)?.toDoubleOrNull()?.let { parsedTps ->
@@ -94,7 +94,7 @@ object ConsoleOutputParser {
                 }
             }
 
-            // 6. Minecraft 1.20+ /tick query or MSPT logs
+            // Minecraft 1.20+ /tick query or MSPT logs
             if (line.contains("average tick time", ignoreCase = true)) {
                 val match = TICK_MSPT_REGEX.find(line)
                 match?.groupValues?.get(1)?.toDoubleOrNull()?.let { parsedMspt ->
@@ -104,7 +104,7 @@ object ConsoleOutputParser {
                 }
             }
 
-            // 7. Stopping trigger
+            // Stopping trigger
             if (line.contains("Stopping the server") || line.contains("Stopping server") ||
                 line.contains("Closing listener") || line.contains("Thank you and goodbye") ||
                 line.contains("Quit correctly") || line.contains("Stopping other threads")

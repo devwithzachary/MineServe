@@ -137,7 +137,7 @@ object DiagnosticManager {
     suspend fun runNetworkSelfTest(context: Context): List<DiagnosticCheckResult> = withContext(Dispatchers.IO) {
         val results = mutableListOf<DiagnosticCheckResult>()
 
-        // 1. Local Network & Default Gateway
+        // Local Network & Default Gateway
         val t0 = System.currentTimeMillis()
         val localIp = findLocalIpv4Address()
         val gateway = findDefaultGateway(context)
@@ -150,20 +150,20 @@ object DiagnosticManager {
             )
         )
 
-        // 2. DNS Resolution (api.mineserve.app & bore.pub)
+        // DNS Resolution (api.mineserve.app & bore.pub)
         results.add(checkDns("DNS Resolution (bore.pub)", "bore.pub"))
         results.add(checkDns("DNS Resolution (api.mineserve.app)", "api.mineserve.app"))
 
-        // 3. Bore Relay TCP Reachability
+        // Bore Relay TCP Reachability
         results.add(checkTcp("Bore Tunnel Reachability (bore.pub:7835)", "bore.pub", 7835))
 
-        // 4. Playit.gg Control Reachability
+        // Playit.gg Control Reachability
         results.add(checkTcp("Playit.gg Reachability (api.playit.gg:443)", "api.playit.gg", 443))
 
-        // 5. MineServe Cloud API /health
+        // MineServe Cloud API /health
         results.add(checkCloudApiHealth())
 
-        // 6. UPnP SSDP Discovery
+        // UPnP SSDP Discovery
         results.add(checkUpnpDiscovery())
 
         results

@@ -166,7 +166,7 @@ class PRootEngine(val context: Context) {
                 try {
                     File(config.rootfsDir, "servers").mkdirs()
                     File(config.rootfsDir, "home/mineserve/servers").mkdirs()
-                } catch (_: Exception) {}
+                } catch (e: Exception) { Log.w(TAG, "Failed to ensure servers mount directory", e) }
                 mounts.add("${serversDir.absolutePath}:/servers")
                 mounts.add("${serversDir.absolutePath}:/home/mineserve/servers")
             }
@@ -186,7 +186,7 @@ class PRootEngine(val context: Context) {
                     File(config.rootfsDir, "sdcard/Download").mkdirs()
                     File(config.rootfsDir, "sdcard/Documents").mkdirs()
                     File(config.rootfsDir, "servers").mkdirs()
-                } catch (_: Exception) {}
+                } catch (e: Exception) { Log.w(TAG, "Failed to ensure sdcard mount directory", e) }
 
                 if (appSdcard != null) {
                     mounts.add("${appSdcard.absolutePath}:/sdcard")
@@ -323,7 +323,7 @@ class PRootEngine(val context: Context) {
                 setWritable(true, false)
                 setReadable(true, false)
                 setExecutable(true, false)
-            } catch (_: Exception) {}
+            } catch (e: Exception) { Log.w(TAG, "Failed to set script permissions", e) }
         }
 
         val guestPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"

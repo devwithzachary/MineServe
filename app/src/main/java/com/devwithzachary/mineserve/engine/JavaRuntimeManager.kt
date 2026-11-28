@@ -98,7 +98,7 @@ class JavaRuntimeManager(
                 for (lf in staleLocks) {
                     try {
                         if (lf.exists()) lf.delete()
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) { /* Ignore stale lockfile cleanup failure */ }
                 }
 
                 // 1. Policy-rc.d stub to prevent systemd service daemon errors in PRoot
@@ -109,7 +109,7 @@ class JavaRuntimeManager(
                         policyRcd.writeText("#!/bin/sh\nexit 101\n")
                         policyRcd.setExecutable(true, false)
                         policyRcd.setReadable(true, false)
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) { Log.w(TAG, "Failed to set policy-rc.d permissions", e) }
                 }
 
                 // 2. Systemd and Dpkg stubs
@@ -129,7 +129,7 @@ class JavaRuntimeManager(
                         stubFile.writeText("#!/bin/sh\nexit 0\n")
                         stubFile.setExecutable(true, false)
                         stubFile.setReadable(true, false)
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) { Log.w(TAG, "Failed to set helper stub permissions", e) }
                 }
 
                 val pkgName = when (version) {
@@ -183,7 +183,7 @@ class JavaRuntimeManager(
 
                 try {
                     process.outputStream.close()
-                } catch (_: Exception) {}
+                } catch (_: Exception) { /* Stdin already closed */ }
 
                 val reader = BufferedReader(InputStreamReader(process.inputStream))
                 val recentLines = ArrayDeque<String>()

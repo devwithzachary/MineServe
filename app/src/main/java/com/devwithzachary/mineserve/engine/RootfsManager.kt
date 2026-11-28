@@ -444,7 +444,7 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
         if (javaSucceeded) {
             try {
                 File(rootfsDir, ".runtime_initialized").writeText("1\n")
-            } catch (_: Exception) {}
+            } catch (e: Exception) { Log.w(TAG, "Failed to write runtime marker", e) }
             _isInstalled.value = isInstalled()
             _setupState.value = RootfsSetupState.Success(rootfsDir, setupLogs.toList())
             onSuccess()
@@ -477,7 +477,7 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
                 override fun visitFile(file: java.nio.file.Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult {
                     try {
                         bytes += attrs.size()
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) { /* Skip unreadable entry while sizing */ }
                     return java.nio.file.FileVisitResult.CONTINUE
                 }
 
@@ -504,7 +504,7 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
                 try {
                     totalBytes += walkFileTreeSize(target)
                     calculated = true
-                } catch (_: Exception) {}
+                } catch (_: Exception) { /* Fall back to manual traversal */ }
             }
             if (!calculated) {
                 // Fallback: iterative folder traversal
@@ -518,7 +518,7 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
                             if (child.isDirectory) {
                                 queue.add(child)
                             } else {
-                                try { totalBytes += child.length() } catch (_: Exception) {}
+                                try { totalBytes += child.length() } catch (_: Exception) { /* Skip unreadable file during sizing */ }
                             }
                         }
                     }
@@ -705,7 +705,7 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
                 try {
                     localtimeFile.delete()
                     zoneinfoFile.copyTo(localtimeFile, overwrite = true)
-                } catch (_: Exception) {}
+                } catch (e: Exception) { Log.w(TAG, "Failed to sync localtime", e) }
             }
 
             // User & Group configuration for mineserve unprivileged user (UID/GID 1000) and _apt user
@@ -778,7 +778,7 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
                 for (lf in staleLocks) {
                     try {
                         if (lf.exists()) lf.delete()
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) { /* Ignore stale lockfile cleanup failure */ }
                 }
             }
 
@@ -840,10 +840,10 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
             val usrBinBash = File(usrBinDir, "bash")
 
             if (!binSh.exists() && usrBinSh.exists()) {
-                try { android.system.Os.symlink("/usr/bin/sh", binSh.absolutePath) } catch (_: Exception) {}
+                try { android.system.Os.symlink("/usr/bin/sh", binSh.absolutePath) } catch (e: Exception) { Log.w(TAG, "Failed to create /bin/sh symlink", e) }
             }
             if (!binBash.exists() && usrBinBash.exists()) {
-                try { android.system.Os.symlink("/usr/bin/bash", binBash.absolutePath) } catch (_: Exception) {}
+                try { android.system.Os.symlink("/usr/bin/bash", binBash.absolutePath) } catch (e: Exception) { Log.w(TAG, "Failed to create /bin/bash symlink", e) }
             }
 
             binSh.setExecutable(true, false)
@@ -866,7 +866,7 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     try {
                         if (java.nio.file.Files.isSymbolicLink(file.toPath())) return@forEach
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) { /* Treat unreadable path as non-symlink */ }
                 }
                 file.setReadable(true, false)
                 if (file.isDirectory) {
@@ -881,7 +881,7 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
                     }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) { Log.w(TAG, "Failed to update rootfs permissions", e) }
     }
 
     private fun extractTarGzInJava(

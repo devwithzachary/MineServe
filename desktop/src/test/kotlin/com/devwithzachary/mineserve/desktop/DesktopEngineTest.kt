@@ -142,17 +142,17 @@ class DesktopEngineTest {
             assertTrue(web.start())
             val baseUrl = "http://127.0.0.1:${web.actualPort}"
 
-            // 1. Static index.html loads
+            // Static index.html loads
             val indexConn = (URL("$baseUrl/").openConnection() as HttpURLConnection)
             assertEquals(200, indexConn.responseCode)
             val html = indexConn.inputStream.bufferedReader().readText()
             assertTrue(html.contains("MineServe"))
 
-            // 2. Unauthenticated /api/me returns 401
+            // Unauthenticated /api/me returns 401
             val unauthConn = (URL("$baseUrl/api/me").openConnection() as HttpURLConnection)
             assertEquals(401, unauthConn.responseCode)
 
-            // 3. Login returns bearer token
+            // Login returns bearer token
             val loginConn = (URL("$baseUrl/api/login").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true
@@ -164,7 +164,7 @@ class DesktopEngineTest {
             val token = loginJson.getString("token")
             assertTrue(token.isNotBlank())
 
-            // 4. Authenticated /api/system returns Desktop Native info
+            // Authenticated /api/system returns Desktop Native info
             val sysConn = (URL("$baseUrl/api/system").openConnection() as HttpURLConnection).apply {
                 setRequestProperty("Authorization", "Bearer $token")
             }
@@ -174,7 +174,7 @@ class DesktopEngineTest {
             assertTrue(sysJson.getBoolean("isDesktopHost"))
             assertTrue(sysJson.getLong("deviceTotalRamMb") >= 1024L)
 
-            // 5. Authenticated /api/servers returns empty array
+            // Authenticated /api/servers returns empty array
             val srvConn = (URL("$baseUrl/api/servers").openConnection() as HttpURLConnection).apply {
                 setRequestProperty("Authorization", "Bearer $token")
             }
@@ -183,14 +183,14 @@ class DesktopEngineTest {
             assertEquals(0, arr.length())
             assertFalse(web.actualPort == 0)
 
-            // 6. Sibling-directory traversal rejected in DesktopServerRepository
+            // Sibling-directory traversal rejected in DesktopServerRepository
             val paperSrv = serverRepo.createServer("Survival", ServerType.PAPER, "1.21.4", 25565, 2048, "MOTD")
             val siblingDir = File(paths.serversDir, "${paperSrv.id}_evil").apply { mkdirs() }
             File(siblingDir, "secret.txt").writeText("secret")
             assertTrue(serverRepo.listDirectory(paperSrv.id, "../${paperSrv.id}_evil").isEmpty())
             assertFalse(serverRepo.writeFile("../${paperSrv.id}_evil", "pwn.txt", "bad"))
 
-            // 7. Binary upload cannot target `..` to overwrite panel_users.json
+            // Binary upload cannot target `..` to overwrite panel_users.json
             val origUsersBytes = File(paths.rootDir, "panel_users.json").readBytes()
             val badUpload = (URL("$baseUrl/api/servers/../files/upload?name=panel_users.json").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -201,7 +201,7 @@ class DesktopEngineTest {
             assertTrue(badUpload.responseCode in listOf(400, 404))
             assertEquals(String(origUsersBytes), File(paths.rootDir, "panel_users.json").readText())
 
-            // 8. GET /delete is rejected with 405 and unknown action returns 404
+            // GET /delete is rejected with 405 and unknown action returns 404
             val getDelConn = (URL("$baseUrl/api/servers/${paperSrv.id}/delete").openConnection() as HttpURLConnection).apply {
                 setRequestProperty("Authorization", "Bearer $token")
             }
@@ -213,7 +213,7 @@ class DesktopEngineTest {
             }
             assertEquals(404, unknownConn.responseCode)
 
-            // 9. Scheduled task toggle & delete operate cleanly without duplicating tasks
+            // Scheduled task toggle & delete operate cleanly without duplicating tasks
             val addTaskConn = (URL("$baseUrl/api/servers/${paperSrv.id}/automation/tasks/add").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true
@@ -247,7 +247,7 @@ class DesktopEngineTest {
             assertEquals(200, delTaskConn.responseCode)
             assertEquals(0, serverRepo.getServer(paperSrv.id)!!.automationConfig.scheduledTasks.size)
 
-            // 10. Players endpoint reads whitelist.json & ops.json from disk
+            // Players endpoint reads whitelist.json & ops.json from disk
             val srvDir = serverRepo.getServerDirectory(paperSrv.id)
             File(srvDir, "whitelist.json").writeText("""[{"uuid":"00000000-0000-0000-0000-000000000001","name":"Steve"}]""")
             File(srvDir, "ops.json").writeText("""[{"uuid":"00000000-0000-0000-0000-000000000001","name":"Steve","level":4}]""")
@@ -259,7 +259,7 @@ class DesktopEngineTest {
             assertEquals("Steve", playersJson.getJSONArray("whitelist").getJSONObject(0).getString("name"))
             assertEquals(4, playersJson.getJSONArray("ops").getJSONObject(0).getInt("level"))
 
-            // 11. Velocity proxy config persists routes, writes velocity.toml, and binds backend loopback
+            // Velocity proxy config persists routes, writes velocity.toml, and binds backend loopback
             val proxySrv = serverRepo.createServer("LobbyProxy", ServerType.VELOCITY, "3.4.0", 25577, 1024, "Proxy")
             val proxySaveConn = (URL("$baseUrl/api/servers/${proxySrv.id}/proxy").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -412,13 +412,13 @@ class DesktopEngineTest {
 
     @Test
     fun `CronExpression, DiscordWebhookClient, StandbyPingManager, and DesktopSchedulerManager execute due tasks`() = runBlocking {
-        // 1. CronExpression
+        // CronExpression
         val cron = com.devwithzachary.mineserve.engine.CronExpression.parse("*/15 * * * *")
         assertNotNull(cron)
         val nextCron = cron!!.next(1_700_000_000_000L)
         assertTrue(nextCron > 1_700_000_000_000L)
 
-        // 2. DiscordWebhookClient
+        // DiscordWebhookClient
         assertTrue(com.devwithzachary.mineserve.net.discord.DiscordWebhookClient.isValidWebhookUrl("https://discord.com/api/webhooks/123456/abcdef"))
         assertFalse(com.devwithzachary.mineserve.net.discord.DiscordWebhookClient.isValidWebhookUrl("https://example.com/hook"))
         val embed = com.devwithzachary.mineserve.net.discord.DiscordWebhookClient.buildEmbedPayload(
@@ -429,7 +429,7 @@ class DesktopEngineTest {
         )
         assertTrue(embed.contains("Server Online"))
 
-        // 3. DesktopSchedulerManager evaluateTasksOnce runs a due WORLD_BACKUP task
+        // DesktopSchedulerManager evaluateTasksOnce runs a due WORLD_BACKUP task
         val tempRoot = Files.createTempDirectory("mineserve_sched_test").toFile()
         try {
             val paths = DesktopDataPaths(tempRoot)
@@ -462,7 +462,7 @@ class DesktopEngineTest {
             assertEquals(now + 30 * 60_000L, ranTask.nextRunTimestamp)
             assertEquals(1, repo.listBackups(created.id).size)
 
-            // 4. StandbyPingManager lifecycle on an ephemeral free port
+            // StandbyPingManager lifecycle on an ephemeral free port
             val freePort = java.net.ServerSocket(0).use { it.localPort }
             val standbySrv = after.copy(port = freePort)
             com.devwithzachary.mineserve.engine.StandbyPingManager.instance.startStandby(standbySrv) {}
@@ -476,7 +476,7 @@ class DesktopEngineTest {
 
     @Test
     fun `CrashLogAnalyzer, WorldPregenManager, and DesktopProxyConfigWriter work across desktop`() {
-        // 1. CrashLogAnalyzer
+        // CrashLogAnalyzer
         val javaReport = com.devwithzachary.mineserve.engine.CrashLogAnalyzer.parseLogContent(
             "java.lang.UnsupportedClassVersionError: net/minecraft/server/Main has been compiled by a more recent version of the Java Runtime (class file version 65.0), this version of the Java Runtime only recognizes class file versions up to 61.0"
         )
@@ -487,7 +487,7 @@ class DesktopEngineTest {
         assertNotNull(eulaReport)
         assertEquals(com.devwithzachary.mineserve.model.CrashIssueType.EULA_NOT_ACCEPTED, eulaReport!!.issueType)
 
-        // 2. WorldPregenManager
+        // WorldPregenManager
         val tempRoot = Files.createTempDirectory("mineserve_phase2_test").toFile()
         try {
             val paths = DesktopDataPaths(tempRoot)
@@ -514,7 +514,7 @@ class DesktopEngineTest {
             com.devwithzachary.mineserve.engine.WorldPregenManager.stopPregen(lobby.id) { cmds.add(it) }
             assertFalse(com.devwithzachary.mineserve.engine.WorldPregenManager.getState(lobby.id).isRunning)
 
-            // 3. DesktopProxyConfigWriter
+            // DesktopProxyConfigWriter
             val cfg = com.devwithzachary.mineserve.model.ProxyServerConfig(
                 onlineMode = true,
                 routes = listOf(com.devwithzachary.mineserve.model.ProxyRoute("lobby", lobby.id, "127.0.0.1", lobby.port))

@@ -10,33 +10,33 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$PROJECT_ROOT"
 
 echo "============================================================"
-echo "🐧 MineServe Reproducible Linux Release Build"
+echo "MineServe Reproducible Linux Release Build"
 echo "============================================================"
 
 # 1. Check for Docker
 if ! command -v docker >/dev/null 2>&1; then
-    echo "❌ Error: 'docker' command was not found on your system."
+    echo "Error: 'docker' command was not found on your system."
     echo ""
     echo "To run this lightweight Linux build on your Mac, please install either:"
-    echo "  • Colima (Lightweight, CLI-only, open-source):"
-    echo "      brew install colima docker"
-    echo "      colima start --cpu 4 --memory 6 --rosetta"
+    echo "• Colima (Lightweight, CLI-only, open-source):"
+    echo "brew install colima docker"
+    echo "colima start --cpu 4 --memory 6 --rosetta"
     echo ""
-    echo "  • OrbStack (Fast, native macOS app, minimal resource usage):"
-    echo "      brew install --cask orbstack"
+    echo "• OrbStack (Fast, native macOS app, minimal resource usage):"
+    echo "brew install --cask orbstack"
     echo ""
-    echo "  • Docker Desktop:"
-    echo "      brew install --cask docker"
+    echo "• Docker Desktop:"
+    echo "brew install --cask docker"
     echo "============================================================"
     exit 1
 fi
 
 # Check if Docker daemon is responsive
 if ! docker info >/dev/null 2>&1; then
-    echo "❌ Error: Docker daemon is not running."
+    echo "Error: Docker daemon is not running."
     echo ""
     echo "If using Colima, start it with:"
-    echo "  colima start --cpu 4 --memory 6 --rosetta"
+    echo "colima start --cpu 4 --memory 6 --rosetta"
     echo "If using OrbStack or Docker Desktop, launch the application from Applications."
     echo "============================================================"
     exit 1
@@ -46,8 +46,8 @@ fi
 VERSION_NAME="${RELEASE_VERSION:-$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed 's/.*"\(.*\)".*/\1/')}"
 VERSION_CODE=$(grep -E 'versionCode\s*=' app/build.gradle.kts | head -n 1 | sed 's/[^0-9]*//g')
 
-echo "📦 Target Version: $VERSION_NAME (code: $VERSION_CODE)"
-echo "🐳 Build Container: registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie"
+echo "Target Version: $VERSION_NAME (code: $VERSION_CODE)"
+echo "Build Container: registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie"
 echo ""
 
 DOCKER_IMAGE="registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie"
@@ -81,7 +81,7 @@ if [ -f "$PROJECT_ROOT/local.properties" ]; then
 fi
 
 restore_host_state() {
-    echo "🔄 Restoring original host files to keep git working tree clean..."
+    echo "Restoring original host files to keep git working tree clean..."
     if [ -n "$TMP_JNILIBS_BACKUP" ] && [ -d "$TMP_JNILIBS_BACKUP" ]; then
         rm -rf "$PROJECT_ROOT/app/src/main/jniLibs" 2>/dev/null || docker run --rm -v "$PROJECT_ROOT":/app alpine rm -rf /app/app/src/main/jniLibs 2>/dev/null || true
         mkdir -p "$PROJECT_ROOT/app/src/main/jniLibs"
@@ -103,8 +103,8 @@ FDROID_BUILD_DIR="/home/vagrant/build/$FDROID_APP_ID"
 HOST_UID=$(id -u)
 HOST_GID=$(id -g)
 
-echo "🚀 Starting containerized build in Debian Trixie (linux/amd64)..."
-echo "📁 Container Mount Path: $FDROID_BUILD_DIR"
+echo "Starting containerized build in Debian Trixie (linux/amd64)..."
+echo "Container Mount Path: $FDROID_BUILD_DIR"
 
 docker run --rm \
     --platform linux/amd64 \
@@ -131,7 +131,7 @@ docker run --rm \
         cleanup_container_state() {
             rm -rf "$FDROID_BUILD_DIR/app/.cxx" "$FDROID_BUILD_DIR/.cxx" 2>/dev/null || true
             if [ -n "$TARGET_UID" ] && [ "$TARGET_UID" != "0" ]; then
-                echo "🔄 Restoring file ownership for host user ($TARGET_UID:$TARGET_GID)..."
+                echo "Restoring file ownership for host user ($TARGET_UID:$TARGET_GID)..."
                 find "$FDROID_BUILD_DIR" -uid 0 -exec chown -h "${TARGET_UID}:${TARGET_GID}" {} + 2>/dev/null || true
                 for cache_dir in \
                     /opt/android-sdk/ndk \
@@ -151,13 +151,13 @@ docker run --rm \
         }
         trap cleanup_container_state EXIT
 
-        echo "🔧 Installing build prerequisites (make, gawk, curl, git, gcc, libc6-dev)..."
+        echo "Installing build prerequisites (make, gawk, curl, git, gcc, libc6-dev)..."
         apt-get update -qq
         apt-get install -y -qq make gawk curl git gcc libc6-dev >/dev/null
 
         export PATH="$HOME/.cargo/bin:$PATH"
         if ! command -v cargo >/dev/null 2>&1; then
-            echo "🦀 Installing Rust & Cargo via rustup..."
+            echo "Installing Rust & Cargo via rustup..."
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.99.0 --profile minimal >/dev/null
             export PATH="$HOME/.cargo/bin:$PATH"
             rustup target add aarch64-linux-android x86_64-linux-android >/dev/null
@@ -173,16 +173,16 @@ docker run --rm \
             yes | sdkmanager "cmake;3.22.1" >/dev/null
         fi
 
-        echo "🧹 Cleaning existing jniLibs..."
+        echo "Cleaning existing jniLibs..."
         rm -rf app/src/main/jniLibs/* app/.cxx .cxx
 
-        echo "🏗️  Building native libraries with Linux NDK (28.2.13676358)..."
+        echo "Building native libraries with Linux NDK (28.2.13676358)..."
         ./scripts/build_native_libs.sh /opt/android-sdk/ndk/28.2.13676358
 
-        echo "⚙️  Configuring local.properties for Linux build environment..."
+        echo "Configuring local.properties for Linux build environment..."
         echo "sdk.dir=/opt/android-sdk" > local.properties
 
-        echo "📦 Compiling reproducible release APK with Gradle..."
+        echo "Compiling reproducible release APK with Gradle..."
         ./gradlew assembleRelease \
             --no-daemon \
             --no-configuration-cache \
@@ -190,7 +190,7 @@ docker run --rm \
             --max-workers=2 \
             -Dorg.gradle.jvmargs="-Xmx4096m -Dfile.encoding=UTF-8"
 
-        echo "📦 Compiling Play Store App Bundle (AAB) with Gradle (IS_PLAY_STORE=true)..."
+        echo "Compiling Play Store App Bundle (AAB) with Gradle (IS_PLAY_STORE=true)..."
         ./gradlew bundleRelease \
             -PplayStoreBuild=true \
             --no-daemon \
@@ -198,7 +198,7 @@ docker run --rm \
             --max-workers=2 \
             -Dorg.gradle.jvmargs="-Xmx4096m -Dfile.encoding=UTF-8"
 
-        echo "🔍 Verifying release APK signature..."
+        echo "Verifying release APK signature..."
         APKSIGNER_BIN=$(find /opt/android-sdk/build-tools -name apksigner 2>/dev/null | sort -V | tail -n 1)
         if [ -f "app/build/outputs/apk/release/app-release.apk" ] && [ -n "$APKSIGNER_BIN" ]; then
             "$APKSIGNER_BIN" verify --verbose app/build/outputs/apk/release/app-release.apk
@@ -236,7 +236,7 @@ sha256_file() {
 
 echo ""
 echo "============================================================"
-echo "🎉 Linux Release Build Completed Successfully!"
+echo "Linux Release Build Completed Successfully!"
 echo "============================================================"
 echo "Output files ready in: $OUT_DIR"
 echo ""
@@ -244,8 +244,8 @@ echo ""
 if [ -f "$AAB_TARGET" ]; then
     AAB_SIZE=$(ls -lh "$AAB_TARGET" | awk '{print $5}')
     AAB_SHA=$(sha256_file "$AAB_TARGET")
-    echo " 📱 [Play Store Bundle] : $AAB_TARGET"
-    echo "    Size: $AAB_SIZE | SHA256: $AAB_SHA"
+    echo "[Play Store Bundle] : $AAB_TARGET"
+    echo "Size: $AAB_SIZE | SHA256: $AAB_SHA"
 fi
 
 echo ""
@@ -253,8 +253,8 @@ echo ""
 if [ -f "$APK_TARGET" ]; then
     APK_SIZE=$(ls -lh "$APK_TARGET" | awk '{print $5}')
     APK_SHA=$(sha256_file "$APK_TARGET")
-    echo " 🤖 [F-Droid / GitHub APK]: $APK_TARGET"
-    echo "    Size: $APK_SIZE | SHA256: $APK_SHA"
+    echo "[F-Droid / GitHub APK]: $APK_TARGET"
+    echo "Size: $APK_SIZE | SHA256: $APK_SHA"
 fi
 
 echo "============================================================"

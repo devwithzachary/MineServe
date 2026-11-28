@@ -454,7 +454,7 @@ fun MineServeApp(viewModel: MainViewModel) {
                             try {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/devwithzachary/MineServe/releases"))
                                 context.startActivity(intent)
-                            } catch (_: Exception) {}
+                            } catch (e: Exception) { Log.w("MainActivity", "Unable to open external URL", e) }
                         }
                     },
                     webAdminEnabled = webAdminConfig.enabled,
@@ -604,7 +604,7 @@ fun MineServeApp(viewModel: MainViewModel) {
                     try {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                         context.startActivity(intent)
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) { Log.w("MainActivity", "Unable to open external URL", e) }
                 },
                 onDisableFuturePrompts = {
                     viewModel.disableGitHubUpdatePrompts()

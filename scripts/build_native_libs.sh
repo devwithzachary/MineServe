@@ -19,12 +19,10 @@ fi
 
 MIN_API=24
 
-# -------------------------------------------------------------
 # 1. Update / Fetch Latest Sources from Upstream (Optional)
-# -------------------------------------------------------------
 if [ "$1" = "--fetch-latest" ] || [ "$1" = "--update" ]; then
     echo "============================================================"
-    echo "🔄 Updating external native sources from upstream"
+    echo "Updating external native sources from upstream"
     echo "============================================================"
     mkdir -p "$EXTERNAL_DIR"
 
@@ -53,13 +51,11 @@ if [ "$1" = "--fetch-latest" ] || [ "$1" = "--update" ]; then
     fi
     rm -rf "$TMP_PROOT"
 
-    echo "✅ Upstream sources fetched successfully."
+    echo "Upstream sources fetched successfully."
     shift || true
 fi
 
-# -------------------------------------------------------------
 # 2. Locate Android NDK
-# -------------------------------------------------------------
 NDK_DIR=""
 
 # Check argument passed directly (e.g. from F-Droid $$NDK$$)
@@ -118,23 +114,23 @@ if [ -z "$NDK_DIR" ]; then
 fi
 
 if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
-    echo "❌ Error: Android NDK not found. Please set ANDROID_NDK_HOME or pass NDK path as argument." >&2
+    echo "Error: Android NDK not found. Please set ANDROID_NDK_HOME or pass NDK path as argument." >&2
     exit 1
 fi
 
 echo "============================================================"
-echo "🛠️  Building LinuxOnAndroid Native Libraries"
+echo "Building LinuxOnAndroid Native Libraries"
 echo "============================================================"
-echo "📁 Android NDK : $NDK_DIR"
-echo "📁 Source Dir  : $EXTERNAL_DIR"
-echo "📁 Target Dir  : $JNI_LIBS_DIR"
+echo "Android NDK : $NDK_DIR"
+echo "Source Dir  : $EXTERNAL_DIR"
+echo "Target Dir  : $JNI_LIBS_DIR"
 echo ""
 
 # Find LLVM toolchain bin directory
 PREBUILT_HOST_DIR=$(find "$NDK_DIR/toolchains/llvm/prebuilt" -mindepth 1 -maxdepth 1 -type d | head -n 1)
 TOOLCHAIN_BIN="$PREBUILT_HOST_DIR/bin"
 if [ -z "$PREBUILT_HOST_DIR" ] || [ ! -d "$TOOLCHAIN_BIN" ]; then
-    echo "❌ Error: Could not locate LLVM toolchain bin in $NDK_DIR" >&2
+    echo "Error: Could not locate LLVM toolchain bin in $NDK_DIR" >&2
     exit 1
 fi
 
@@ -161,7 +157,7 @@ fi
 if [ -n "$MAKE_BIN" ]; then
     ln -sf "$MAKE_BIN" "$WRAPPER_DIR/make"
 else
-    echo "❌ Error: 'make' not found in PATH or NDK prebuilt directory." >&2
+    echo "Error: 'make' not found in PATH or NDK prebuilt directory." >&2
     exit 1
 fi
 
@@ -176,7 +172,7 @@ ABIS=("arm64-v8a" "armeabi-v7a" "x86_64")
 
 for ABI in "${ABIS[@]}"; do
     echo "------------------------------------------------------------"
-    echo "🏗️  Compiling for ABI: $ABI"
+    echo "Compiling for ABI: $ABI"
     echo "------------------------------------------------------------"
 
     ABI_WORK_DIR="$BUILD_WORK_DIR/$ABI"
@@ -213,13 +209,13 @@ for ABI in "${ABIS[@]}"; do
             HAS_LOADER32=1
             ;;
         *)
-            echo "❌ Unknown ABI: $ABI" >&2
+            echo "Unknown ABI: $ABI" >&2
             exit 1
             ;;
     esac
 
     # 1. Build libandroid-shmem.so
-    echo " -> Building libandroid-shmem.so..."
+    echo "-> Building libandroid-shmem.so..."
     $CC -fPIC -shared -std=c11 -O2 -Wall -Wextra \
         -include fcntl.h -D_PATH_TMP='"/tmp/"' \
         "$EXTERNAL_DIR/libandroid-shmem/shmem.c" \
@@ -227,7 +223,7 @@ for ABI in "${ABIS[@]}"; do
         -llog -landroid
 
     # 2. Build libtalloc.so
-    echo " -> Building libtalloc.so..."
+    echo "-> Building libtalloc.so..."
     $CC -fPIC -shared -O2 -Wall -Wextra \
         -D__STDC_WANT_LIB_EXT1__=1 \
         -I "$EXTERNAL_DIR/talloc" \
@@ -235,7 +231,7 @@ for ABI in "${ABIS[@]}"; do
         -o "$ABI_WORK_DIR/libtalloc.so"
 
     # 3. Build Loader (libproot_loader.so)
-    echo " -> Building libproot_loader.so..."
+    echo "-> Building libproot_loader.so..."
     $CC -I "$EXTERNAL_DIR/proot" -fPIC -ffreestanding -c "$EXTERNAL_DIR/proot/loader/loader.c" -o "$ABI_WORK_DIR/loader.o"
     $CC -I "$EXTERNAL_DIR/proot" -fPIC -ffreestanding -c "$EXTERNAL_DIR/proot/loader/assembly.S" -o "$ABI_WORK_DIR/assembly.o"
     $CC -static -nostdlib -Wl,--build-id=none,-Ttext=${LOADER_TEXT_ADDR},--rosegment,-z,noexecstack \
@@ -244,7 +240,7 @@ for ABI in "${ABIS[@]}"; do
 
     # 4. Build 32-bit Loader (libproot_loader32.so) if applicable
     if [ "$HAS_LOADER32" -eq 1 ]; then
-        echo " -> Building libproot_loader32.so..."
+        echo "-> Building libproot_loader32.so..."
         $CC_32 $LOADER32_CFLAGS -I "$EXTERNAL_DIR/proot" -fPIC -ffreestanding -c "$EXTERNAL_DIR/proot/loader/loader.c" -o "$ABI_WORK_DIR/loader32.o"
         $CC_32 $LOADER32_CFLAGS -I "$EXTERNAL_DIR/proot" -fPIC -ffreestanding -c "$EXTERNAL_DIR/proot/loader/assembly.S" -o "$ABI_WORK_DIR/assembly32.o"
         $CC_32 -static -nostdlib -Wl,--build-id=none,-Ttext=${LOADER32_TEXT_ADDR},--rosegment,-z,noexecstack \
@@ -253,7 +249,7 @@ for ABI in "${ABIS[@]}"; do
     fi
 
     # 5. Build proot -> libproot.so
-    echo " -> Building libproot.so..."
+    echo "-> Building libproot.so..."
     PROOT_SRC_COPY="$ABI_WORK_DIR/proot_src"
     rm -rf "$PROOT_SRC_COPY"
     mkdir -p "$PROOT_SRC_COPY"
@@ -285,7 +281,7 @@ for ABI in "${ABIS[@]}"; do
     # 6. Build libplayit.so from source (arm64-v8a and x86_64 only)
     if [ "$ABI" = "arm64-v8a" ] || [ "$ABI" = "x86_64" ]; then
         if command -v cargo >/dev/null 2>&1; then
-            echo " -> Building libplayit.so with Cargo ($TARGET_TRIPLE)..."
+            echo "-> Building libplayit.so with Cargo ($TARGET_TRIPLE)..."
             if [ -d "$EXTERNAL_DIR/playit-agent" ]; then
                 PLAYIT_SRC="$EXTERNAL_DIR/playit-agent"
             else
@@ -312,14 +308,14 @@ for ABI in "${ABIS[@]}"; do
                 cp "$PLAYIT_SRC/target/$TARGET_TRIPLE/release/playit-cli" "$ABI_WORK_DIR/libplayit.so"
             fi
         else
-            echo " ⚠️  Cargo not found in PATH; skipping libplayit.so build (PRoot fallback will be used)."
+            echo "Cargo not found in PATH; skipping libplayit.so build (PRoot fallback will be used)."
         fi
     fi
 
     # 7. Build libbore.so from source (arm64-v8a and x86_64 only)
     if [ "$ABI" = "arm64-v8a" ] || [ "$ABI" = "x86_64" ]; then
         if command -v cargo >/dev/null 2>&1; then
-            echo " -> Building libbore.so with Cargo ($TARGET_TRIPLE)..."
+            echo "-> Building libbore.so with Cargo ($TARGET_TRIPLE)..."
             if [ -d "$EXTERNAL_DIR/bore" ]; then
                 BORE_SRC="$EXTERNAL_DIR/bore"
             else
@@ -346,12 +342,12 @@ for ABI in "${ABIS[@]}"; do
                 cp "$BORE_SRC/target/$TARGET_TRIPLE/release/bore" "$ABI_WORK_DIR/libbore.so"
             fi
         else
-            echo " ⚠️  Cargo not found in PATH; skipping libbore.so build (pure Kotlin socket fallback will be used)."
+            echo "Cargo not found in PATH; skipping libbore.so build (pure Kotlin socket fallback will be used)."
         fi
     fi
 
     # 8. Strip and copy to app/src/main/jniLibs/<abi>/
-    echo " -> Stripping and installing binaries to $DEST_DIR..."
+    echo "-> Stripping and installing binaries to $DEST_DIR..."
     TARGET_FILES=(
         "libandroid-shmem.so"
         "libtalloc.so"
@@ -373,15 +369,15 @@ for ABI in "${ABIS[@]}"; do
 
     for f in "${TARGET_FILES[@]}"; do
         if [ ! -f "$ABI_WORK_DIR/$f" ]; then
-            echo "❌ Error: Expected binary $ABI_WORK_DIR/$f was not created!" >&2
+            echo "Error: Expected binary $ABI_WORK_DIR/$f was not created!" >&2
             exit 1
         fi
         $STRIP --strip-unneeded -o "$DEST_DIR/$f" "$ABI_WORK_DIR/$f"
         SIZE=$(ls -lh "$DEST_DIR/$f" | awk '{print $5}')
-        echo "    📦 $f ($SIZE)"
+        echo "$f ($SIZE)"
     done
 
-    echo "✅ $ABI compiled successfully."
+    echo "$ABI compiled successfully."
     echo ""
 done
 
@@ -390,6 +386,6 @@ rm -rf "$BUILD_WORK_DIR"
 export PATH="$ORIG_PATH"
 
 echo "============================================================"
-echo "🎉 Native Libraries Built and Installed Successfully!"
+echo "Native Libraries Built and Installed Successfully!"
 echo "============================================================"
 ls -la "$JNI_LIBS_DIR"/*

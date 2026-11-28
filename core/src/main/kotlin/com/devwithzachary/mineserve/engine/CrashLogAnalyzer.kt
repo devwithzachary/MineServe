@@ -1,5 +1,7 @@
 package com.devwithzachary.mineserve.engine
 
+import com.devwithzachary.mineserve.core.CoreLog
+
 import com.devwithzachary.mineserve.model.CrashDiagnosticReport
 import com.devwithzachary.mineserve.model.CrashIssueType
 import com.devwithzachary.mineserve.model.CrashSeverity
@@ -17,7 +19,7 @@ object CrashLogAnalyzer {
     fun analyzeServer(serverDir: File): CrashDiagnosticReport? {
         if (!serverDir.exists()) return null
 
-        // 1. Check crash-reports folder first for latest crash report
+        // Check crash-reports folder first for latest crash report
         val crashReportsDir = File(serverDir, "crash-reports")
         if (crashReportsDir.exists() && crashReportsDir.isDirectory) {
             val latestReport = crashReportsDir.listFiles()
@@ -29,27 +31,27 @@ object CrashLogAnalyzer {
                     val content = latestReport.readText()
                     val parsed = parseLogContent(content, sourceFile = "crash-reports/${latestReport.name}")
                     if (parsed != null) return parsed
-                } catch (_: Exception) {}
+                } catch (e: Exception) { CoreLog.w("CrashLogAnalyzer", "Failed to read crash log", e) }
             }
         }
 
-        // 2. Check logs/latest.log
+        // Check logs/latest.log
         val latestLog = File(serverDir, "logs/latest.log")
         if (latestLog.exists() && latestLog.isFile && latestLog.length() > 0) {
             try {
                 val content = latestLog.readText()
                 val parsed = parseLogContent(content, sourceFile = "logs/latest.log")
                 if (parsed != null) return parsed
-            } catch (_: Exception) {}
+            } catch (e: Exception) { CoreLog.w("CrashLogAnalyzer", "Failed to read crash log", e) }
         }
 
-        // 3. Fallback: check logs/debug.log
+        // Fallback: check logs/debug.log
         val debugLog = File(serverDir, "logs/debug.log")
         if (debugLog.exists() && debugLog.isFile && debugLog.length() > 0) {
             try {
                 val content = debugLog.readText()
                 return parseLogContent(content, sourceFile = "logs/debug.log")
-            } catch (_: Exception) {}
+            } catch (e: Exception) { CoreLog.w("CrashLogAnalyzer", "Failed to read crash log", e) }
         }
 
         return null
@@ -62,7 +64,7 @@ object CrashLogAnalyzer {
         val tailLines = if (lines.size > 200) lines.takeLast(200) else lines
         val fullSnippet = tailLines.joinToString("\n")
 
-        // 1. Incompatible Java Version (UnsupportedClassVersionError)
+        // Incompatible Java Version (UnsupportedClassVersionError)
         val javaMatch = JAVA_VER_REGEX.find(content)
         if (javaMatch != null || content.contains("UnsupportedClassVersionError", ignoreCase = true)) {
             val reqClassVer = javaMatch?.groupValues?.getOrNull(1)?.toDoubleOrNull() ?: 65.0
@@ -92,7 +94,7 @@ object CrashLogAnalyzer {
             )
         }
 
-        // 2. Out of Memory (OOM)
+        // Out of Memory (OOM)
         if (content.contains("OutOfMemoryError", ignoreCase = true) ||
             content.contains("insufficient memory for the Java Runtime", ignoreCase = true) ||
             content.contains("Java heap space", ignoreCase = true)
@@ -117,7 +119,7 @@ object CrashLogAnalyzer {
             )
         }
 
-        // 3. EULA Rejection
+        // EULA Rejection
         if (content.contains("You need to agree to the EULA", ignoreCase = true) ||
             content.contains("eula.txt", ignoreCase = true) && content.contains("false", ignoreCase = true)
         ) {
@@ -141,7 +143,7 @@ object CrashLogAnalyzer {
             )
         }
 
-        // 4. Port In Use / BindException
+        // Port In Use / BindException
         if (content.contains("BindException", ignoreCase = true) ||
             content.contains("FAILED TO BIND TO PORT", ignoreCase = true) ||
             content.contains("Address already in use", ignoreCase = true) ||
@@ -167,7 +169,7 @@ object CrashLogAnalyzer {
             )
         }
 
-        // 5. Mod ID Conflict / Duplicate Mods / Missing Dependency
+        // Mod ID Conflict / Duplicate Mods / Missing Dependency
         if (content.contains("DuplicateModsFoundException", ignoreCase = true) ||
             content.contains("ModResolutionException", ignoreCase = true) ||
             content.contains("IncompatibleModException", ignoreCase = true) ||
@@ -194,7 +196,7 @@ object CrashLogAnalyzer {
             )
         }
 
-        // 6. Corrupted Region / Chunk
+        // Corrupted Region / Chunk
         if (content.contains("Corrupted region file", ignoreCase = true) ||
             content.contains("Chunk coordinate", ignoreCase = true) && content.contains("out of bounds", ignoreCase = true) ||
             content.contains("Wrong location!", ignoreCase = true)
@@ -219,7 +221,7 @@ object CrashLogAnalyzer {
             )
         }
 
-        // 7. Config / YAML Syntax Error
+        // Config / YAML Syntax Error
         if (content.contains("ScannerException", ignoreCase = true) ||
             content.contains("ParserException", ignoreCase = true) ||
             content.contains("Cannot load configuration from stream", ignoreCase = true) ||
@@ -245,7 +247,7 @@ object CrashLogAnalyzer {
             )
         }
 
-        // 8. General Fatal Error / Stack Trace
+        // General Fatal Error / Stack Trace
         if (content.contains("Exception in thread", ignoreCase = true) ||
             content.contains("FATAL", ignoreCase = true) ||
             content.contains("CRITICAL", ignoreCase = true)

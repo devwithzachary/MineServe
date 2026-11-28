@@ -85,12 +85,12 @@ class StandbyPingListener(
                 Log.i(TAG, "Standby TCP listener active on port ${server.port} for server ${server.name} (${server.id})")
                 break
             } catch (e: java.net.SocketException) {
-                try { candidate?.close() } catch (_: Exception) {}
+                try { candidate?.close() } catch (_: Exception) { /* Ignore socket close or truncated ping packet */ }
                 attempts++
                 Log.d(TAG, "Standby TCP port ${server.port} currently in use, retrying in ${BIND_RETRY_DELAY_MS}ms... (attempt $attempts/$MAX_BIND_ATTEMPTS)")
                 delay(BIND_RETRY_DELAY_MS)
             } catch (e: Exception) {
-                try { candidate?.close() } catch (_: Exception) {}
+                try { candidate?.close() } catch (_: Exception) { /* Ignore socket close or truncated ping packet */ }
                 Log.e(TAG, "Unexpected error binding Standby TCP listener on port ${server.port}", e)
                 onBindFailed?.invoke(server, e)
                 return
@@ -113,7 +113,7 @@ class StandbyPingListener(
                 handleTcpClient(clientSocket)
             }
         } finally {
-            try { ss.close() } catch (_: Exception) {}
+            try { ss.close() } catch (_: Exception) { /* Ignore socket close or truncated ping packet */ }
             if (tcpServerSocket === ss) {
                 tcpServerSocket = null
                 isTcpBound.set(false)
@@ -168,7 +168,7 @@ class StandbyPingListener(
                                                 }
                                             }
                                         }
-                                    } catch (_: Exception) {}
+                                    } catch (_: Exception) { /* Ignore socket close or truncated ping packet */ }
                                 }
                             }
                         }
@@ -177,7 +177,7 @@ class StandbyPingListener(
             } catch (e: Exception) {
                 Log.d(TAG, "Standby client exchange note: ${e.message}")
             } finally {
-                try { socket.close() } catch (_: Exception) {}
+                try { socket.close() } catch (_: Exception) { /* Ignore socket close or truncated ping packet */ }
                 if (isMinecraftHandshake) {
                     triggerWake()
                 }
@@ -202,12 +202,12 @@ class StandbyPingListener(
                 Log.i(TAG, "Standby UDP listener active on port $bedrockPort for server ${server.name}")
                 break
             } catch (e: java.net.SocketException) {
-                try { candidate?.close() } catch (_: Exception) {}
+                try { candidate?.close() } catch (_: Exception) { /* Ignore socket close or truncated ping packet */ }
                 attempts++
                 Log.d(TAG, "Standby UDP port $bedrockPort currently in use, retrying in ${BIND_RETRY_DELAY_MS}ms... (attempt $attempts/$MAX_BIND_ATTEMPTS)")
                 delay(BIND_RETRY_DELAY_MS)
             } catch (e: Exception) {
-                try { candidate?.close() } catch (_: Exception) {}
+                try { candidate?.close() } catch (_: Exception) { /* Ignore socket close or truncated ping packet */ }
                 Log.d(TAG, "Standby UDP socket on port $bedrockPort: ${e.message}")
                 return
             }
@@ -230,7 +230,7 @@ class StandbyPingListener(
                 }
             }
         } finally {
-            try { ds.close() } catch (_: Exception) {}
+            try { ds.close() } catch (_: Exception) { /* Ignore socket close or truncated ping packet */ }
             if (udpSocket === ds) {
                 udpSocket = null
                 isUdpBound.set(false)
@@ -298,13 +298,13 @@ class StandbyPingListener(
     private fun closeSockets() {
         try {
             tcpServerSocket?.close()
-        } catch (_: Exception) {}
+        } catch (_: Exception) { /* Ignore socket close or truncated ping packet */ }
         tcpServerSocket = null
         isTcpBound.set(false)
 
         try {
             udpSocket?.close()
-        } catch (_: Exception) {}
+        } catch (_: Exception) { /* Ignore socket close or truncated ping packet */ }
         udpSocket = null
         isUdpBound.set(false)
     }

@@ -300,7 +300,7 @@ class ServerSoftwareManager(
                 val pluginsDir = File(serverDir, "plugins").apply { if (!exists()) mkdirs() }
                 val geyserDest = File(pluginsDir, "Geyser-Spigot.jar")
                 downloadFileWithProgress(geyserUrl, geyserDest) { _, _ -> }
-            } catch (_: Exception) {}
+            } catch (e: Exception) { Log.w(TAG, "Optional Geyser download failed", e) }
         }
     }
 
@@ -448,7 +448,7 @@ class ServerSoftwareManager(
                     val geyserUrl = "https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot"
                     val geyserDest = File(File(serverDir, "plugins"), "Geyser-Spigot.jar")
                     downloadFileWithProgress(geyserUrl, geyserDest) { _, _ -> }
-                } catch (_: Exception) {}
+                } catch (e: Exception) { Log.w(TAG, "Optional Geyser download failed", e) }
             }
 
             // Auto-upgrade Live Map plugin (e.g. Squaremap) if installed on this server

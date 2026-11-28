@@ -39,7 +39,7 @@ object DesktopHostTelemetry {
                         if (totalKb > 0 && availKb > 0) break
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) { /* Fall back to JVM memory probe */ }
         }
 
         var totalMb = totalKb / 1024L

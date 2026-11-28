@@ -87,7 +87,7 @@ class StandbyPingListenerTest {
         val out = client.getOutputStream()
         val inp = client.getInputStream()
 
-        // 1. Send Handshake packet (ID 0x00, protocolVersion 765, address "127.0.0.1", port, nextState 1 [status])
+        // Send Handshake packet (ID 0x00, protocolVersion 765, address "127.0.0.1", port, nextState 1 [status])
         val handshakePayload = ByteArrayOutputStream()
         writeVarInt(handshakePayload, 0x00) // Packet ID 0
         writeVarInt(handshakePayload, 765) // Protocol version
@@ -101,7 +101,7 @@ class StandbyPingListenerTest {
         out.write(handshakeBytes)
         out.flush()
 
-        // 2. Send Status Request packet (ID 0x00, empty payload)
+        // Send Status Request packet (ID 0x00, empty payload)
         val statusRequestPayload = ByteArrayOutputStream()
         writeVarInt(statusRequestPayload, 0x00)
         val statusReqBytes = statusRequestPayload.toByteArray()
@@ -109,7 +109,7 @@ class StandbyPingListenerTest {
         out.write(statusReqBytes)
         out.flush()
 
-        // 3. Read Status Response packet
+        // Read Status Response packet
         val respLen = readVarInt(inp)
         assertTrue("Response length should be > 0", respLen > 0)
         val packetId = readVarInt(inp)
