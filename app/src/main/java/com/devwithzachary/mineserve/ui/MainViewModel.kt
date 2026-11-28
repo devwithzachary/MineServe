@@ -32,7 +32,6 @@ import com.devwithzachary.mineserve.model.ServerPlayerLists
 import com.devwithzachary.mineserve.model.ServerProperties
 import com.devwithzachary.mineserve.model.ServerStatus
 import com.devwithzachary.mineserve.model.ServerType
-import com.devwithzachary.mineserve.model.TunnelConfig
 import com.devwithzachary.mineserve.repository.BackupRepository
 import com.devwithzachary.mineserve.repository.PluginRepository
 import com.devwithzachary.mineserve.repository.ServerRepository

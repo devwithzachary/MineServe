@@ -33,7 +33,6 @@ import java.awt.image.BufferedImage
 import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.CountDownLatch
-import javax.imageio.ImageIO
 import javax.swing.SwingUtilities
 
 data class CliOptions(

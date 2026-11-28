@@ -11,9 +11,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.net.URLEncoder
-import java.util.concurrent.TimeUnit
 
 @Serializable
 data class ModrinthProjectDetails(
@@ -223,7 +221,7 @@ class ModrinthApiClient(
 
             if (versionList.isEmpty()) return@withContext null
 
-            // 1. Try finding version matching loader and gameVersion
+            // Try finding version matching loader and gameVersion
             val targetLoader = loaderFilter?.lowercase()
             var matchedVersion: ModrinthVersionInfo? = null
 
@@ -240,7 +238,7 @@ class ModrinthApiClient(
                 }
             }
 
-            // 2. Fallback to first available version
+            // Fallback to first available version
             if (matchedVersion == null) {
                 matchedVersion = versionList.firstOrNull()
             }

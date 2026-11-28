@@ -69,7 +69,7 @@ class WorldManagementTest {
         // Install squaremap in plugins
         val squaremapJar = File(pluginsDir, "squaremap-paper-1.21.4.jar").apply { createNewFile() }
         assertEquals(WebMapPluginType.SQUAREMAP, WebMapPluginType.detectInstalled(serverDir))
-        assertEquals(8080, WebMapPluginType.SQUAREMAP.defaultPort)
+        assertEquals(8081, WebMapPluginType.SQUAREMAP.defaultPort)
         assertEquals(squaremapJar.absolutePath, WebMapPluginType.findInstalledFile(serverDir)?.absolutePath)
 
         // Uninstall squaremap

@@ -21,16 +21,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -39,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -65,7 +61,6 @@ import coil.request.ImageRequest
 import com.devwithzachary.mineserve.R
 import com.devwithzachary.mineserve.api.ModrinthApiClient
 import com.devwithzachary.mineserve.api.ModrinthProjectDetails
-import com.devwithzachary.mineserve.designsystem.components.MineServeCard
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer

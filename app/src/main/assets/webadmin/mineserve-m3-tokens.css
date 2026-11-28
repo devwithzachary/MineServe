@@ -1,8 +1,4 @@
-/* ==========================================================================
-   MineServe Material Design 3 Tokens ("Obsidian & Ore")
-   Single canonical hex token file for Headless WebUI.
-   Zero external font CDNs; zero card 1px borders.
-   ========================================================================== */
+/* MineServe Material Design 3 Tokens ("Obsidian & Ore") - Single canonical hex token file for Headless WebUI. - Zero external font CDNs; zero card 1px borders. */
 
 @font-face {
   font-family: "Plus Jakarta Sans";
@@ -181,9 +177,7 @@
   --ms-elevation-popover: 0 10px 28px rgba(15, 23, 42, 0.18);
 }
 
-/* ==========================================================================
-   Reusable Material Design 3 Component Primitives
-   ========================================================================== */
+/* Reusable Material Design 3 Component Primitives */
 
 .m3-card {
   background: var(--md-sys-color-surface-container);

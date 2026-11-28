@@ -2,7 +2,6 @@ package com.devwithzachary.mineserve.net.portforward
 
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.util.Log
 import com.devwithzachary.mineserve.model.MinecraftServer
 import kotlinx.coroutines.CoroutineScope
@@ -113,7 +112,7 @@ class PortForwardManager private constructor(
             PortForwardProtocol.BOTH -> listOf("TCP", "UDP")
         }
 
-        // 1. Try UPnP Discovery
+        // Try UPnP Discovery
         Log.i(TAG, "Attempting UPnP discovery for $description ($localIp:$port)...")
         val gateway = upnpClient.discoverGateway()
         if (gateway != null) {
@@ -149,7 +148,7 @@ class PortForwardManager private constructor(
             }
         }
 
-        // 2. Try NAT-PMP Fallback
+        // Try NAT-PMP Fallback
         val gatewayIp = getDefaultGatewayIp()
         if (gatewayIp != null) {
             Log.i(TAG, "Attempting NAT-PMP discovery on gateway $gatewayIp...")

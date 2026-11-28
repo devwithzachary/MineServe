@@ -1,6 +1,5 @@
 package com.devwithzachary.mineserve.desktop
 
-import com.devwithzachary.mineserve.api.MineServeHttpClient
 import com.devwithzachary.mineserve.api.ModrinthApiClient
 import com.devwithzachary.mineserve.auth.PanelUser
 import com.devwithzachary.mineserve.auth.Permission
@@ -8,31 +7,18 @@ import com.devwithzachary.mineserve.auth.UserRepository
 import com.devwithzachary.mineserve.engine.ChunkOptimizer
 import com.devwithzachary.mineserve.model.ChunkPruneOptions
 import com.devwithzachary.mineserve.model.DimensionType
-import com.devwithzachary.mineserve.model.DiscordWebhookConfig
 import com.devwithzachary.mineserve.model.InhabitedTimeThreshold
 import com.devwithzachary.mineserve.model.MinecraftServer
-import com.devwithzachary.mineserve.model.ProxyRoute
-import com.devwithzachary.mineserve.model.ProxyServerConfig
-import com.devwithzachary.mineserve.model.ScheduleFrequency
-import com.devwithzachary.mineserve.model.ScheduledTask
-import com.devwithzachary.mineserve.model.ScheduledTaskType
-import com.devwithzachary.mineserve.model.ServerType
-import com.devwithzachary.mineserve.model.TunnelProvider
 import com.devwithzachary.mineserve.model.WebMapPluginType
 import com.devwithzachary.mineserve.net.http.WebHttpUtils
-import com.devwithzachary.mineserve.net.portforward.PortForwardProtocol
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
-import java.util.UUID
 import java.util.zip.ZipOutputStream
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-
 
 
 internal class DesktopWebWorldHandlers(

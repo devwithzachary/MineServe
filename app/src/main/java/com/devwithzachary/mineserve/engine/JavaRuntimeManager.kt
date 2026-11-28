@@ -101,7 +101,7 @@ class JavaRuntimeManager(
                     } catch (_: Exception) { /* Ignore stale lockfile cleanup failure */ }
                 }
 
-                // 1. Policy-rc.d stub to prevent systemd service daemon errors in PRoot
+                // Policy-rc.d stub to prevent systemd service daemon errors in PRoot
                 val policyRcd = File(rootfsDir, "usr/sbin/policy-rc.d")
                 if (!policyRcd.exists()) {
                     try {
@@ -112,7 +112,7 @@ class JavaRuntimeManager(
                     } catch (e: Exception) { Log.w(TAG, "Failed to set policy-rc.d permissions", e) }
                 }
 
-                // 2. Systemd and Dpkg stubs
+                // Systemd and Dpkg stubs
                 val stubs = listOf(
                     "usr/bin/systemd-tmpfiles",
                     "bin/systemd-tmpfiles",

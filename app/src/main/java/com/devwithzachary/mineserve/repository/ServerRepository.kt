@@ -1,12 +1,7 @@
 package com.devwithzachary.mineserve.repository
 
-import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
-import android.provider.OpenableColumns
 import android.util.Log
 import com.devwithzachary.mineserve.engine.PRootEngine
 import com.devwithzachary.mineserve.model.FileEntry
@@ -27,13 +22,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.io.BufferedInputStream
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileNotFoundException
-import java.io.FileOutputStream
 import java.util.UUID
-import java.util.zip.ZipInputStream
 
 class ServerRepository(
     private val context: Context,

@@ -8,7 +8,6 @@ import com.devwithzachary.mineserve.util.ServerModFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream

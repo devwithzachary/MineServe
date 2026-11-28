@@ -23,7 +23,6 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.devwithzachary.mineserve.model.getPlayerAvatarUrl
 import com.devwithzachary.mineserve.ui.theme.EmeraldPrimary
-import com.devwithzachary.mineserve.ui.theme.ObsidianCard
 import com.devwithzachary.mineserve.ui.theme.Slate700
 import com.devwithzachary.mineserve.ui.theme.Slate800
 

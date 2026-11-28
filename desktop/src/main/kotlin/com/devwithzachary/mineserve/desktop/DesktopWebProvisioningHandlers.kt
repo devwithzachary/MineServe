@@ -1,13 +1,10 @@
 package com.devwithzachary.mineserve.desktop
 
 import com.devwithzachary.mineserve.auth.PanelUser
-import com.devwithzachary.mineserve.auth.Permission
 import com.devwithzachary.mineserve.auth.UserRepository
 import com.devwithzachary.mineserve.core.CoreLog
-import com.devwithzachary.mineserve.model.MineServeAboutData
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerType
-import com.devwithzachary.mineserve.net.http.WebHttpUtils
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import com.devwithzachary.mineserve.util.ServerModFilter
 import java.io.BufferedInputStream

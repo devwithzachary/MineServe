@@ -23,13 +23,11 @@ import com.devwithzachary.mineserve.ui.components.getDefaultAllocatedRamMb
 import com.devwithzachary.mineserve.ui.components.getDeviceTotalMemoryMb
 import com.devwithzachary.mineserve.ui.components.getMaxAllocatableRamMb
 import java.io.BufferedInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.ServerSocket
 import java.net.Socket
-import java.net.URLDecoder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

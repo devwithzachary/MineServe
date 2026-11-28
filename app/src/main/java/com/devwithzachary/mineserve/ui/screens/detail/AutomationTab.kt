@@ -76,7 +76,7 @@ fun AutomationTab(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(LayoutManager.cardSpacing)
     ) {
-        // 1. Smart Idle Sleep & Auto-Wake on Ping Card
+        // Smart Idle Sleep & Auto-Wake on Ping Card
         MineServeCard(
             contentPadding = PaddingValues(0.dp),
             modifier = Modifier.fillMaxWidth()
@@ -240,7 +240,7 @@ fun AutomationTab(
             }
         }
 
-        // 2. Scheduled Tasks (Cron / Timer Engine) Card
+        // Scheduled Tasks (Cron / Timer Engine) Card
         MineServeCard(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(

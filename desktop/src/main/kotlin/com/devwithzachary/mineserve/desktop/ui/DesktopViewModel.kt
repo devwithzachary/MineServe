@@ -2,13 +2,10 @@ package com.devwithzachary.mineserve.desktop.ui
 
 import com.devwithzachary.mineserve.api.ModrinthApiClient
 import com.devwithzachary.mineserve.auth.UserRepository
-import com.devwithzachary.mineserve.auth.UserRole
 import com.devwithzachary.mineserve.designsystem.theme.ThemeMode
 import com.devwithzachary.mineserve.desktop.DesktopCloudManager
 import com.devwithzachary.mineserve.desktop.DesktopDataPaths
 import com.devwithzachary.mineserve.desktop.DesktopDiagnosticsManager
-import com.devwithzachary.mineserve.desktop.DesktopFirewallChecker
-import com.devwithzachary.mineserve.desktop.DesktopHostTelemetry
 import com.devwithzachary.mineserve.desktop.DesktopNetworkManager
 import com.devwithzachary.mineserve.desktop.DesktopPortForwardState
 import com.devwithzachary.mineserve.desktop.DesktopProcessManager
@@ -29,12 +26,8 @@ import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.OpEntry
 import com.devwithzachary.mineserve.model.PluginModEntry
 import com.devwithzachary.mineserve.model.ServerPlayerLists
-import com.devwithzachary.mineserve.model.ServerProperties
-import com.devwithzachary.mineserve.model.ServerType
-import com.devwithzachary.mineserve.model.TunnelProvider
 import com.devwithzachary.mineserve.model.WebMapPluginType
 import com.devwithzachary.mineserve.model.WhitelistEntry
-import com.devwithzachary.mineserve.net.portforward.PortForwardProtocol
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import com.devwithzachary.mineserve.util.ServerModFilter
 import java.awt.Toolkit

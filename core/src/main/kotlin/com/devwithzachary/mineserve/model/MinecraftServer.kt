@@ -72,9 +72,9 @@ fun determineJavaVersion(version: String, type: ServerType = ServerType.PAPER): 
         val major = clean.substringBefore('.').toIntOrNull()
         if (major != null) {
             return when {
+                major == 47 || major == 20 -> 17
                 major >= 26 -> 25
                 major >= 21 -> 21
-                major in 20..20 || major == 47 -> 17
                 else -> 21
             }
         }

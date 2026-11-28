@@ -1,7 +1,6 @@
 package com.devwithzachary.mineserve.backup.cloud
 
 import android.content.Context
-import android.util.Log
 import com.devwithzachary.mineserve.cloud.MineServeCloudManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

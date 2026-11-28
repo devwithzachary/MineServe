@@ -6,7 +6,6 @@ import com.devwithzachary.mineserve.engine.JavaRuntimeManager
 import com.devwithzachary.mineserve.engine.PRootEngine
 import com.devwithzachary.mineserve.engine.ServerProcessManager
 import com.devwithzachary.mineserve.engine.ServerSoftwareManager
-import com.devwithzachary.mineserve.model.ServerProperties
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.repository.ServerRepository
 import com.devwithzachary.mineserve.util.FileStorageUtils

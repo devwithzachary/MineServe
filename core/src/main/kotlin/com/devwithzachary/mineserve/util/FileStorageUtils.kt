@@ -2,9 +2,9 @@ package com.devwithzachary.mineserve.util
 
 import com.devwithzachary.mineserve.core.CoreLog as Log
 import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.util.Locale
 import java.util.zip.ZipEntry
@@ -77,7 +77,7 @@ object FileStorageUtils {
         deleteZipAfter: Boolean = false
     ): Result<Int> {
         if (!zipFile.exists() || !zipFile.isFile) {
-            return Result.failure(IllegalArgumentException("Archive file does not exist: ${zipFile.absolutePath}"))
+            return Result.failure(FileNotFoundException("Archive file does not exist: ${zipFile.absolutePath}"))
         }
 
         if (!targetDir.exists()) {
@@ -94,6 +94,13 @@ object FileStorageUtils {
                 val buffer = ByteArray(65536)
 
                 while (entry != null) {
+                    val entrySegments = entry.name.replace('\\', '/').split('/')
+                    if (entrySegments.any { it == "__MACOSX" || it == ".DS_Store" || it.startsWith("._") }) {
+                        zipIn.closeEntry()
+                        entry = zipIn.nextEntry
+                        continue
+                    }
+
                     val outputFile = File(targetDir, entry.name)
                     val outputCanonicalPath = outputFile.canonicalPath
 

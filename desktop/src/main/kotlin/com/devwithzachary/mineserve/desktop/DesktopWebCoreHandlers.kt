@@ -3,21 +3,10 @@ package com.devwithzachary.mineserve.desktop
 import com.devwithzachary.mineserve.auth.PanelUser
 import com.devwithzachary.mineserve.auth.Permission
 import com.devwithzachary.mineserve.auth.UserRepository
-import com.devwithzachary.mineserve.core.CoreLog
 import com.devwithzachary.mineserve.model.MineServeAboutData
 import com.devwithzachary.mineserve.model.MinecraftServer
-import com.devwithzachary.mineserve.model.ServerType
-import com.devwithzachary.mineserve.net.http.WebHttpUtils
-import com.devwithzachary.mineserve.util.FileStorageUtils
-import com.devwithzachary.mineserve.util.ServerModFilter
-import java.io.BufferedInputStream
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.OutputStream
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.zip.ZipInputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -245,8 +234,6 @@ internal class DesktopWebCoreHandlers(
             DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
         }
     }
-
-
 
 
     fun handleSoftwareTypes(out: OutputStream) = provisioning.handleSoftwareTypes(out)
