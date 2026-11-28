@@ -94,4 +94,13 @@ class CoreUtilitiesTest {
         assertNull(WebHttpUtils.resolveStaticAssetName("/js/../secret.js"))
         assertNull(WebHttpUtils.resolveStaticAssetName("/css/Sub/bad.css"))
     }
+
+    @Test
+    fun webHttpUtilsLoadsCoreWebAdminAssets() {
+        assertNotNull(WebHttpUtils.loadWebAdminAsset("index.html"))
+        assertNotNull(WebHttpUtils.loadWebAdminAsset("mineserve-m3-tokens.css"))
+        assertNotNull(WebHttpUtils.loadWebAdminAsset("css/base.css"))
+        assertNotNull(WebHttpUtils.loadWebAdminAsset("js/core.js"))
+        assertNull(WebHttpUtils.loadWebAdminAsset("does-not-exist.txt"))
+    }
 }

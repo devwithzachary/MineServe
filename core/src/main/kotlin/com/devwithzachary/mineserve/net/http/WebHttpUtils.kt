@@ -156,6 +156,14 @@ object WebHttpUtils {
         }
     }
 
+    fun loadWebAdminAsset(
+        assetName: String,
+        classLoader: ClassLoader = WebHttpUtils::class.java.classLoader
+    ): ByteArray? {
+        val resourcePath = "webadmin/$assetName"
+        return classLoader.getResourceAsStream(resourcePath)?.use { it.readBytes() }
+    }
+
     fun contentTypeForAsset(assetName: String): String {
         return when {
             assetName.endsWith(".html") -> "text/html; charset=utf-8"

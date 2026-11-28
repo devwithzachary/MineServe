@@ -914,12 +914,11 @@ class DesktopWebServer(
             return
         }
         val clean = "webadmin/$assetName"
-        val stream = javaClass.classLoader.getResourceAsStream(clean)
-        if (stream == null) {
+        val bytes = WebHttpUtils.loadWebAdminAsset(assetName, javaClass.classLoader)
+        if (bytes == null) {
             DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Asset missing from classpath: $clean"))
             return
         }
-        val bytes = stream.use { it.readBytes() }
         val contentType = WebHttpUtils.contentTypeForAsset(clean)
         val extraHeaders = if (clean.endsWith(".woff2")) {
             mapOf("Cache-Control" to "public, max-age=31536000, immutable")

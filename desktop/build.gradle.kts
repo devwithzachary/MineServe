@@ -112,11 +112,8 @@ tasks.register<InstallDesktopDistTask>("installDist") {
     installDir.set(layout.buildDirectory.dir("install/desktop"))
 }
 
-// Reuse the single source of truth Web UI assets from :app
+// Bundle brand logo into webadmin/ for Web Admin /logo.png (HTML/CSS/JS live in :core resources)
 tasks.named<ProcessResources>("processResources") {
-    from(rootProject.file("app/src/main/assets/webadmin")) {
-        into("webadmin")
-    }
     from(rootProject.file("designsystem/src/commonMain/composeResources/drawable/brand_icon_512.png")) {
         into("webadmin")
         rename { "logo.png" }

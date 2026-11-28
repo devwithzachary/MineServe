@@ -521,7 +521,7 @@ fun MineServeApp(viewModel: MainViewModel) {
                     },
                     onUpdateUser = { id, r, restrict, allowed, enabled, newPw ->
                         viewModel.webAdminManager.userRepository.updateUser(id, r, restrict, allowed, enabled, newPw).also { res ->
-                            if (res.isSuccess && (!enabled || r != null || restrict != null || allowed != null || !newPw.isNullOrEmpty())) {
+                            if (res.isSuccess) {
                                 viewModel.webAdminManager.security.revokeUserSessions(id)
                             }
                         }

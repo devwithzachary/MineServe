@@ -8,7 +8,6 @@ COPY core ./core
 COPY designsystem ./designsystem
 COPY desktop ./desktop
 COPY app/build.gradle.kts ./app/build.gradle.kts
-COPY app/src/main/assets/webadmin ./app/src/main/assets/webadmin
 COPY app/src/main/res/drawable/ic_launcher_logo.png ./app/src/main/res/drawable/ic_launcher_logo.png
 
 RUN chmod +x ./gradlew && ./gradlew :desktop:installDist -PexcludeAndroid=true --no-daemon

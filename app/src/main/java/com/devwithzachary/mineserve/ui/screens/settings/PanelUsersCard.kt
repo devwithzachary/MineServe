@@ -446,7 +446,7 @@ private fun UserEditorDialog(
 
     MineServeDialog(
         onDismissRequest = onDismiss,
-        title = if (isEditing) "Edit User: ${existingUser!!.username}" else "Add Panel User",
+        title = if (existingUser != null) "Edit User: ${existingUser.username}" else "Add Panel User",
         confirmLabel = if (isEditing) "Save" else "Create",
         onConfirm = {
             onSave(

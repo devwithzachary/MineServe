@@ -8,6 +8,7 @@ import com.devwithzachary.mineserve.engine.ServerProcessManager
 import com.devwithzachary.mineserve.engine.ServerSoftwareManager
 import com.devwithzachary.mineserve.model.TunnelConfig
 import com.devwithzachary.mineserve.model.TunnelProvider
+import com.devwithzachary.mineserve.net.http.WebHttpUtils
 import com.devwithzachary.mineserve.net.portforward.PortForwardManager
 import com.devwithzachary.mineserve.net.portforward.PortForwardProtocol
 import com.devwithzachary.mineserve.net.portforward.PortForwardState
@@ -136,7 +137,7 @@ class WebAdminManager private constructor(
                     if (assetName == "logo.png") {
                         context.resources.openRawResource(R.drawable.ic_launcher_logo).use { it.readBytes() }
                     } else {
-                        context.assets.open("webadmin/$assetName").use { it.readBytes() }
+                        WebHttpUtils.loadWebAdminAsset(assetName)
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to read webadmin asset: $assetName", e)
