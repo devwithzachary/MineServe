@@ -1211,13 +1211,8 @@ internal class WebAdminExtendedHandlers(
         return handleGetPregenStatus(serverId)
     }
 
-    private fun resolveSafeChild(parentDir: File, fileName: String): File? {
-        if (fileName.isBlank() || fileName.contains("..") || fileName.contains("/") || fileName.contains("\\")) {
-            return null
-        }
-        val child = File(parentDir, fileName)
-        return if (child.canonicalPath.startsWith(parentDir.canonicalPath)) child else null
-    }
+    private fun resolveSafeChild(parentDir: File, fileName: String): File? =
+        com.devwithzachary.mineserve.util.FileStorageUtils.resolveSafeChild(parentDir, fileName)
 
     private fun parseJsonObject(body: String): JSONObject =
         runCatching { JSONObject(if (body.isBlank()) "{}" else body) }.getOrElse { JSONObject() }

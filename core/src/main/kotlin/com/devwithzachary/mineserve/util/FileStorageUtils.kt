@@ -38,6 +38,39 @@ object FileStorageUtils {
         return size
     }
 
+    fun isValidServerId(serverId: String): Boolean {
+        return serverId.isNotBlank() &&
+            !serverId.contains("/") &&
+            !serverId.contains("\\") &&
+            !serverId.contains("..") &&
+            serverId != "."
+    }
+
+    fun isPathInside(target: File, root: File): Boolean {
+        val rootPath = root.canonicalPath
+        val targetPath = target.canonicalPath
+        return targetPath == rootPath || targetPath.startsWith(rootPath + File.separator)
+    }
+
+    fun resolveSafePath(root: File, relativePath: String, allowRoot: Boolean = true): File? {
+        if (relativePath.isBlank()) {
+            return if (allowRoot) root else null
+        }
+        val target = File(root, relativePath)
+        val rootPath = root.canonicalPath
+        val targetPath = target.canonicalPath
+        val inside = (allowRoot && targetPath == rootPath) || targetPath.startsWith(rootPath + File.separator)
+        return if (inside) target else null
+    }
+
+    fun resolveSafeChild(parentDir: File, fileName: String): File? {
+        if (fileName.isBlank() || fileName.contains("..") || fileName.contains("/") || fileName.contains("\\")) {
+            return null
+        }
+        val child = File(parentDir, fileName)
+        return if (isPathInside(child, parentDir)) child else null
+    }
+
     fun extractZipSafe(
         zipFile: File,
         targetDir: File,

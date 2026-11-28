@@ -173,14 +173,14 @@ class DesktopWebServer(
             val currentUser = session?.let { userRepository.getUser(it.userId) }?.takeIf { it.enabled }
             if (session == null || currentUser == null) {
                 if (session != null) sessionManager.invalidateSession(token)
-                sendJson(out, 401, "Unauthorized", JSONObject().put("error", "Unauthorized. Please log in."))
+                DesktopWebJsonUtils.sendJson(out, 401, "Unauthorized", JSONObject().put("error", "Unauthorized. Please log in."))
                 return
             }
 
             if (path == "/api/logout" && method == "POST") {
                 sessionManager.invalidateSession(token)
                 userRepository.recordAudit(currentUser, "LOGOUT", currentUser.username, "Signed out", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
                 return
             }
 
@@ -194,12 +194,12 @@ class DesktopWebServer(
                     .put("restrictServers", currentUser.restrictServers)
                     .put("allowedServerIds", JSONArray(currentUser.allowedServerIds))
                     .put("permissions", JSONArray(userRepository.permissionsFor(currentUser.role).map { it.name }))
-                sendJson(out, 200, "OK", resp)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", resp)
                 return
             }
 
             if (path == "/api/me/password" && method == "POST") {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 userRepository.changeOwnPassword(
                     currentUser.id,
                     j.optString("currentPassword", ""),
@@ -207,10 +207,10 @@ class DesktopWebServer(
                 ).fold(
                     onSuccess = {
                         userRepository.recordAudit(currentUser, "PASSWORD_CHANGE", currentUser.username, "Changed own password", effectiveIp)
-                        sendJson(out, 200, "OK", JSONObject().put("success", true))
+                        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
                     },
                     onFailure = { err ->
-                        sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to change password"))
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to change password"))
                     }
                 )
                 return
@@ -237,7 +237,7 @@ class DesktopWebServer(
                             .put("details", e.details).put("clientIp", e.clientIp)
                     )
                 }
-                sendJson(out, 200, "OK", JSONObject().put("entries", arr))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("entries", arr))
                 return
             }
 
@@ -256,7 +256,7 @@ class DesktopWebServer(
                 return
             }
             if (path == "/api/about" && method == "GET") {
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out,
                     200,
                     "OK",
@@ -268,7 +268,7 @@ class DesktopWebServer(
                 return
             }
             if (path == "/api/updates/check" && method == "GET") {
-                sendJson(out, 200, "OK", DesktopDiagnosticsManager.checkGitHubUpdatesJson())
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", DesktopDiagnosticsManager.checkGitHubUpdatesJson())
                 return
             }
             if (path == "/api/whats-new" && method == "GET") {
@@ -280,11 +280,11 @@ class DesktopWebServer(
                     lastSeenVersion = DesktopDiagnosticsManager.getLastSeenWhatsNewVersion(paths),
                     shouldAutoShow = shouldAuto
                 )
-                sendJson(out, 200, "OK", resp)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", resp)
                 return
             }
             if (path == "/api/whats-new" && method == "POST") {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 if (j.optBoolean("markSeen", false)) {
                     DesktopDiagnosticsManager.markWhatsNewSeen(paths)
                 }
@@ -297,14 +297,14 @@ class DesktopWebServer(
                     lastSeenVersion = DesktopDiagnosticsManager.getLastSeenWhatsNewVersion(paths),
                     shouldAutoShow = false
                 )
-                sendJson(out, 200, "OK", resp)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", resp)
                 return
             }
             if (path == "/api/diagnostics/logcat" && method == "GET") {
                 if (!requirePerm(out, currentUser, Permission.MANAGE_HOST)) return
                 val filter = queryParams["filter"]
                 val logs = DesktopDiagnosticsManager.captureLogs(filter, serverRepository, processManager)
-                sendJson(out, 200, "OK", JSONObject().put("filter", filter ?: "MINESERVE_TAGS").put("logs", logs))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("filter", filter ?: "MINESERVE_TAGS").put("logs", logs))
                 return
             }
             if (path == "/api/diagnostics/selftest" && method == "GET") {
@@ -314,7 +314,7 @@ class DesktopWebServer(
                 checks.forEach { c ->
                     arr.put(JSONObject().put("name", c.name).put("passed", c.passed).put("detail", c.detail))
                 }
-                sendJson(out, 200, "OK", JSONObject().put("checks", arr))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("checks", arr))
                 return
             }
             if (path == "/api/diagnostics/bundle" && method == "GET") {
@@ -349,7 +349,7 @@ class DesktopWebServer(
             }
             if (path == "/api/safeguards") {
                 if (!requirePerm(out, currentUser, Permission.MANAGE_HOST)) return
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out, 200, "OK",
                     JSONObject()
                         .put("batteryAutoStopEnabled", false)
@@ -406,7 +406,7 @@ class DesktopWebServer(
                 return
             }
 
-            sendJson(out, 404, "Not Found", JSONObject().put("error", "Endpoint not found: $path"))
+            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Endpoint not found: $path"))
         } catch (e: Exception) {
             CoreLog.e(TAG, "Client error from $clientIp", e)
         } finally {
@@ -431,7 +431,7 @@ class DesktopWebServer(
         val session = sessionManager.validateSession(token)
         val user = session?.let { userRepository.getUser(it.userId) }?.takeIf { it.enabled }
         if (session == null || user == null) {
-            sendJson(out, 401, "Unauthorized", JSONObject().put("error", "Unauthorized. Please log in."))
+            DesktopWebJsonUtils.sendJson(out, 401, "Unauthorized", JSONObject().put("error", "Unauthorized. Please log in."))
             return
         }
         val segments = path.removePrefix("/api/servers/").split("/").filter { it.isNotBlank() }
@@ -439,11 +439,11 @@ class DesktopWebServer(
         if (!isServerImport) {
             val sid = serverId.orEmpty()
             if (sid.isBlank() || sid.contains('/') || sid.contains('\\') || sid.contains("..") || sid == ".") {
-                sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid server ID"))
+                DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid server ID"))
                 return
             }
             if (serverRepository.getServer(sid) == null) {
-                sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
+                DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
                 return
             }
         }
@@ -454,7 +454,7 @@ class DesktopWebServer(
         }
         if (!requirePerm(out, user, perm, serverId)) return
         if (contentLength <= 0L || contentLength > MAX_UPLOAD_BYTES) {
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Upload must be between 1 byte and 512 MB."))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Upload must be between 1 byte and 512 MB."))
             return
         }
 
@@ -478,11 +478,11 @@ class DesktopWebServer(
     }
 
     private fun handleLogin(out: OutputStream, clientIp: String, body: String) {
-        val j = parseJson(body)
+        val j = DesktopWebJsonUtils.parseJson(body)
         val inputUser = j.optString("username", "").trim()
         val userLockKey = if (inputUser.isNotEmpty()) "user:${inputUser.lowercase()}" else null
         if (sessionManager.isIpLockedOut(clientIp) || (userLockKey != null && sessionManager.isIpLockedOut(userLockKey))) {
-            sendJson(out, 429, "Too Many Requests", JSONObject().put("error", "Too many failed attempts. Try again in 5 minutes."))
+            DesktopWebJsonUtils.sendJson(out, 429, "Too Many Requests", JSONObject().put("error", "Too many failed attempts. Try again in 5 minutes."))
             return
         }
         val user = userRepository.authenticate(inputUser, j.optString("password", ""))
@@ -503,7 +503,7 @@ class DesktopWebServer(
         } else {
             sessionManager.recordFailedAttempt(clientIp)
             if (userLockKey != null) sessionManager.recordFailedAttempt(userLockKey)
-            sendJson(out, 401, "Unauthorized", JSONObject().put("error", "Invalid username or password."))
+            DesktopWebJsonUtils.sendJson(out, 401, "Unauthorized", JSONObject().put("error", "Invalid username or password."))
         }
     }
 
@@ -519,31 +519,31 @@ class DesktopWebServer(
         if (path == "/api/users" && method == "GET") {
             val arr = JSONArray()
             userRepository.listUsers().forEach { arr.put(userToJson(it)) }
-            sendJson(out, 200, "OK", JSONObject().put("users", arr))
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("users", arr))
             return
         }
         if (path == "/api/users" && method == "POST") {
-            val j = parseJson(body)
+            val j = DesktopWebJsonUtils.parseJson(body)
             userRepository.createUser(
                 username = j.optString("username", ""),
                 password = j.optString("password", ""),
                 role = UserRole.fromString(j.optString("role", "VIEWER")),
                 restrictServers = j.optBoolean("restrictServers", false),
-                allowedServerIds = parseStringArray(j.optJSONArray("allowedServerIds"))
+                allowedServerIds = DesktopWebJsonUtils.parseStringArray(j.optJSONArray("allowedServerIds"))
             ).fold(
                 onSuccess = { created ->
                     userRepository.recordAudit(currentUser, "USER_CREATE", created.username, "Role: ${created.role.name}", effectiveIp)
-                    sendJson(out, 200, "OK", JSONObject().put("success", true).put("user", userToJson(created)))
+                    DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("user", userToJson(created)))
                 },
                 onFailure = { err ->
-                    sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to create user"))
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to create user"))
                 }
             )
             return
         }
         val targetId = path.removePrefix("/api/users/").trim('/')
         if (method == "PUT" || method == "POST") {
-            val j = parseJson(body)
+            val j = DesktopWebJsonUtils.parseJson(body)
             val newPw = j.optString("password", "").takeIf { it.isNotEmpty() }
             val roleChanged = j.has("role")
             val restrictChanged = j.has("restrictServers") || j.has("allowedServerIds")
@@ -551,7 +551,7 @@ class DesktopWebServer(
                 userId = targetId,
                 role = if (roleChanged) UserRole.fromString(j.optString("role")) else null,
                 restrictServers = if (j.has("restrictServers")) j.optBoolean("restrictServers") else null,
-                allowedServerIds = if (j.has("allowedServerIds")) parseStringArray(j.optJSONArray("allowedServerIds")) else null,
+                allowedServerIds = if (j.has("allowedServerIds")) DesktopWebJsonUtils.parseStringArray(j.optJSONArray("allowedServerIds")) else null,
                 enabled = if (j.has("enabled")) j.optBoolean("enabled") else null,
                 newPassword = newPw
             ).fold(
@@ -560,10 +560,10 @@ class DesktopWebServer(
                         sessionManager.revokeUserSessions(updated.id)
                     }
                     userRepository.recordAudit(currentUser, "USER_UPDATE", updated.username, "Role: ${updated.role.name}", effectiveIp)
-                    sendJson(out, 200, "OK", JSONObject().put("success", true).put("user", userToJson(updated)))
+                    DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("user", userToJson(updated)))
                 },
                 onFailure = { err ->
-                    sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to update user"))
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to update user"))
                 }
             )
             return
@@ -574,15 +574,15 @@ class DesktopWebServer(
                 onSuccess = {
                     sessionManager.revokeUserSessions(targetId)
                     userRepository.recordAudit(currentUser, "USER_DELETE", name, "Deleted user", effectiveIp)
-                    sendJson(out, 200, "OK", JSONObject().put("success", true))
+                    DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
                 },
                 onFailure = { err ->
-                    sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to delete user"))
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to delete user"))
                 }
             )
             return
         }
-        sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+        DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
     }
 
     private fun handleSessionsRoutes(
@@ -605,17 +605,17 @@ class DesktopWebServer(
                         .put("expiresAt", s.expiresAt).put("isCurrent", s.token == currentSession.token)
                 )
             }
-            sendJson(out, 200, "OK", JSONObject().put("sessions", arr))
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("sessions", arr))
             return
         }
         if (method == "DELETE") {
             val sid = path.removePrefix("/api/sessions/").trim('/')
             val removed = sessionManager.revokeSessionById(sid)
             if (removed) userRepository.recordAudit(currentUser, "SESSION_REVOKE", sid, "Revoked session", effectiveIp)
-            sendJson(out, 200, "OK", JSONObject().put("success", removed))
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", removed))
             return
         }
-        sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+        DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
     }
 
     private suspend fun handleCloudRoutes(
@@ -627,39 +627,39 @@ class DesktopWebServer(
         effectiveIp: String
     ) {
         when {
-            path == "/api/cloud/status" && method == "GET" -> sendJson(out, 200, "OK", cloudManager.toStatusJson())
+            path == "/api/cloud/status" && method == "GET" -> DesktopWebJsonUtils.sendJson(out, 200, "OK", cloudManager.toStatusJson())
             path == "/api/cloud/refresh" && method == "POST" -> {
                 cloudManager.refreshProfile()
-                sendJson(out, 200, "OK", cloudManager.toStatusJson())
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", cloudManager.toStatusJson())
             }
             path == "/api/cloud/otp/request" && method == "POST" -> {
-                val email = parseJson(body).optString("email", "")
+                val email = DesktopWebJsonUtils.parseJson(body).optString("email", "")
                 cloudManager.requestEmailOtp(email).fold(
                     onSuccess = {
                         userRepository.recordAudit(currentUser, "CLOUD_OTP_REQUEST", email, "Requested Cloud sign-in code", effectiveIp)
-                        sendJson(out, 200, "OK", JSONObject().put("success", true))
+                        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
                     },
-                    onFailure = { err -> sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to send code")) }
+                    onFailure = { err -> DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to send code")) }
                 )
             }
             path == "/api/cloud/otp/verify" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val email = j.optString("email", "")
                 val code = j.optString("code", "")
                 cloudManager.verifyEmailOtp(email, code).fold(
                     onSuccess = { statusJson ->
                         userRepository.recordAudit(currentUser, "CLOUD_SIGN_IN", email, "Signed in to MineServe Cloud", effectiveIp)
-                        sendJson(out, 200, "OK", JSONObject().put("success", true).put("account", statusJson))
+                        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("account", statusJson))
                     },
-                    onFailure = { err -> sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Invalid verification code")) }
+                    onFailure = { err -> DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Invalid verification code")) }
                 )
             }
             path == "/api/cloud/logout" && method == "POST" -> {
                 cloudManager.signOut()
                 userRepository.recordAudit(currentUser, "CLOUD_SIGN_OUT", "host", "Signed out of MineServe Cloud", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
             }
-            else -> sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown cloud route"))
+            else -> DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown cloud route"))
         }
     }
 
@@ -678,7 +678,7 @@ class DesktopWebServer(
         val serverId = segments.getOrNull(0) ?: return
         val server = serverRepository.getServer(serverId)
         if (server == null) {
-            sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
+            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
             return
         }
         if (!requirePerm(out, currentUser, Permission.SERVER_VIEW, serverId)) return
@@ -691,14 +691,14 @@ class DesktopWebServer(
                 processManager.stopServerAndWait(serverId)
                 serverRepository.deleteServer(serverId)
                 userRepository.recordAudit(currentUser, "SERVER_DELETE", server.name, "Deleted server", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
                 return
             }
             if (method == "GET") {
-                sendJson(out, 200, "OK", buildServerDetailJson(server))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", buildServerDetailJson(server))
                 return
             }
-            sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+            DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
             return
         }
 
@@ -706,37 +706,37 @@ class DesktopWebServer(
         when (action) {
             "start" -> {
                 if (method != "POST") {
-                    sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+                    DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
                     return
                 }
                 if (!requirePerm(out, currentUser, Permission.SERVER_CONTROL, serverId)) return
                 processManager.startServer(server)
                 userRepository.recordAudit(currentUser, "SERVER_START", server.name, "Started server", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
             }
             "stop" -> {
                 if (method != "POST") {
-                    sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+                    DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
                     return
                 }
                 if (!requirePerm(out, currentUser, Permission.SERVER_CONTROL, serverId)) return
                 processManager.stopServer(server.id)
                 userRepository.recordAudit(currentUser, "SERVER_STOP", server.name, "Stopped server", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
             }
             "restart" -> {
                 if (method != "POST") {
-                    sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+                    DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
                     return
                 }
                 if (!requirePerm(out, currentUser, Permission.SERVER_CONTROL, serverId)) return
                 processManager.restartServer(server)
                 userRepository.recordAudit(currentUser, "SERVER_RESTART", server.name, "Restarted server", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
             }
             "delete" -> {
                 if (method != "POST") {
-                    sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+                    DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
                     return
                 }
                 if (!requirePerm(out, currentUser, Permission.MANAGE_HOST, serverId)) return
@@ -745,23 +745,23 @@ class DesktopWebServer(
                 processManager.stopServerAndWait(server.id)
                 serverRepository.deleteServer(server.id)
                 userRepository.recordAudit(currentUser, "SERVER_DELETE", server.name, "Deleted server", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
             }
             "stream" -> handleServerSseStream(socket, out, server, token)
             "console" -> {
                 if (method == "GET") {
                     val limit = queryParams["limit"]?.toIntOrNull()?.coerceIn(100, 2000) ?: 2000
-                    sendJson(out, 200, "OK", JSONObject().put("lines", JSONArray(processManager.getRecentConsoleLines(serverId, limit))))
+                    DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("lines", JSONArray(processManager.getRecentConsoleLines(serverId, limit))))
                 } else if (method == "POST") {
                     if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE, serverId)) return
-                    val cmd = parseJson(body).optString("command", "").trim()
+                    val cmd = DesktopWebJsonUtils.parseJson(body).optString("command", "").trim()
                     if (cmd.isNotBlank()) {
                         processManager.sendCommand(serverId, cmd)
                         userRepository.recordAudit(currentUser, "CONSOLE_CMD", server.name, cmd, effectiveIp)
                     }
-                    sendJson(out, 200, "OK", JSONObject().put("success", true))
+                    DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
                 } else {
-                    sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+                    DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
                 }
             }
             "build-status" -> {
@@ -822,10 +822,10 @@ class DesktopWebServer(
                 if (segments.getOrNull(2) == "jobs" && method == "GET") {
                     coreHandlers.handleGetModpackJob(out, serverId, segments.getOrNull(3).orEmpty())
                 } else {
-                    sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown modpack route"))
+                    DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown modpack route"))
                 }
             }
-            else -> sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown server action: $action"))
+            else -> DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown server action: $action"))
         }
     }
 
@@ -923,12 +923,12 @@ class DesktopWebServer(
             else -> null
         }
         if (clean == null) {
-            sendJson(out, 404, "Not Found", JSONObject().put("error", "Asset not found"))
+            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Asset not found"))
             return
         }
         val stream = javaClass.classLoader.getResourceAsStream(clean)
         if (stream == null) {
-            sendJson(out, 404, "Not Found", JSONObject().put("error", "Asset missing from classpath: $clean"))
+            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Asset missing from classpath: $clean"))
             return
         }
         val bytes = stream.use { it.readBytes() }
@@ -951,7 +951,7 @@ class DesktopWebServer(
 
     private fun requirePerm(out: OutputStream, user: PanelUser, permission: Permission, serverId: String? = null): Boolean {
         if (userRepository.hasPermission(user, permission, serverId)) return true
-        sendJson(out, 403, "Forbidden", JSONObject().put("error", "Insufficient permissions (${user.role.displayName})."))
+        DesktopWebJsonUtils.sendJson(out, 403, "Forbidden", JSONObject().put("error", "Insufficient permissions (${user.role.displayName})."))
         return false
     }
 
@@ -963,20 +963,6 @@ class DesktopWebServer(
         .put("enabled", user.enabled).put("createdAt", user.createdAt)
         .put("lastLoginAt", user.lastLoginAt ?: 0L)
 
-    private fun parseJson(body: String): JSONObject =
-        runCatching { JSONObject(if (body.isBlank()) "{}" else body) }.getOrDefault(JSONObject())
 
-    private fun parseStringArray(arr: JSONArray?): List<String> {
-        if (arr == null) return emptyList()
-        return buildList {
-            for (i in 0 until arr.length()) {
-                val s = arr.optString(i, "").trim()
-                if (s.isNotBlank()) add(s)
-            }
-        }
-    }
 
-    private fun sendJson(out: OutputStream, code: Int, text: String, obj: JSONObject) {
-        WebHttpUtils.sendResponse(out, code, text, "application/json; charset=utf-8", obj.toString().toByteArray(Charsets.UTF_8))
-    }
 }

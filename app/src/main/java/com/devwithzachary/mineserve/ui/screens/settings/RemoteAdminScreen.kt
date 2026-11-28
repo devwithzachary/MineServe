@@ -101,7 +101,6 @@ fun RemoteAdminScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler(onBack = onBack)
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val extColors = LocalMineServeColors.current
@@ -130,32 +129,9 @@ fun RemoteAdminScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Web Remote Admin",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
+    com.devwithzachary.mineserve.ui.components.MineServeSubScreenScaffold(
+        title = "Web Remote Admin",
+        onBack = onBack,
         modifier = modifier
     ) { innerPadding ->
         Column(

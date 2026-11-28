@@ -41,13 +41,8 @@ class ServerFileRepository(
         )
     }
 
-    private fun isValidServerId(serverId: String): Boolean {
-        return serverId.isNotBlank() &&
-            !serverId.contains('/') &&
-            !serverId.contains('\\') &&
-            serverId != "." &&
-            serverId != ".."
-    }
+    private fun isValidServerId(serverId: String): Boolean =
+        FileStorageUtils.isValidServerId(serverId)
 
     private fun resolveSafePath(
         serverId: String,
@@ -55,19 +50,7 @@ class ServerFileRepository(
         allowRoot: Boolean = false
     ): File? {
         if (!isValidServerId(serverId)) return null
-        val serverDir = File(serversDir, serverId)
-        val serverCanon = serverDir.canonicalPath
-        val serverPrefix = serverCanon + File.separator
-        if (relativePath.isBlank()) {
-            return if (allowRoot) serverDir else null
-        }
-        val target = File(serverDir, relativePath)
-        val targetCanon = target.canonicalPath
-        return if ((allowRoot && targetCanon == serverCanon) || targetCanon.startsWith(serverPrefix)) {
-            target
-        } else {
-            null
-        }
+        return FileStorageUtils.resolveSafePath(File(serversDir, serverId), relativePath, allowRoot)
     }
 
     suspend fun listDirectory(serverId: String, relativePath: String = ""): List<FileEntry> = withContext(Dispatchers.IO) {

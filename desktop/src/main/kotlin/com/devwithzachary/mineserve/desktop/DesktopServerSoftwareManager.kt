@@ -1,15 +1,8 @@
 package com.devwithzachary.mineserve.desktop
 
-import com.devwithzachary.mineserve.api.BedrockApiClient
-import com.devwithzachary.mineserve.api.BungeeCordApiClient
-import com.devwithzachary.mineserve.api.FabricApiClient
-import com.devwithzachary.mineserve.api.ForgeApiClient
 import com.devwithzachary.mineserve.api.MineServeHttpClient
-import com.devwithzachary.mineserve.api.MojangApiClient
-import com.devwithzachary.mineserve.api.NeoForgeApiClient
-import com.devwithzachary.mineserve.api.PaperApiClient
-import com.devwithzachary.mineserve.api.PurpurApiClient
 import com.devwithzachary.mineserve.core.CoreLog
+import com.devwithzachary.mineserve.engine.ServerSoftwareCatalog
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.model.determineJavaVersion
@@ -28,15 +21,6 @@ class DesktopServerSoftwareManager(
         private const val TAG = "DesktopServerSoftwareManager"
     }
 
-    private val paperApi = PaperApiClient()
-    private val purpurApi = PurpurApiClient()
-    private val mojangApi = MojangApiClient()
-    private val fabricApi = FabricApiClient()
-    private val forgeApi = ForgeApiClient()
-    private val neoForgeApi = NeoForgeApiClient()
-    private val bungeeApi = BungeeCordApiClient()
-    private val bedrockApi = BedrockApiClient()
-
     private val downloadClient by lazy {
         MineServeHttpClient.client.newBuilder()
             .connectTimeout(20, TimeUnit.SECONDS)
@@ -45,59 +29,18 @@ class DesktopServerSoftwareManager(
             .build()
     }
 
+    private val bedrockDownloadType: String
+        get() = if (DesktopPlatform.isWindows) "serverBedrockWindows" else "serverBedrockLinux"
+
     suspend fun fetchAvailableVersions(type: ServerType): List<String> = withContext(Dispatchers.IO) {
         runCatching {
-            when (type) {
-                ServerType.PAPER, ServerType.BEDROCK_GEYSER -> paperApi.getProjectVersions("paper")
-                ServerType.FOLIA -> paperApi.getProjectVersions("folia")
-                ServerType.VELOCITY -> paperApi.getProjectVersions("velocity")
-                ServerType.PURPUR -> purpurApi.getVersions()
-                ServerType.VANILLA -> mojangApi.getReleaseVersions()
-                ServerType.FABRIC -> fabricApi.getGameVersions()
-                ServerType.FORGE -> forgeApi.getVersions()
-                ServerType.NEOFORGE -> neoForgeApi.getVersions()
-                ServerType.BUNGEECORD -> bungeeApi.getVersions()
-                ServerType.BEDROCK_BDS -> {
-                    val downloadType = if (DesktopPlatform.isWindows) "serverBedrockWindows" else "serverBedrockLinux"
-                    bedrockApi.getBdsVersions(downloadType)
-                }
-                ServerType.CUSTOM -> emptyList()
-            }
+            ServerSoftwareCatalog.fetchAvailableVersions(type, bedrockDownloadType)
         }.getOrDefault(emptyList())
     }
 
     suspend fun resolveLatestBuild(type: ServerType, version: String): Pair<String, String>? = withContext(Dispatchers.IO) {
         runCatching {
-            when (type) {
-                ServerType.PAPER, ServerType.BEDROCK_GEYSER -> paperApi.getLatestBuildInfo("paper", version)
-                ServerType.FOLIA -> paperApi.getLatestBuildInfo("folia", version)
-                ServerType.VELOCITY -> paperApi.getLatestBuildInfo("velocity", version)
-                ServerType.PURPUR -> purpurApi.getLatestBuildInfo(version)
-                ServerType.VANILLA -> {
-                    val url = mojangApi.getServerJarDownloadUrl(version) ?: return@runCatching null
-                    "Release" to url
-                }
-                ServerType.FABRIC -> {
-                    val loader = fabricApi.getLatestLoaderVersion()
-                    val url = fabricApi.getFabricServerJarUrl(version)
-                    "Loader $loader" to url
-                }
-                ServerType.FORGE -> {
-                    val url = forgeApi.getDownloadUrl(version) ?: return@runCatching null
-                    val build = forgeApi.getPromoVersion(version) ?: "Latest"
-                    "Forge $build" to url
-                }
-                ServerType.NEOFORGE -> {
-                    val url = neoForgeApi.getDownloadUrl(version)
-                    "Installer" to url
-                }
-                ServerType.BUNGEECORD -> bungeeApi.getLatestBuildInfo()
-                ServerType.BEDROCK_BDS -> {
-                    val downloadType = if (DesktopPlatform.isWindows) "serverBedrockWindows" else "serverBedrockLinux"
-                    bedrockApi.getLatestBdsBuild(downloadType)
-                }
-                ServerType.CUSTOM -> null
-            }
+            ServerSoftwareCatalog.resolveLatestBuild(type, version, bedrockDownloadType)
         }.getOrNull()
     }
 

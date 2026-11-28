@@ -147,17 +147,9 @@ class DesktopServerRepository(
             serverId != "."
     }
 
-    private fun isPathInside(target: File, root: File): Boolean {
-        val rootPath = root.canonicalPath
-        val targetPath = target.canonicalPath
-        return targetPath == rootPath || targetPath.startsWith(rootPath + File.separator)
-    }
-
     private fun resolveSafeFile(serverId: String, relativePath: String): File? {
-        if (!isValidServerId(serverId)) return null
-        val root = getServerDirectory(serverId)
-        val target = if (relativePath.isBlank()) root else File(root, relativePath)
-        return if (isPathInside(target, root)) target else null
+        if (!FileStorageUtils.isValidServerId(serverId)) return null
+        return FileStorageUtils.resolveSafePath(getServerDirectory(serverId), relativePath, allowRoot = true)
     }
 
     fun listDirectory(serverId: String, relativePath: String = ""): List<FileEntry> {
@@ -222,7 +214,7 @@ class DesktopServerRepository(
         if (!src.exists()) return false
         val dst = File(src.parentFile, safeName)
         val root = getServerDirectory(serverId)
-        if (!isPathInside(dst, root)) return false
+        if (!FileStorageUtils.isPathInside(dst, root)) return false
         return src.renameTo(dst)
     }
 

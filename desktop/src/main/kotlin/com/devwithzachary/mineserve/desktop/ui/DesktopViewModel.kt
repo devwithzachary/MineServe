@@ -226,11 +226,6 @@ class DesktopViewModel(
 
     private var refreshJob: Job? = null
 
-    private fun isPathInside(target: File, root: File): Boolean {
-        val rootPath = root.canonicalPath
-        val targetPath = target.canonicalPath
-        return targetPath == rootPath || targetPath.startsWith(rootPath + File.separator)
-    }
 
     init {
         _selectedServerId.value?.let { refreshSelectedServerData(it) }
@@ -448,10 +443,10 @@ class DesktopViewModel(
         if (!sourceFile.exists() || !sourceFile.isFile) return false
         val serverDir = serverRepository.getServerDirectory(serverId)
         val targetDir = if (relativeDir.isBlank()) serverDir else File(serverDir, relativeDir)
-        if (!isPathInside(targetDir, serverDir)) return false
+        if (!FileStorageUtils.isPathInside(targetDir, serverDir)) return false
         targetDir.mkdirs()
         val destFile = File(targetDir, sourceFile.name)
-        if (!isPathInside(destFile, serverDir)) return false
+        if (!FileStorageUtils.isPathInside(destFile, serverDir)) return false
         return runCatching {
             sourceFile.copyTo(destFile, overwrite = true)
             loadDirectory(serverId, relativeDir)
@@ -830,7 +825,7 @@ class DesktopViewModel(
                         } else if ((name.startsWith("overrides/") || name.startsWith("server-overrides/")) && !entry.isDirectory) {
                             val rel = if (name.startsWith("server-overrides/")) name.removePrefix("server-overrides/") else name.removePrefix("overrides/")
                             val target = File(serverDir, rel)
-                            if (isPathInside(target, serverDir)) {
+                            if (FileStorageUtils.isPathInside(target, serverDir)) {
                                 target.parentFile?.mkdirs()
                                 FileOutputStream(target).use { zis.copyTo(it) }
                             }
@@ -855,7 +850,7 @@ class DesktopViewModel(
                 val total = toDownload.size.coerceAtLeast(1)
                 for ((idx, pair) in toDownload.withIndex()) {
                     val dest = File(serverDir, pair.first)
-                    if (!isPathInside(dest, serverDir)) continue
+                    if (!FileStorageUtils.isPathInside(dest, serverDir)) continue
                     dest.parentFile?.mkdirs()
                     _operationStatus.value = "Downloading ${dest.name} (${idx + 1}/${toDownload.size})..."
                     _operationProgress.value = (((idx + 1) * 95) / total).coerceIn(5, 95)

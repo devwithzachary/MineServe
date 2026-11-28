@@ -1,5 +1,7 @@
 package com.devwithzachary.mineserve.engine
 
+import com.devwithzachary.mineserve.util.FileStorageUtils
+
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -294,7 +296,7 @@ object WorldManager {
             onProgress("Compressing world archive...", 30)
             ZipOutputStream(BufferedOutputStream(outputStream)).use { zipOut ->
                 for ((dir, entryName) in dirsToExport) {
-                    zipDirectory(dir, entryName, zipOut)
+                    FileStorageUtils.zipDirectoryToStream(dir, zipOut, basePrefix = entryName)
                 }
             }
 
@@ -470,21 +472,5 @@ object WorldManager {
             // Ignore corrupt individual region header
         }
         return count
-    }
-
-    private fun zipDirectory(dir: File, baseName: String, zipOut: ZipOutputStream) {
-        val files = dir.listFiles() ?: return
-        for (file in files) {
-            val entryPath = "$baseName/${file.name}"
-            if (file.isDirectory) {
-                zipOut.putNextEntry(ZipEntry("$entryPath/"))
-                zipOut.closeEntry()
-                zipDirectory(file, entryPath, zipOut)
-            } else {
-                zipOut.putNextEntry(ZipEntry(entryPath))
-                FileInputStream(file).use { it.copyTo(zipOut) }
-                zipOut.closeEntry()
-            }
-        }
     }
 }

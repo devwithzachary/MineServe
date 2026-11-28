@@ -83,34 +83,9 @@ fun AboutScreen(
     val githubRepoUrl = stringResource(R.string.about_github_repo_url)
     val privacyUrl = stringResource(R.string.about_privacy_url)
 
-    BackHandler(onBack = onBack)
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.about_page_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
+    com.devwithzachary.mineserve.ui.components.MineServeSubScreenScaffold(
+        title = stringResource(R.string.about_page_title),
+        onBack = onBack,
         modifier = modifier
     ) { innerPadding ->
         Column(

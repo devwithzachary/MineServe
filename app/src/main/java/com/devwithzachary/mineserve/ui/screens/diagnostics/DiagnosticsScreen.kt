@@ -89,8 +89,6 @@ fun DiagnosticsScreen(
     var isRunningNetworkTest by remember { mutableStateOf(false) }
     var isExporting by remember { mutableStateOf(false) }
 
-    BackHandler(onBack = onBack)
-
     LaunchedEffect(filterMode) {
         if (!isInspection) {
             isCapturingLogs = true
@@ -99,29 +97,9 @@ fun DiagnosticsScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Diagnostics & Logcat",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
+    com.devwithzachary.mineserve.ui.components.MineServeSubScreenScaffold(
+        title = "Diagnostics & Logcat",
+        onBack = onBack,
         modifier = modifier
     ) { innerPadding ->
         Column(

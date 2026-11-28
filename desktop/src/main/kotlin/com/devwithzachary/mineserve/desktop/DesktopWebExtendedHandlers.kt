@@ -58,13 +58,13 @@ internal class DesktopWebExtendedHandlers(
             val aikar = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1"
             serverRepository.updateServer(server.copy(jvmArgs = aikar))
             userRepository.recordAudit(currentUser, "AIKAR_APPLY", server.name, "Applied Aikar's G1GC flags", effectiveIp)
-            sendJson(out, 200, "OK", JSONObject().put("success", true))
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
         } else {
             val m = processManager.serverMetrics.value[server.id]
             val serverDir = serverRepository.getServerDirectory(server.id)
             val diskBytes = FileStorageUtils.calculateDirectorySize(serverDir)
             val freeBytes = paths.rootDir.usableSpace
-            sendJson(
+            DesktopWebJsonUtils.sendJson(
                 out, 200, "OK",
                 JSONObject()
                     .put("status", processManager.getServerStatus(server.id).name)
@@ -116,7 +116,7 @@ internal class DesktopWebExtendedHandlers(
                                 .put("sizeBytes", f.length())
                         )
                     }
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out, 200, "OK",
                     JSONObject()
                         .put("folder", folderName)
@@ -126,22 +126,22 @@ internal class DesktopWebExtendedHandlers(
                 )
             }
             sub == "toggle" && method == "POST" -> {
-                val fname = File(parseJson(body).optString("fileName", "")).name
+                val fname = File(DesktopWebJsonUtils.parseJson(body).optString("fileName", "")).name
                 val src = File(dir, fname)
                 if (!src.exists()) {
-                    sendJson(out, 404, "Not Found", JSONObject().put("error", "File not found"))
+                    DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "File not found"))
                     return
                 }
                 val dst = if (fname.endsWith(".disabled")) File(dir, fname.removeSuffix(".disabled")) else File(dir, "$fname.disabled")
                 val ok = src.renameTo(dst)
                 if (ok) userRepository.recordAudit(currentUser, "PLUGIN_TOGGLE", server.name, dst.name, effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", ok))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", ok))
             }
             sub == "delete" && method == "POST" -> {
-                val fname = File(parseJson(body).optString("fileName", "")).name
+                val fname = File(DesktopWebJsonUtils.parseJson(body).optString("fileName", "")).name
                 val ok = File(dir, fname).delete()
                 if (ok) userRepository.recordAudit(currentUser, "PLUGIN_DELETE", server.name, fname, effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", ok))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", ok))
             }
             sub == "search" && method == "GET" -> {
                 val query = queryParams["q"] ?: ""
@@ -164,26 +164,26 @@ internal class DesktopWebExtendedHandlers(
                             .put("iconUrl", p.iconUrl ?: "")
                     )
                 }
-                sendJson(out, 200, "OK", JSONObject().put("results", arr))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("results", arr))
             }
             sub == "install" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val projectId = j.optString("projectId", "").ifBlank { j.optString("id", "") }.trim()
                 val loaderFilter = server.type.name.lowercase()
                 val fileInfo = runCatching {
                     modrinthApi.resolveDownloadUrl(projectId, isMod, loaderFilter, server.version)
                 }.getOrNull()
                 if (fileInfo == null) {
-                    sendJson(out, 404, "Not Found", JSONObject().put("error", "No compatible version found on Modrinth."))
+                    DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "No compatible version found on Modrinth."))
                     return
                 }
                 val (fileName, downloadUrl) = fileInfo
                 val dest = File(dir, fileName)
                 val ok = softwareManager.downloadFile(downloadUrl, dest)
                 if (ok) userRepository.recordAudit(currentUser, "PLUGIN_INSTALL", server.name, fileName, effectiveIp)
-                sendJson(out, if (ok) 200 else 500, if (ok) "OK" else "Internal Server Error", JSONObject().put("success", ok).put("fileName", fileName))
+                DesktopWebJsonUtils.sendJson(out, if (ok) 200 else 500, if (ok) "OK" else "Internal Server Error", JSONObject().put("success", ok).put("fileName", fileName))
             }
-            else -> sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown plugins route"))
+            else -> DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown plugins route"))
         }
     }
 
@@ -197,19 +197,19 @@ internal class DesktopWebExtendedHandlers(
     ) {
         val srv = serverRepository.getServer(serverId)
         if (srv == null) {
-            sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
+            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
             return
         }
         val safeName = File(queryParams["name"] ?: "").name.trim()
         if (safeName.isBlank() || !safeName.endsWith(".jar", ignoreCase = true)) {
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Only .jar files are supported."))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Only .jar files are supported."))
             return
         }
         val folder = if (srv.type.supportsMods && !srv.type.supportsPlugins) "mods" else "plugins"
         val dest = File(File(serverRepository.getServerDirectory(srv.id), folder).apply { mkdirs() }, safeName)
         tmpFile.copyTo(dest, overwrite = true)
         userRepository.recordAudit(user, "PLUGIN_UPLOAD", srv.name, safeName, effectiveIp)
-        sendJson(out, 200, "OK", JSONObject().put("success", true).put("fileName", safeName).put("folder", folder))
+        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("fileName", safeName).put("folder", folder))
     }
 
     suspend fun handleWorldRoutes(
@@ -258,7 +258,7 @@ internal class DesktopWebExtendedHandlers(
                             .put("estimatedChunks", estChunks)
                     )
                 }
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out, 200, "OK",
                     JSONObject()
                         .put("levelName", levelName)
@@ -269,13 +269,13 @@ internal class DesktopWebExtendedHandlers(
             }
             sub == "reset" && method == "POST" -> {
                 if (processManager.isServerRunning(server.id)) {
-                    sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before resetting a dimension."))
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before resetting a dimension."))
                     return
                 }
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val dim = runCatching { DimensionType.valueOf(j.optString("dimension", "")) }.getOrNull()
                 if (dim == null) {
-                    sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid dimension"))
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid dimension"))
                     return
                 }
                 if (j.optBoolean("createBackup", true)) {
@@ -284,14 +284,14 @@ internal class DesktopWebExtendedHandlers(
                 val dir = dim.getDimensionDir(serverDir, levelName)
                 val ok = if (dir.exists()) dir.deleteRecursively() else true
                 userRepository.recordAudit(currentUser, "WORLD_RESET", server.name, dim.displayName, effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", ok))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", ok))
             }
             sub == "optimize" && method == "POST" -> {
                 if (processManager.isServerRunning(server.id)) {
-                    sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before pruning chunks."))
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before pruning chunks."))
                     return
                 }
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val createBackup = j.optBoolean("createBackup", true)
                 if (createBackup) serverRepository.createBackup(server.id, worldOnly = true)
                 val thresholdName = j.optString("threshold", "UNTOUCHED")
@@ -304,7 +304,7 @@ internal class DesktopWebExtendedHandlers(
                 )
                 val res = ChunkOptimizer.optimizeWorld(serverDir, opts, levelName)
                 userRepository.recordAudit(currentUser, "WORLD_OPTIMIZE", server.name, "Pruned ${res.prunedChunks} chunks", effectiveIp)
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out, 200, "OK",
                     JSONObject()
                         .put("success", true)
@@ -320,12 +320,12 @@ internal class DesktopWebExtendedHandlers(
             }
             sub == "export" && method == "GET" -> {
                 if (processManager.isServerRunning(server.id)) {
-                    sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before exporting the world."))
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before exporting the world."))
                     return
                 }
                 val worldDir = File(serverDir, levelName)
                 if (!worldDir.exists()) {
-                    sendJson(out, 404, "Not Found", JSONObject().put("error", "World directory not found."))
+                    DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "World directory not found."))
                     return
                 }
                 val tmpZip = File(paths.tmpDir, "world_export_${server.id}_${System.currentTimeMillis()}.zip")
@@ -341,15 +341,15 @@ internal class DesktopWebExtendedHandlers(
             sub == "regions" -> {
                 if (subAction == "delete" && method == "POST") {
                     if (processManager.isServerRunning(server.id)) {
-                        sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before deleting a region file."))
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before deleting a region file."))
                         return
                     }
-                    val j = parseJson(body)
+                    val j = DesktopWebJsonUtils.parseJson(body)
                     val dim = runCatching { DimensionType.valueOf(j.optString("dimension", "OVERWORLD")) }.getOrDefault(DimensionType.OVERWORLD)
                     val fname = File(j.optString("fileName", "")).name
                     val f = File(resolveRegionDir(dim), fname)
                     val ok = f.exists() && f.name.endsWith(".mca") && f.delete()
-                    sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
+                    DesktopWebJsonUtils.sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
                 } else {
                     val arr = JSONArray()
                     val allRegions = mutableListOf<JSONObject>()
@@ -374,20 +374,20 @@ internal class DesktopWebExtendedHandlers(
                         }
                     }
                     allRegions.sortedByDescending { it.optLong("sizeBytes", 0L) }.take(50).forEach { arr.put(it) }
-                    sendJson(out, 200, "OK", JSONObject().put("regions", arr).put("totalCount", allRegions.size))
+                    DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("regions", arr).put("totalCount", allRegions.size))
                 }
             }
             sub == "pregen" -> {
                 val pregenMgr = com.devwithzachary.mineserve.engine.WorldPregenManager
                 if (method == "POST") {
-                    val j = parseJson(body)
+                    val j = DesktopWebJsonUtils.parseJson(body)
                     val action = j.optString("action", "start").lowercase()
                     if (action == "stop") {
                         pregenMgr.stopPregen(server.id) { cmd -> processManager.sendCommand(server.id, cmd) }
                         userRepository.recordAudit(currentUser, "WORLD_PREGEN_STOP", server.name, "Stopped chunk pre-generation", effectiveIp)
                     } else {
                         if (!processManager.isServerRunning(server.id)) {
-                            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Start the server before running chunk pre-generation."))
+                            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Start the server before running chunk pre-generation."))
                             return
                         }
                         val dim = runCatching {
@@ -406,7 +406,7 @@ internal class DesktopWebExtendedHandlers(
                     }
                 }
                 val st = pregenMgr.getState(server.id)
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out, 200, "OK",
                     JSONObject()
                         .put("isRunning", st.isRunning)
@@ -419,7 +419,7 @@ internal class DesktopWebExtendedHandlers(
                         .put("statusMessage", st.statusMessage)
                 )
             }
-            else -> sendJson(out, 200, "OK", JSONObject().put("success", true))
+            else -> DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
         }
     }
 
@@ -433,11 +433,11 @@ internal class DesktopWebExtendedHandlers(
     ) {
         val srv = serverRepository.getServer(serverId)
         if (srv == null) {
-            sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
+            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
             return
         }
         if (processManager.isServerRunning(srv.id)) {
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before importing a world."))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before importing a world."))
             return
         }
         if (queryParams["createBackup"]?.toBooleanStrictOrNull() ?: true) {
@@ -447,10 +447,10 @@ internal class DesktopWebExtendedHandlers(
         val worldDir = File(serverRepository.getServerDirectory(srv.id), levelName).apply { mkdirs() }
         val res = FileStorageUtils.extractZipSafe(tmpFile, worldDir, deleteZipAfter = false)
         if (res.isFailure) {
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", res.exceptionOrNull()?.message ?: "World import failed"))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", res.exceptionOrNull()?.message ?: "World import failed"))
         } else {
             userRepository.recordAudit(user, "WORLD_IMPORT", srv.name, "Imported world archive", effectiveIp)
-            sendJson(out, 200, "OK", JSONObject().put("success", true))
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
         }
     }
 
@@ -480,7 +480,7 @@ internal class DesktopWebExtendedHandlers(
                 } else {
                     WebMapPluginType.SQUAREMAP.defaultPort
                 }
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out, 200, "OK",
                     JSONObject()
                         .put("installed", installed != null)
@@ -499,7 +499,7 @@ internal class DesktopWebExtendedHandlers(
                 val resolved = modrinthApi.resolveDownloadUrl(WebMapPluginType.SQUAREMAP.modrinthSlug, isModServer, loader, server.version)
                     ?: modrinthApi.resolveDownloadUrl(WebMapPluginType.SQUAREMAP.modrinthSlug, isModServer, null, null)
                 if (resolved == null) {
-                    sendJson(out, 400, "Bad Request", JSONObject().put("error", "Could not resolve Squaremap download from Modrinth."))
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Could not resolve Squaremap download from Modrinth."))
                     return
                 }
                 val (fileName, downloadUrl) = resolved
@@ -511,25 +511,25 @@ internal class DesktopWebExtendedHandlers(
                     WebMapPluginType.setSquaremapPort(serverDir, isModServer, safePort)
                     userRepository.recordAudit(currentUser, "LIVEMAP_INSTALL", server.name, "$fileName (port $safePort)", effectiveIp)
                 }
-                sendJson(out, if (ok) 200 else 500, if (ok) "OK" else "Internal Server Error", JSONObject().put("success", ok).put("fileName", fileName))
+                DesktopWebJsonUtils.sendJson(out, if (ok) 200 else 500, if (ok) "OK" else "Internal Server Error", JSONObject().put("success", ok).put("fileName", fileName))
             }
             sub == "uninstall" && method == "POST" -> {
                 val installedFile = WebMapPluginType.findInstalledFile(serverDir)
                 val deleted = installedFile?.delete() ?: false
                 if (deleted) userRepository.recordAudit(currentUser, "LIVEMAP_UNINSTALL", server.name, installedFile.name, effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", deleted))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", deleted))
             }
             sub == "port" && method == "POST" -> {
-                val newPort = parseJson(body).optInt("port", WebMapPluginType.SQUAREMAP.defaultPort)
+                val newPort = DesktopWebJsonUtils.parseJson(body).optInt("port", WebMapPluginType.SQUAREMAP.defaultPort)
                 if (newPort !in 1024..65535) {
-                    sendJson(out, 400, "Bad Request", JSONObject().put("error", "Port must be between 1024 and 65535."))
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Port must be between 1024 and 65535."))
                     return
                 }
                 WebMapPluginType.setSquaremapPort(serverDir, isModServer, newPort)
                 userRepository.recordAudit(currentUser, "LIVEMAP_PORT", server.name, "Port $newPort", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true).put("port", newPort))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("port", newPort))
             }
-            else -> sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown livemap route"))
+            else -> DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown livemap route"))
         }
     }
 
@@ -578,7 +578,7 @@ internal class DesktopWebExtendedHandlers(
                     is DesktopPortForwardState.Failed -> JSONObject().put("status", "failed").put("reason", pfState.reason)
                 }
 
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out, 200, "OK",
                     JSONObject()
                         .put("localIp", DesktopHostTelemetry.getLocalIpAddress() ?: "127.0.0.1")
@@ -600,7 +600,7 @@ internal class DesktopWebExtendedHandlers(
                 )
             }
             sub == "tunnel" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val act = j.optString("action", "save").lowercase()
                 val provider = runCatching { TunnelProvider.valueOf(j.optString("provider", server.tunnelConfig.provider.name)) }
                     .getOrDefault(server.tunnelConfig.provider)
@@ -621,10 +621,10 @@ internal class DesktopWebExtendedHandlers(
                     "stop" -> networkManager.stopTunnel(server.id)
                 }
                 userRepository.recordAudit(currentUser, "TUNNEL_${act.uppercase()}", server.name, provider.name, effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
             }
             sub == "portforward" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val act = j.optString("action", "save").lowercase()
                 val protocol = runCatching { PortForwardProtocol.valueOf(j.optString("protocol", server.portForwardConfig.protocol.name)) }
                     .getOrDefault(server.portForwardConfig.protocol)
@@ -640,9 +640,9 @@ internal class DesktopWebExtendedHandlers(
                     "stop" -> networkManager.releasePortForward(server.id)
                 }
                 userRepository.recordAudit(currentUser, "PORTFORWARD_${act.uppercase()}", server.name, protocol.name, effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
             }
-            else -> sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown network route"))
+            else -> DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Unknown network route"))
         }
     }
 
@@ -679,7 +679,7 @@ internal class DesktopWebExtendedHandlers(
                             .put("lastRunTimestamp", t.lastRunTimestamp)
                     )
                 }
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out, 200, "OK",
                     JSONObject()
                         .put("idleSleepEnabled", cfg.idleSleepEnabled)
@@ -689,7 +689,7 @@ internal class DesktopWebExtendedHandlers(
                 )
             }
             sub == null && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val updated = cfg.copy(
                     idleSleepEnabled = j.optBoolean("idleSleepEnabled", cfg.idleSleepEnabled),
                     idleSleepTimeoutMinutes = j.optInt("idleSleepTimeoutMinutes", cfg.idleSleepTimeoutMinutes).coerceIn(1, 240),
@@ -697,10 +697,10 @@ internal class DesktopWebExtendedHandlers(
                 )
                 serverRepository.updateServer(server.copy(automationConfig = updated))
                 userRepository.recordAudit(currentUser, "AUTOMATION_SAVE", server.name, "Updated automation settings", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
             }
             sub == "tasks" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val act = (subAction?.takeIf { it.isNotBlank() } ?: j.optString("action", "add")).lowercase()
                 val tasks = cfg.scheduledTasks.toMutableList()
                 when (act) {
@@ -736,9 +736,9 @@ internal class DesktopWebExtendedHandlers(
                 }
                 serverRepository.updateServer(server.copy(automationConfig = cfg.copy(scheduledTasks = tasks)))
                 userRepository.recordAudit(currentUser, "AUTOMATION_TASK_${act.uppercase()}", server.name, act, effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
             }
-            else -> sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+            else -> DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
         }
     }
 
@@ -754,7 +754,7 @@ internal class DesktopWebExtendedHandlers(
         val cfg = server.discordWebhookConfig
         when {
             sub == null && method == "GET" -> {
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out, 200, "OK",
                     JSONObject()
                         .put("enabled", cfg.enabled)
@@ -769,7 +769,7 @@ internal class DesktopWebExtendedHandlers(
                 )
             }
             sub == null && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val updated = DiscordWebhookConfig(
                     enabled = j.optBoolean("enabled", cfg.enabled),
                     webhookUrl = j.optString("webhookUrl", cfg.webhookUrl).trim(),
@@ -783,19 +783,19 @@ internal class DesktopWebExtendedHandlers(
                 )
                 serverRepository.updateServer(server.copy(discordWebhookConfig = updated))
                 userRepository.recordAudit(currentUser, "DISCORD_SAVE", server.name, "Updated Discord webhook", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
             }
             sub == "test" && method == "POST" -> {
-                val url = parseJson(body).optString("webhookUrl", cfg.webhookUrl).trim()
+                val url = DesktopWebJsonUtils.parseJson(body).optString("webhookUrl", cfg.webhookUrl).trim()
                 val res = kotlinx.coroutines.runBlocking {
                     com.devwithzachary.mineserve.net.discord.DiscordWebhookClient.sendTestMessage(url, server.name)
                 }
                 res.fold(
-                    onSuccess = { sendJson(out, 200, "OK", JSONObject().put("success", true)) },
-                    onFailure = { err -> sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Discord webhook test failed.")) }
+                    onSuccess = { DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true)) },
+                    onFailure = { err -> DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Discord webhook test failed.")) }
                 )
             }
-            else -> sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+            else -> DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
         }
     }
 
@@ -839,7 +839,7 @@ internal class DesktopWebExtendedHandlers(
                                 .put("alias", existing?.alias ?: sanitizeProxyAlias(b.name))
                         )
                     }
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out, 200, "OK",
                     JSONObject()
                         .put("isProxy", true)
@@ -849,10 +849,10 @@ internal class DesktopWebExtendedHandlers(
                 )
             } else {
                 val props = serverRepository.loadServerProperties(server.id)
-                sendJson(out, 200, "OK", JSONObject().put("isProxy", false).put("loopbackOnly", props.serverIp.trim() == "127.0.0.1"))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("isProxy", false).put("loopbackOnly", props.serverIp.trim() == "127.0.0.1"))
             }
         } else if (method == "POST") {
-            val j = parseJson(body)
+            val j = DesktopWebJsonUtils.parseJson(body)
             if (server.type.isProxy) {
                 val allServers = serverRepository.servers.value
                 val targetIds = j.optJSONArray("linkedServerIds") ?: JSONArray()
@@ -860,7 +860,7 @@ internal class DesktopWebExtendedHandlers(
                 for (i in 0 until targetIds.length()) {
                     val tid = targetIds.optString(i, "")
                     if (accessibleServerIds != null && !accessibleServerIds.contains(tid)) {
-                        sendJson(out, 403, "Forbidden", JSONObject().put("error", "Access denied to backend server $tid"))
+                        DesktopWebJsonUtils.sendJson(out, 403, "Forbidden", JSONObject().put("error", "Access denied to backend server $tid"))
                         return
                     }
                     val backend = allServers.firstOrNull { it.id == tid && !it.type.isProxy } ?: continue
@@ -898,7 +898,7 @@ internal class DesktopWebExtendedHandlers(
                     }
                 }
                 userRepository.recordAudit(currentUser, "PROXY_CONFIG", server.name, "Linked ${routes.size} backend(s)", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true).put("linkedCount", routes.size))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("linkedCount", routes.size))
             } else {
                 val loopback = j.optBoolean("loopbackOnly", false)
                 val props = serverRepository.loadServerProperties(server.id)
@@ -910,10 +910,10 @@ internal class DesktopWebExtendedHandlers(
                     )
                 )
                 userRepository.recordAudit(currentUser, "PROXY_LOOPBACK", server.name, "loopbackOnly=$loopback", effectiveIp)
-                sendJson(out, 200, "OK", JSONObject().put("success", true).put("loopbackOnly", loopback))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("loopbackOnly", loopback))
             }
         } else {
-            sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+            DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
         }
     }
 
@@ -985,10 +985,5 @@ internal class DesktopWebExtendedHandlers(
             .put("firewallFixCommand", if (fwCheck != null && fwCheck.isActive && !fwCheck.isPortConfirmedOpen) (fwCheck.fixCommand ?: "") else "")
     }
 
-    private fun parseJson(body: String): JSONObject =
-        runCatching { JSONObject(if (body.isBlank()) "{}" else body) }.getOrDefault(JSONObject())
 
-    private fun sendJson(out: OutputStream, code: Int, text: String, obj: JSONObject) {
-        WebHttpUtils.sendResponse(out, code, text, "application/json; charset=utf-8", obj.toString().toByteArray(Charsets.UTF_8))
-    }
 }

@@ -72,18 +72,7 @@ fun UpdateBuildModal(
             )
 
             if (isCheckingBuild) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(vertical = 8.dp)
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = colorScheme.primary)
-                    Text(
-                        text = stringResource(R.string.software_checking_updates),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                }
+                SoftwareModalLoadingRow(stringResource(R.string.software_checking_updates))
             } else if (buildInfo != null) {
                 val isSame = buildInfo.currentBuild != null && buildInfo.currentBuild == buildInfo.latestBuild
                 Surface(
@@ -123,84 +112,39 @@ fun UpdateBuildModal(
                 }
             }
 
-            Surface(
-                shape = ShapeDefaults.Small,
-                color = colorScheme.surfaceContainer,
+            SoftwareNoticeBanner(
+                icon = Icons.Rounded.Shield,
+                iconTint = colorScheme.tertiary,
+                containerColor = colorScheme.surfaceContainer,
                 contentColor = colorScheme.onSurfaceVariant,
-                border = null,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Rounded.Shield, contentDescription = null, tint = colorScheme.tertiary, modifier = Modifier.size(18.dp))
-                    Text(
-                        text = stringResource(R.string.software_safe_notice),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
+                message = stringResource(R.string.software_safe_notice)
+            )
 
             if (isRunning) {
-                Surface(
-                    shape = ShapeDefaults.Small,
-                    color = colorScheme.errorContainer,
+                SoftwareNoticeBanner(
+                    icon = Icons.Rounded.Warning,
+                    iconTint = colorScheme.error,
+                    containerColor = colorScheme.errorContainer,
                     contentColor = colorScheme.onErrorContainer,
-                    border = null,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(Icons.Rounded.Warning, contentDescription = null, tint = colorScheme.error, modifier = Modifier.size(16.dp))
-                        Text(
-                            text = stringResource(R.string.software_running_warning),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
+                    message = stringResource(R.string.software_running_warning),
+                    iconSize = 16.dp,
+                    padding = 8.dp,
+                    spacing = 6.dp
+                )
             }
 
             if (!isUpdatingBuild) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Checkbox(
-                        checked = updateBackupChecked,
-                        onCheckedChange = onUpdateBackupCheckedChange,
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = colorScheme.primary,
-                            checkmarkColor = colorScheme.onPrimary
-                        )
-                    )
-                    Text(
-                        text = stringResource(R.string.software_backup_checkbox),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurface
-                    )
-                }
+                SoftwareBackupCheckbox(
+                    checked = updateBackupChecked,
+                    onCheckedChange = onUpdateBackupCheckedChange
+                )
             }
 
             if (isUpdatingBuild) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    LinearProgressIndicator(
-                        progress = { updateProgressPercent / 100f },
-                        modifier = Modifier.fillMaxWidth().height(6.dp),
-                        color = colorScheme.primary,
-                        trackColor = colorScheme.surfaceContainerHighest,
-                        strokeCap = StrokeCap.Round
-                    )
-                    Text(
-                        text = updateStatusText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.primary
-                    )
-                }
+                SoftwareProgressSection(
+                    progressPercent = updateProgressPercent,
+                    statusText = updateStatusText
+                )
             }
 
             if (updateErrorText != null) {

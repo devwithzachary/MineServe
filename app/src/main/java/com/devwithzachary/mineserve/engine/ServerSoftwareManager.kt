@@ -54,89 +54,17 @@ class ServerSoftwareManager(
     }
 
     suspend fun resolveLatestBuild(type: ServerType, version: String): Pair<String, String>? = withContext(Dispatchers.IO) {
-        when (type) {
-            ServerType.PAPER, ServerType.BEDROCK_GEYSER -> {
-                PaperApiClient().getLatestBuildInfo("paper", version)
-            }
-            ServerType.PURPUR -> {
-                PurpurApiClient().getLatestBuildInfo(version)
-            }
-            ServerType.FOLIA -> {
-                PaperApiClient().getLatestBuildInfo("folia", version)
-            }
-            ServerType.VELOCITY -> {
-                PaperApiClient().getLatestBuildInfo("velocity", version)
-            }
-            ServerType.BUNGEECORD -> {
-                com.devwithzachary.mineserve.api.BungeeCordApiClient().getLatestBuildInfo()
-            }
-            ServerType.BEDROCK_BDS -> {
-                com.devwithzachary.mineserve.api.BedrockApiClient().getLatestBdsBuild()
-            }
-            ServerType.VANILLA -> {
-                MojangApiClient().getServerJarDownloadUrl(version)?.let { Pair("Release", it) }
-            }
-            ServerType.FABRIC -> {
-                val api = FabricApiClient()
-                val loader = api.getLatestLoaderVersion()
-                val url = api.getFabricServerJarUrl(version)
-                Pair("Loader $loader", url)
-            }
-            ServerType.FORGE -> {
-                val forgeApi = ForgeApiClient()
-                val url = forgeApi.getDownloadUrl(version)
-                val build = forgeApi.getPromoVersion(version) ?: "Latest"
-                if (url != null) Pair("Forge $build", url) else null
-            }
-            ServerType.NEOFORGE -> {
-                val url = NeoForgeApiClient().getDownloadUrl(version)
-                Pair("Installer", url)
-            }
-            ServerType.CUSTOM -> null
-        }
+        ServerSoftwareCatalog.resolveLatestBuild(type, version)
     }
 
     suspend fun fetchAvailableVersionsForServer(type: ServerType): List<String> = withContext(Dispatchers.IO) {
+        val fallback = listOf("26.2", "26.1.2", "1.21.11", "1.21.4", "1.21.1", "1.20.4", "1.20.1")
+        if (type == ServerType.CUSTOM) return@withContext fallback
         try {
-            val list = when (type) {
-                ServerType.PAPER, ServerType.BEDROCK_GEYSER -> {
-                    PaperApiClient().getProjectVersions("paper")
-                }
-                ServerType.PURPUR -> {
-                    PurpurApiClient().getVersions()
-                }
-                ServerType.FOLIA -> {
-                    PaperApiClient().getProjectVersions("folia")
-                }
-                ServerType.VELOCITY -> {
-                    PaperApiClient().getProjectVersions("velocity")
-                }
-                ServerType.BUNGEECORD -> {
-                    com.devwithzachary.mineserve.api.BungeeCordApiClient().getVersions()
-                }
-                ServerType.BEDROCK_BDS -> {
-                    com.devwithzachary.mineserve.api.BedrockApiClient().getBdsVersions()
-                }
-                ServerType.VANILLA -> {
-                    MojangApiClient().getReleaseVersions()
-                }
-                ServerType.FABRIC -> {
-                    FabricApiClient().getGameVersions()
-                }
-                ServerType.FORGE -> {
-                    ForgeApiClient().getVersions()
-                }
-                ServerType.NEOFORGE -> {
-                    NeoForgeApiClient().getVersions()
-                }
-                else -> {
-                    listOf("26.2", "26.1.2", "1.21.11", "1.21.4", "1.21.1", "1.20.4", "1.20.1")
-                }
-            }
-            list.sortedMinecraftVersionsDescending()
+            ServerSoftwareCatalog.fetchAvailableVersions(type).sortedMinecraftVersionsDescending()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to fetch versions for ${type.displayName}", e)
-            listOf("26.2", "26.1.2", "1.21.11", "1.21.4", "1.21.1", "1.20.4", "1.20.1")
+            fallback
         }
     }
 

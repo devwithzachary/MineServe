@@ -102,18 +102,7 @@ fun UpgradeVersionModal(
             )
 
             if (isLoadingVersions) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(vertical = 8.dp)
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = colorScheme.primary)
-                    Text(
-                        text = stringResource(R.string.software_loading_versions),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                }
+                SoftwareModalLoadingRow(stringResource(R.string.software_loading_versions))
             } else if (availableVersions.isNotEmpty()) {
                 ExposedDropdownMenuBox(
                     expanded = versionDropdownExpanded,
@@ -196,108 +185,51 @@ fun UpgradeVersionModal(
                 }
             }
 
-            Surface(
-                shape = ShapeDefaults.Small,
-                color = colorScheme.surfaceContainer,
+            SoftwareNoticeBanner(
+                icon = Icons.Rounded.Shield,
+                iconTint = colorScheme.tertiary,
+                containerColor = colorScheme.surfaceContainer,
                 contentColor = colorScheme.onSurfaceVariant,
-                border = null,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Rounded.Shield, contentDescription = null, tint = colorScheme.tertiary, modifier = Modifier.size(18.dp))
-                    Text(
-                        text = stringResource(R.string.software_safe_notice),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
+                message = stringResource(R.string.software_safe_notice)
+            )
 
-            Surface(
-                shape = ShapeDefaults.Small,
-                color = extended.warningContainer,
+            SoftwareNoticeBanner(
+                icon = Icons.Rounded.Info,
+                iconTint = extended.warning,
+                containerColor = extended.warningContainer,
                 contentColor = extended.onWarningContainer,
-                border = null,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Rounded.Info, contentDescription = null, tint = extended.warning, modifier = Modifier.size(18.dp))
-                    Text(
-                        text = if (hasLiveMap) {
-                            stringResource(R.string.software_upgrade_plugins_mods_live_map_notice, selectedTargetVersion)
-                        } else {
-                            stringResource(R.string.software_upgrade_plugins_mods_notice, selectedTargetVersion)
-                        },
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                message = if (hasLiveMap) {
+                    stringResource(R.string.software_upgrade_plugins_mods_live_map_notice, selectedTargetVersion)
+                } else {
+                    stringResource(R.string.software_upgrade_plugins_mods_notice, selectedTargetVersion)
                 }
-            }
+            )
 
             if (isRunning) {
-                Surface(
-                    shape = ShapeDefaults.Small,
-                    color = colorScheme.errorContainer,
+                SoftwareNoticeBanner(
+                    icon = Icons.Rounded.Warning,
+                    iconTint = colorScheme.error,
+                    containerColor = colorScheme.errorContainer,
                     contentColor = colorScheme.onErrorContainer,
-                    border = null,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(Icons.Rounded.Warning, contentDescription = null, tint = colorScheme.error, modifier = Modifier.size(16.dp))
-                        Text(
-                            text = stringResource(R.string.software_running_warning),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
+                    message = stringResource(R.string.software_running_warning),
+                    iconSize = 16.dp,
+                    padding = 8.dp,
+                    spacing = 6.dp
+                )
             }
 
             if (!isUpgradingVersion) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Checkbox(
-                        checked = upgradeBackupChecked,
-                        onCheckedChange = onUpgradeBackupCheckedChange,
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = colorScheme.primary,
-                            checkmarkColor = colorScheme.onPrimary
-                        )
-                    )
-                    Text(
-                        text = stringResource(R.string.software_backup_checkbox),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurface
-                    )
-                }
+                SoftwareBackupCheckbox(
+                    checked = upgradeBackupChecked,
+                    onCheckedChange = onUpgradeBackupCheckedChange
+                )
             }
 
             if (isUpgradingVersion) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    LinearProgressIndicator(
-                        progress = { upgradeProgressPercent / 100f },
-                        modifier = Modifier.fillMaxWidth().height(6.dp),
-                        color = colorScheme.primary,
-                        trackColor = colorScheme.surfaceContainerHighest,
-                        strokeCap = StrokeCap.Round
-                    )
-                    Text(
-                        text = upgradeStatusText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.primary
-                    )
-                }
+                SoftwareProgressSection(
+                    progressPercent = upgradeProgressPercent,
+                    statusText = upgradeStatusText
+                )
             }
 
             if (upgradeErrorText != null) {

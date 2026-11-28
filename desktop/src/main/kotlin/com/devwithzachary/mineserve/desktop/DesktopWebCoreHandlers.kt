@@ -82,11 +82,11 @@ internal class DesktopWebCoreHandlers(
             .put("runtimesDir", paths.runtimesDir.absolutePath)
             .put("defaultServersDir", paths.defaultServersDir.absolutePath)
             .put("defaultRuntimesDir", paths.defaultRuntimesDir.absolutePath)
-        sendJson(out, 200, "OK", resp)
+        DesktopWebJsonUtils.sendJson(out, 200, "OK", resp)
     }
 
     fun handleGetHostDirectories(out: OutputStream) {
-        sendJson(
+        DesktopWebJsonUtils.sendJson(
             out,
             200,
             "OK",
@@ -104,10 +104,10 @@ internal class DesktopWebCoreHandlers(
                 it == com.devwithzachary.mineserve.model.ServerStatus.STARTING
         }
         if (anyActive) {
-            sendJson(out, 409, "Conflict", JSONObject().put("error", "Stop all running servers before changing host directories."))
+            DesktopWebJsonUtils.sendJson(out, 409, "Conflict", JSONObject().put("error", "Stop all running servers before changing host directories."))
             return
         }
-        val j = parseJson(body)
+        val j = DesktopWebJsonUtils.parseJson(body)
         val serversDirPath = if (j.has("serversDir")) j.optString("serversDir", "") else null
         val runtimesDirPath = if (j.has("runtimesDir")) j.optString("runtimesDir", "") else null
         paths.updateDirectories(serversDirPath, runtimesDirPath).fold(
@@ -119,7 +119,7 @@ internal class DesktopWebCoreHandlers(
                     "servers=${srvDir.absolutePath}, runtimes=${rtDir.absolutePath}",
                     effectiveIp
                 )
-                sendJson(
+                DesktopWebJsonUtils.sendJson(
                     out,
                     200,
                     "OK",
@@ -132,7 +132,7 @@ internal class DesktopWebCoreHandlers(
                 )
             },
             onFailure = { err ->
-                sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Invalid directory path"))
+                DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Invalid directory path"))
             }
         )
     }
@@ -142,7 +142,7 @@ internal class DesktopWebCoreHandlers(
         PortableJavaManager.SUPPORTED_VERSIONS.forEach { v ->
             arr.put(JSONObject().put("version", v).put("installed", javaManager.isJavaInstalled(v)))
         }
-        sendJson(
+        DesktopWebJsonUtils.sendJson(
             out, 200, "OK",
             JSONObject()
                 .put("runtimes", arr)
@@ -153,17 +153,17 @@ internal class DesktopWebCoreHandlers(
     }
 
     fun handleInstallJava(out: OutputStream, body: String, currentUser: PanelUser, effectiveIp: String) {
-        val version = parseJson(body).optInt("version", 21)
+        val version = DesktopWebJsonUtils.parseJson(body).optInt("version", 21)
         if (version !in PortableJavaManager.SUPPORTED_VERSIONS) {
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Unsupported Java version: $version"))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Unsupported Java version: $version"))
             return
         }
         if (installingJavaVersion != null) {
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Java $installingJavaVersion is already installing."))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Java $installingJavaVersion is already installing."))
             return
         }
         if (javaManager.isJavaInstalled(version)) {
-            sendJson(out, 200, "OK", JSONObject().put("success", true).put("message", "Java $version is already installed."))
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("message", "Java $version is already installed."))
             return
         }
         installingJavaVersion = version
@@ -184,7 +184,7 @@ internal class DesktopWebCoreHandlers(
                 installingJavaVersion = null
             }
         }
-        sendJson(out, 202, "Accepted", JSONObject().put("success", true).put("installingVersion", version))
+        DesktopWebJsonUtils.sendJson(out, 202, "Accepted", JSONObject().put("success", true).put("installingVersion", version))
     }
 
     fun handleSoftwareTypes(out: OutputStream) {
@@ -200,25 +200,25 @@ internal class DesktopWebCoreHandlers(
                     .put("defaultJavaVersion", t.defaultJavaVersion)
             )
         }
-        sendJson(out, 200, "OK", JSONObject().put("types", arr))
+        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("types", arr))
     }
 
     suspend fun handleSoftwareVersions(out: OutputStream, typeParam: String?) {
         val type = runCatching { ServerType.valueOf((typeParam ?: "PAPER").uppercase()) }
             .getOrElse {
-                sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid server type"))
+                DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid server type"))
                 return
             }
         val versions = softwareManager.fetchAvailableVersions(type)
-        sendJson(out, 200, "OK", JSONObject().put("type", type.name).put("versions", JSONArray(versions)))
+        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("type", type.name).put("versions", JSONArray(versions)))
     }
 
     fun handleCreateServer(out: OutputStream, body: String, currentUser: PanelUser, effectiveIp: String) {
-        val j = parseJson(body)
+        val j = DesktopWebJsonUtils.parseJson(body)
         val name = j.optString("name", "").trim()
         val type = runCatching { ServerType.valueOf(j.optString("type", "PAPER").uppercase()) }
             .getOrElse {
-                sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid server type"))
+                DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid server type"))
                 return
             }
         val version = j.optString("version", "").trim()
@@ -227,7 +227,7 @@ internal class DesktopWebCoreHandlers(
         val motd = j.optString("motd", "A MineServe ${DesktopPlatform.shortName} Server").ifBlank { "A MineServe ${DesktopPlatform.shortName} Server" }
         val eula = j.optBoolean("eulaAccepted", false)
         if (name.isBlank() || version.isBlank() || !eula) {
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Name, version, and EULA acceptance are required."))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Name, version, and EULA acceptance are required."))
             return
         }
 
@@ -262,20 +262,20 @@ internal class DesktopWebCoreHandlers(
                 jobs[jobId] = AsyncJobState("error", 0, e.message ?: "Server creation failed")
             }
         }
-        sendJson(out, 202, "Accepted", JSONObject().put("jobId", jobId))
+        DesktopWebJsonUtils.sendJson(out, 202, "Accepted", JSONObject().put("jobId", jobId))
     }
 
     fun handleGetJob(out: OutputStream, jobId: String) {
         val job = jobs[jobId]
         if (job == null) {
-            sendJson(out, 404, "Not Found", JSONObject().put("error", "Job not found"))
+            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Job not found"))
         } else {
             val obj = JSONObject()
                 .put("status", job.status)
                 .put("progress", job.progress)
                 .put("message", job.message)
             if (job.serverId != null) obj.put("serverId", job.serverId)
-            sendJson(out, 200, "OK", obj)
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", obj)
         }
     }
 
@@ -283,7 +283,7 @@ internal class DesktopWebCoreHandlers(
         val resolved = softwareManager.resolveLatestBuild(server.type, server.version)
         val latestBuild = resolved?.first.orEmpty()
         val currentBuild = server.serverBuild.orEmpty()
-        sendJson(
+        DesktopWebJsonUtils.sendJson(
             out, 200, "OK",
             JSONObject()
                 .put("type", server.type.name)
@@ -295,7 +295,7 @@ internal class DesktopWebCoreHandlers(
     }
 
     fun handleUpgradeServer(out: OutputStream, server: MinecraftServer, body: String, currentUser: PanelUser, effectiveIp: String) {
-        val j = parseJson(body)
+        val j = DesktopWebJsonUtils.parseJson(body)
         val newVer = j.optString("newVersion", "").trim().ifBlank { server.version }
         val createBackup = j.optBoolean("createBackup", true)
         val jobId = UUID.randomUUID().toString().take(8)
@@ -311,7 +311,7 @@ internal class DesktopWebCoreHandlers(
                 AsyncJobState("error", 0, "Failed to upgrade to $newVer.", server.id)
             }
         }
-        sendJson(out, 202, "Accepted", JSONObject().put("jobId", jobId))
+        DesktopWebJsonUtils.sendJson(out, 202, "Accepted", JSONObject().put("jobId", jobId))
     }
 
     fun handleImportServerZip(
@@ -328,7 +328,7 @@ internal class DesktopWebCoreHandlers(
         val ramMb = queryParams["ramMb"]?.toIntOrNull() ?: 2048
         val eula = queryParams["eulaAccepted"]?.toBooleanStrictOrNull() ?: false
         if (name.isBlank() || !eula) {
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Server name and EULA acceptance are required."))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Server name and EULA acceptance are required."))
             return
         }
         val srv = serverRepository.createServer(
@@ -345,7 +345,7 @@ internal class DesktopWebCoreHandlers(
         val res = FileStorageUtils.extractZipSafe(zipFile, dir, deleteZipAfter = false)
         if (res.isFailure) {
             serverRepository.deleteServer(srv.id)
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", res.exceptionOrNull()?.message ?: "Failed to extract zip"))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", res.exceptionOrNull()?.message ?: "Failed to extract zip"))
             return
         }
         val topEntries = dir.listFiles()?.filter { it.name != "__MACOSX" } ?: emptyList()
@@ -370,7 +370,7 @@ internal class DesktopWebCoreHandlers(
             serverRepository.updateServer(srv.copy(jarFileName = detectedJar))
         }
         userRepository.recordAudit(user, "SERVER_IMPORT", srv.name, "Imported zip ($detectedJar)", effectiveIp)
-        sendJson(
+        DesktopWebJsonUtils.sendJson(
             out, 200, "OK",
             JSONObject()
                 .put("success", true)
@@ -391,17 +391,17 @@ internal class DesktopWebCoreHandlers(
         val srv = serverRepository.getServer(serverId)
         if (srv == null) {
             mrpackFile.delete()
-            sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
+            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
             return
         }
         if (processManager.isServerRunning(serverId)) {
             mrpackFile.delete()
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before importing a modpack."))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before importing a modpack."))
             return
         }
         if (!srv.type.supportsMods && !srv.type.supportsPlugins) {
             mrpackFile.delete()
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", "This server software does not support modpacks."))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "This server software does not support modpacks."))
             return
         }
 
@@ -427,7 +427,7 @@ internal class DesktopWebCoreHandlers(
                                 name.removePrefix("overrides/")
                             }
                             val target = File(serverDir, rel)
-                            if (isPathInside(target, serverDir)) {
+                            if (FileStorageUtils.isPathInside(target, serverDir)) {
                                 target.parentFile?.mkdirs()
                                 FileOutputStream(target).use { zis.copyTo(it) }
                             }
@@ -451,7 +451,7 @@ internal class DesktopWebCoreHandlers(
                     val serverEnv = env?.optString("server", "required") ?: "required"
                     if (serverEnv.equals("unsupported", ignoreCase = true)) continue
                     val fPath = fObj.optString("path", "").trim()
-                    val dls = parseStringArray(fObj.optJSONArray("downloads"))
+                    val dls = DesktopWebJsonUtils.parseStringArray(fObj.optJSONArray("downloads"))
                     if (fPath.isNotBlank() && dls.isNotEmpty()) {
                         toDownload.add(ModFileSpec(fPath, dls))
                     }
@@ -460,7 +460,7 @@ internal class DesktopWebCoreHandlers(
                 val total = toDownload.size.coerceAtLeast(1)
                 for ((idx, spec) in toDownload.withIndex()) {
                     val dest = File(serverDir, spec.path)
-                    if (!isPathInside(dest, serverDir)) continue
+                    if (!FileStorageUtils.isPathInside(dest, serverDir)) continue
                     dest.parentFile?.mkdirs()
                     val fname = dest.name
                     job.message = "Downloading Mods (${idx + 1}/${toDownload.size})"
@@ -495,13 +495,13 @@ internal class DesktopWebCoreHandlers(
             }
         }
 
-        sendJson(out, 200, "OK", JSONObject().put("success", true).put("jobId", jobId))
+        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("jobId", jobId))
     }
 
     fun handleGetModpackJob(out: OutputStream, serverId: String, jobId: String) {
         val job = modpackJobs[jobId]?.takeIf { it.serverId == serverId }
         if (job == null) {
-            sendJson(out, 404, "Not Found", JSONObject().put("error", "Modpack import job not found"))
+            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Modpack import job not found"))
         } else {
             val obj = JSONObject()
                 .put("jobId", job.id)
@@ -510,7 +510,7 @@ internal class DesktopWebCoreHandlers(
                 .put("currentFile", job.currentFile)
                 .put("progressPercent", job.progressPercent)
             if (job.error != null) obj.put("error", job.error)
-            sendJson(out, 200, "OK", obj)
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", obj)
         }
     }
 
@@ -533,9 +533,9 @@ internal class DesktopWebCoreHandlers(
                 .put("allowNether", props.allowNether).put("viewDistance", props.viewDistance)
                 .put("simulationDistance", props.simulationDistance).put("levelName", props.levelName)
                 .put("levelSeed", props.levelSeed).put("forceGamemode", props.forceGamemode)
-            sendJson(out, 200, "OK", JSONObject().put("server", srvObj).put("properties", propsObj))
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("server", srvObj).put("properties", propsObj))
         } else if (method == "POST") {
-            val j = parseJson(body)
+            val j = DesktopWebJsonUtils.parseJson(body)
             val sObj = j.optJSONObject("server") ?: JSONObject()
             val pObj = j.optJSONObject("properties") ?: JSONObject()
             val existingProps = serverRepository.loadServerProperties(server.id)
@@ -582,42 +582,29 @@ internal class DesktopWebCoreHandlers(
                 )
             )
             userRepository.recordAudit(currentUser, "SETTINGS_SAVE", server.name, "Updated server settings", effectiveIp)
-            sendJson(out, 200, "OK", JSONObject().put("success", true))
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
         } else {
-            sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+            DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
         }
     }
 
-    private fun isPathInside(target: File, root: File): Boolean {
-        val rootPath = root.canonicalPath
-        val targetPath = target.canonicalPath
-        return targetPath == rootPath || targetPath.startsWith(rootPath + File.separator)
-    }
 
-    private fun readJsonArrayFile(dir: File, fileName: String): JSONArray {
-        val f = File(dir, fileName)
-        if (!f.exists() || !f.isFile) return JSONArray()
-        return runCatching {
-            val raw = f.readText().trim()
-            if (raw.isBlank()) JSONArray() else JSONArray(raw)
-        }.getOrDefault(JSONArray())
-    }
 
     fun handlePlayers(out: OutputStream, method: String, server: MinecraftServer, sub: String?, body: String, currentUser: PanelUser, effectiveIp: String) {
         if (sub == null && method == "GET") {
             val online = processManager.serverMetrics.value[server.id]?.onlinePlayers ?: emptyList()
             val dir = serverRepository.getServerDirectory(server.id)
-            sendJson(
+            DesktopWebJsonUtils.sendJson(
                 out, 200, "OK",
                 JSONObject()
                     .put("onlinePlayers", JSONArray(online))
-                    .put("whitelist", readJsonArrayFile(dir, "whitelist.json"))
-                    .put("ops", readJsonArrayFile(dir, "ops.json"))
-                    .put("bannedPlayers", readJsonArrayFile(dir, "banned-players.json"))
-                    .put("bannedIps", readJsonArrayFile(dir, "banned-ips.json"))
+                    .put("whitelist", DesktopWebJsonUtils.readJsonArrayFile(dir, "whitelist.json"))
+                    .put("ops", DesktopWebJsonUtils.readJsonArrayFile(dir, "ops.json"))
+                    .put("bannedPlayers", DesktopWebJsonUtils.readJsonArrayFile(dir, "banned-players.json"))
+                    .put("bannedIps", DesktopWebJsonUtils.readJsonArrayFile(dir, "banned-ips.json"))
             )
         } else if (sub != null && method == "POST") {
-            val j = parseJson(body)
+            val j = DesktopWebJsonUtils.parseJson(body)
             val act = j.optString("action", "add").lowercase()
             val name = j.optString("name", "").trim()
             val ip = j.optString("ip", "").trim()
@@ -634,9 +621,9 @@ internal class DesktopWebCoreHandlers(
                 processManager.sendCommand(server.id, cmd)
             }
             userRepository.recordAudit(currentUser, "PLAYER_ACTION", server.name, cmd.ifBlank { sub }, effectiveIp)
-            sendJson(out, 200, "OK", JSONObject().put("success", true))
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
         } else {
-            sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+            DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
         }
     }
 
@@ -665,53 +652,53 @@ internal class DesktopWebCoreHandlers(
                             .put("lastModified", f.lastModified)
                     )
                 }
-                sendJson(out, 200, "OK", JSONObject().put("path", targetPath).put("files", arr))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("path", targetPath).put("files", arr))
             }
             fileAction == "read" && method == "GET" -> {
                 val targetPath = queryParams["path"] ?: ""
-                sendJson(out, 200, "OK", JSONObject().put("path", targetPath).put("content", serverRepository.readFile(server.id, targetPath)))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("path", targetPath).put("content", serverRepository.readFile(server.id, targetPath)))
             }
             fileAction == "write" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val target = j.optString("path", "")
                 val ok = serverRepository.writeFile(server.id, target, j.optString("content", ""))
                 if (ok) userRepository.recordAudit(currentUser, "FILE_EDIT", server.name, target, effectiveIp)
-                sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
+                DesktopWebJsonUtils.sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
             }
             fileAction == "create" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val ok = serverRepository.createFile(server.id, j.optString("path", ""), j.optString("name", ""), j.optString("content", ""))
                 if (ok) userRepository.recordAudit(currentUser, "FILE_CREATE", server.name, j.optString("name", ""), effectiveIp)
-                sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
+                DesktopWebJsonUtils.sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
             }
             fileAction == "mkdir" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val ok = serverRepository.createDirectory(server.id, j.optString("path", ""), j.optString("name", ""))
                 if (ok) userRepository.recordAudit(currentUser, "DIR_CREATE", server.name, j.optString("name", ""), effectiveIp)
-                sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
+                DesktopWebJsonUtils.sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
             }
             fileAction == "rename" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val ok = serverRepository.renameFileOrDirectory(server.id, j.optString("path", ""), j.optString("newName", ""))
                 if (ok) userRepository.recordAudit(currentUser, "FILE_RENAME", server.name, j.optString("path", ""), effectiveIp)
-                sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
+                DesktopWebJsonUtils.sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
             }
             fileAction == "delete" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val ok = serverRepository.deleteFileOrDirectory(server.id, j.optString("path", ""))
                 if (ok) userRepository.recordAudit(currentUser, "FILE_DELETE", server.name, j.optString("path", ""), effectiveIp)
-                sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
+                DesktopWebJsonUtils.sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
             }
             fileAction == "unzip" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val res = serverRepository.unzipFile(server.id, j.optString("path", ""), j.optBoolean("deleteZipAfter", false))
                 res.fold(
                     onSuccess = { count ->
                         userRepository.recordAudit(currentUser, "FILE_UNZIP", server.name, "${j.optString("path", "")} ($count files)", effectiveIp)
-                        sendJson(out, 200, "OK", JSONObject().put("success", true).put("extractedCount", count))
+                        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("extractedCount", count))
                     },
                     onFailure = { err ->
-                        sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Unzip failed"))
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Unzip failed"))
                     }
                 )
             }
@@ -719,13 +706,13 @@ internal class DesktopWebCoreHandlers(
                 val targetPath = queryParams["path"] ?: ""
                 val root = serverRepository.getServerDirectory(server.id)
                 val file = File(root, targetPath)
-                if (!file.exists() || !file.isFile || !isPathInside(file, root)) {
-                    sendJson(out, 404, "Not Found", JSONObject().put("error", "File not found"))
+                if (!file.exists() || !file.isFile || !FileStorageUtils.isPathInside(file, root)) {
+                    DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "File not found"))
                 } else {
                     WebHttpUtils.sendFileStreamResponse(out, "application/octet-stream", file, mapOf("Content-Disposition" to "attachment; filename=\"${file.name.replace("\"", "_")}\""))
                 }
             }
-            else -> sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+            else -> DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
         }
     }
 
@@ -738,27 +725,27 @@ internal class DesktopWebCoreHandlers(
         effectiveIp: String
     ) {
         if (serverRepository.getServer(serverId) == null) {
-            sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
+            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
             return
         }
         val dirPath = queryParams["path"] ?: ""
         val safeName = File(queryParams["name"] ?: "").name.trim()
         if (safeName.isBlank() || safeName == "." || safeName == "..") {
-            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid file name."))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid file name."))
             return
         }
         val root = serverRepository.getServerDirectory(serverId)
         val destDir = if (dirPath.isBlank()) root else File(root, dirPath)
         val destFile = File(destDir, safeName)
-        if (!isPathInside(destFile, root)) {
-            sendJson(out, 403, "Forbidden", JSONObject().put("error", "Path outside server directory."))
+        if (!FileStorageUtils.isPathInside(destFile, root)) {
+            DesktopWebJsonUtils.sendJson(out, 403, "Forbidden", JSONObject().put("error", "Path outside server directory."))
             return
         }
         destFile.parentFile?.mkdirs()
         tmpFile.copyTo(destFile, overwrite = true)
         val rel = if (dirPath.isBlank()) safeName else "$dirPath/$safeName"
         userRepository.recordAudit(user, "FILE_UPLOAD", serverId, rel, effectiveIp)
-        sendJson(out, 200, "OK", JSONObject().put("success", true).put("path", rel))
+        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("path", rel))
     }
 
     suspend fun handleBackupsRoutes(
@@ -794,10 +781,10 @@ internal class DesktopWebCoreHandlers(
                             .put("isWorldOnly", b.isWorldOnly)
                     )
                 }
-                sendJson(out, 200, "OK", JSONObject().put("backups", arr))
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("backups", arr))
             }
             sub == "create" && method == "POST" -> {
-                val j = parseJson(body)
+                val j = DesktopWebJsonUtils.parseJson(body)
                 val worldOnly = j.optBoolean("isWorldOnly", j.optBoolean("worldOnly", true))
                 serverRepository.createBackup(server.id, worldOnly).fold(
                     onSuccess = { b ->
@@ -828,10 +815,10 @@ internal class DesktopWebCoreHandlers(
                                 }
                             }
                         }
-                        sendJson(out, 200, "OK", JSONObject().put("success", true).put("fileName", b.fileName))
+                        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("fileName", b.fileName))
                     },
                     onFailure = { err ->
-                        sendJson(out, 500, "Internal Server Error", JSONObject().put("error", err.message ?: "Backup failed"))
+                        DesktopWebJsonUtils.sendJson(out, 500, "Internal Server Error", JSONObject().put("error", err.message ?: "Backup failed"))
                     }
                 )
             }
@@ -840,62 +827,62 @@ internal class DesktopWebCoreHandlers(
                 val name = File(rawName).name
                 val f = File(serverRepository.getBackupsDirectory(server.id), name)
                 if (name.isBlank() || !f.exists() || !f.isFile) {
-                    sendJson(out, 404, "Not Found", JSONObject().put("error", "Backup not found"))
+                    DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Backup not found"))
                 } else {
                     WebHttpUtils.sendFileStreamResponse(out, "application/zip", f, mapOf("Content-Disposition" to "attachment; filename=\"$name\""))
                 }
             }
             sub == "restore" && method == "POST" -> {
                 if (processManager.isServerRunning(server.id)) {
-                    sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before restoring a backup."))
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before restoring a backup."))
                     return
                 }
-                val name = parseJson(body).optString("fileName", "")
+                val name = DesktopWebJsonUtils.parseJson(body).optString("fileName", "")
                 serverRepository.restoreBackup(server.id, name).fold(
                     onSuccess = {
                         userRepository.recordAudit(currentUser, "BACKUP_RESTORE", server.name, name, effectiveIp)
-                        sendJson(out, 200, "OK", JSONObject().put("success", true))
+                        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
                     },
                     onFailure = { err ->
-                        sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Restore failed"))
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Restore failed"))
                     }
                 )
             }
             sub == "delete" && method == "POST" -> {
-                val name = parseJson(body).optString("fileName", "")
+                val name = DesktopWebJsonUtils.parseJson(body).optString("fileName", "")
                 val ok = serverRepository.deleteBackup(server.id, name)
                 if (ok) userRepository.recordAudit(currentUser, "BACKUP_DELETE", server.name, name, effectiveIp)
-                sendJson(out, if (ok) 200 else 404, if (ok) "OK" else "Not Found", JSONObject().put("success", ok))
+                DesktopWebJsonUtils.sendJson(out, if (ok) 200 else 404, if (ok) "OK" else "Not Found", JSONObject().put("success", ok))
             }
             sub == "cloud" -> {
                 when {
                     subAction == null && method == "GET" -> {
                         cloudManager.listCloudBackups(server.id).fold(
-                            onSuccess = { arr -> sendJson(out, 200, "OK", JSONObject().put("backups", arr)) },
-                            onFailure = { err -> sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed listing cloud backups")) }
+                            onSuccess = { arr -> DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("backups", arr)) },
+                            onFailure = { err -> DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed listing cloud backups")) }
                         )
                     }
                     subAction == "upload" && method == "POST" -> {
-                        val fileName = File(parseJson(body).optString("fileName", "")).name
+                        val fileName = File(DesktopWebJsonUtils.parseJson(body).optString("fileName", "")).name
                         val f = File(serverRepository.getBackupsDirectory(server.id), fileName)
                         if (fileName.isBlank() || !f.exists()) {
-                            sendJson(out, 404, "Not Found", JSONObject().put("error", "Local backup file not found."))
+                            DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Local backup file not found."))
                             return
                         }
                         cloudManager.uploadBackupToCloud(server.id, f).fold(
                             onSuccess = { msg ->
                                 userRepository.recordAudit(currentUser, "CLOUD_BACKUP_UPLOAD", server.name, fileName, effectiveIp)
-                                sendJson(out, 200, "OK", JSONObject().put("success", true).put("message", msg))
+                                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("message", msg))
                             },
-                            onFailure = { err -> sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Cloud upload failed")) }
+                            onFailure = { err -> DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Cloud upload failed")) }
                         )
                     }
                     subAction == "restore" && method == "POST" -> {
                         if (processManager.isServerRunning(server.id)) {
-                            sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before restoring a cloud snapshot."))
+                            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before restoring a cloud snapshot."))
                             return
                         }
-                        val j = parseJson(body)
+                        val j = DesktopWebJsonUtils.parseJson(body)
                         val backupId = j.optString("backupId", "").trim()
                         val safeName = File(j.optString("fileName", "cloud_backup.zip")).name.ifBlank { "cloud_backup.zip" }
                         val tmp = File(paths.tmpDir, "cloud_restore_${UUID.randomUUID()}_$safeName")
@@ -907,47 +894,33 @@ internal class DesktopWebCoreHandlers(
                                     val res = serverRepository.restoreBackup(server.id, safeName)
                                     if (res.isSuccess) {
                                         userRepository.recordAudit(currentUser, "CLOUD_BACKUP_RESTORE", server.name, safeName, effectiveIp)
-                                        sendJson(out, 200, "OK", JSONObject().put("success", true).put("message", "Cloud snapshot restored."))
+                                        DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("message", "Cloud snapshot restored."))
                                     } else {
-                                        sendJson(out, 400, "Bad Request", JSONObject().put("error", "Failed extracting cloud snapshot."))
+                                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Failed extracting cloud snapshot."))
                                     }
                                 },
-                                onFailure = { err -> sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed downloading cloud snapshot.")) }
+                                onFailure = { err -> DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed downloading cloud snapshot.")) }
                             )
                         } finally {
                             tmp.delete()
                         }
                     }
                     subAction == "delete" && method == "POST" -> {
-                        val backupId = parseJson(body).optString("backupId", "").trim()
+                        val backupId = DesktopWebJsonUtils.parseJson(body).optString("backupId", "").trim()
                         cloudManager.deleteCloudBackup(backupId).fold(
                             onSuccess = {
                                 userRepository.recordAudit(currentUser, "CLOUD_BACKUP_DELETE", server.name, backupId, effectiveIp)
-                                sendJson(out, 200, "OK", JSONObject().put("success", true))
+                                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
                             },
-                            onFailure = { err -> sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed deleting cloud snapshot.")) }
+                            onFailure = { err -> DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed deleting cloud snapshot.")) }
                         )
                     }
                 }
             }
-            else -> sendJson(out, 200, "OK", JSONObject().put("backups", JSONArray()))
+            else -> DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("backups", JSONArray()))
         }
     }
 
-    private fun parseJson(body: String): JSONObject =
-        runCatching { JSONObject(if (body.isBlank()) "{}" else body) }.getOrDefault(JSONObject())
 
-    private fun parseStringArray(arr: JSONArray?): List<String> {
-        if (arr == null) return emptyList()
-        return buildList {
-            for (i in 0 until arr.length()) {
-                val s = arr.optString(i, "").trim()
-                if (s.isNotBlank()) add(s)
-            }
-        }
-    }
 
-    private fun sendJson(out: OutputStream, code: Int, text: String, obj: JSONObject) {
-        WebHttpUtils.sendResponse(out, code, text, "application/json; charset=utf-8", obj.toString().toByteArray(Charsets.UTF_8))
-    }
 }
