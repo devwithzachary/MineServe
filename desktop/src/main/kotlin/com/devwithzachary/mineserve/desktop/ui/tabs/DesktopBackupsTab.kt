@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Restore
@@ -173,7 +174,10 @@ fun DesktopBackupsTab(
                     ) {
                         Text("Full Backup")
                     }
-                    IconButton(onClick = { viewModel.openInFileManager(backupsDir) }) {
+                    IconButton(onClick = {
+                        backupsDir.mkdirs()
+                        viewModel.openInFileManager(backupsDir)
+                    }) {
                         Icon(
                             imageVector = Icons.Rounded.FolderOpen,
                             contentDescription = "Open Backups Folder",
@@ -246,6 +250,22 @@ fun DesktopBackupsTab(
                                         modifier = Modifier.height(30.dp)
                                     ) {
                                         Text("Restore", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            val dest = pickDesktopSaveFile("Export Backup .zip", b.fileName, ".zip")
+                                            if (dest != null) {
+                                                viewModel.exportBackup(b.fileName, dest)
+                                            }
+                                        },
+                                        modifier = Modifier.size(30.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Download,
+                                            contentDescription = "Export backup .zip",
+                                            tint = colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp)
+                                        )
                                     }
                                     IconButton(
                                         onClick = { pendingDelete = b.fileName },

@@ -695,6 +695,30 @@ class DesktopViewModel(
         }
     }
 
+    fun exportBackup(fileName: String, destination: File) {
+        val sid = _selectedServerId.value ?: return
+        val safeName = File(fileName).name
+        val source = File(serverRepository.getBackupsDirectory(sid), safeName)
+        if (!source.exists() || !source.isFile) {
+            showToast("Backup file not found: $safeName")
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                if (source.canonicalFile == destination.canonicalFile) {
+                    showToast("Destination matches existing backup file.")
+                    return@launch
+                }
+                destination.parentFile?.mkdirs()
+                source.copyTo(destination, overwrite = true)
+            }.onSuccess {
+                showToast("Exported backup to ${destination.name}")
+            }.onFailure { err ->
+                showToast("Export failed: ${err.message}")
+            }
+        }
+    }
+
     fun refreshCloudBackups() {
         val sid = _selectedServerId.value ?: return
         if (!cloudManager.isLinked) {
