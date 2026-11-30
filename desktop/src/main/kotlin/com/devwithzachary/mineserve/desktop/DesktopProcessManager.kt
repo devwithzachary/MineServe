@@ -142,6 +142,16 @@ class DesktopProcessManager(
         }
     }
 
+    fun clearConsole(serverId: String) {
+        val buf = consoleBuffers[serverId]
+        if (buf != null) {
+            synchronized(buf) {
+                buf.clear()
+            }
+        }
+        _refreshTriggers.update { it + (serverId to System.currentTimeMillis()) }
+    }
+
     private fun appendConsoleLine(serverId: String, line: String) {
         if (verbose) {
             println("[$serverId] $line")

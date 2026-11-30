@@ -732,6 +732,11 @@ class ServerProcessManager private constructor(
         return emulator.getRecentLines(maxLines)
     }
 
+    fun clearConsole(serverId: String) {
+        getEmulator(serverId).clearConsoleBuffer()
+        triggerRefresh(serverId)
+    }
+
     fun getServerStatus(serverId: String): ServerStatus {
         return _serverStatuses.value[serverId] ?: ServerStatus.STOPPED
     }

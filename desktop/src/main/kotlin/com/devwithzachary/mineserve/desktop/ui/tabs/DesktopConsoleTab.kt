@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -28,6 +29,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,11 +60,22 @@ fun DesktopConsoleTab(
         viewModel.processManager.getRecentConsoleLines(server.id, 2000)
     }
     var commandText by remember(server.id) { mutableStateOf("") }
+    val commandHistory = remember(server.id) { mutableStateListOf<String>() }
+    var historyIndex by remember(server.id) { mutableIntStateOf(-1) }
+    var draftCommand by remember(server.id) { mutableStateOf("") }
 
     fun submitCommand() {
         val cmd = commandText.trim()
         if (cmd.isNotEmpty()) {
             viewModel.processManager.sendCommand(server.id, cmd)
+            if (commandHistory.firstOrNull() != cmd) {
+                commandHistory.add(0, cmd)
+                while (commandHistory.size > 50) {
+                    commandHistory.removeAt(commandHistory.lastIndex)
+                }
+            }
+            historyIndex = -1
+            draftCommand = ""
             commandText = ""
         }
     }
@@ -152,35 +166,61 @@ fun DesktopConsoleTab(
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface
                     )
-                    FilledTonalButton(
-                        onClick = {
-                            if (lines.isEmpty()) {
-                                viewModel.showToast("Console is empty")
-                            } else {
-                                viewModel.copyToClipboard(
-                                    lines.joinToString("\n"),
-                                    "Copied ${lines.size} console lines to clipboard"
-                                )
-                            }
-                        },
-                        shape = ShapeDefaults.Small,
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colorScheme.surfaceContainerHigh,
-                            contentColor = colorScheme.onSurface
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        modifier = Modifier.height(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Copy Console Output",
-                            style = MaterialTheme.typography.labelMedium
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(
+                            onClick = {
+                                viewModel.processManager.clearConsole(server.id)
+                                viewModel.showToast("Console cleared")
+                            },
+                            shape = ShapeDefaults.Small,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = colorScheme.surfaceContainerHigh,
+                                contentColor = colorScheme.onSurface
+                            ),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ClearAll,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Clear",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                if (lines.isEmpty()) {
+                                    viewModel.showToast("Console is empty")
+                                } else {
+                                    viewModel.copyToClipboard(
+                                        lines.joinToString("\n"),
+                                        "Copied ${lines.size} console lines to clipboard"
+                                    )
+                                }
+                            },
+                            shape = ShapeDefaults.Small,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = colorScheme.surfaceContainerHigh,
+                                contentColor = colorScheme.onSurface
+                            ),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Copy Console Output",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
                     }
                 }
 
@@ -189,7 +229,10 @@ fun DesktopConsoleTab(
                 ConsoleTerminalPane(
                     lines = lines,
                     commandInput = commandText,
-                    onCommandInputChange = { commandText = it },
+                    onCommandInputChange = {
+                        commandText = it
+                        historyIndex = -1
+                    },
                     onSendCommand = { submitCommand() },
                     emptyPlaceholder = "[MineServe] Server console ready. Press Start to launch ${server.name}.",
                     commandPlaceholder = "Enter server command (e.g. say Hello, list, op Steve, save-all)...",
@@ -197,6 +240,19 @@ fun DesktopConsoleTab(
                     onQuickCommandClick = { cmd ->
                         viewModel.processManager.sendCommand(server.id, cmd)
                         viewModel.showToast("Sent: $cmd")
+                    },
+                    onHistoryUp = {
+                        if (commandHistory.isNotEmpty()) {
+                            if (historyIndex == -1) draftCommand = commandText
+                            historyIndex = (historyIndex + 1).coerceAtMost(commandHistory.lastIndex)
+                            commandText = commandHistory[historyIndex]
+                        }
+                    },
+                    onHistoryDown = {
+                        if (historyIndex >= 0) {
+                            historyIndex -= 1
+                            commandText = if (historyIndex >= 0) commandHistory[historyIndex] else draftCommand
+                        }
                     },
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 )

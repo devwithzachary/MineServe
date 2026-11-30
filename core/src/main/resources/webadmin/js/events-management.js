@@ -351,6 +351,16 @@ function bindManagementEvents() {
     $("btn-analyze-crash")?.addEventListener("click", () => {
       if (typeof loadCrashReport === "function") loadCrashReport(true);
     });
+    $("btn-clear-console")?.addEventListener("click", async () => {
+      if (!state.selectedServerId) return;
+      try {
+        await apiFetch(`/api/servers/${state.selectedServerId}/console/clear`, { method: "POST" });
+        updateConsoleOutput([]);
+        showToast("Console cleared");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
     $("btn-copy-console")?.addEventListener("click", async () => {
       const text = ($("console-output")?.textContent || "").trim();
       if (!text) {

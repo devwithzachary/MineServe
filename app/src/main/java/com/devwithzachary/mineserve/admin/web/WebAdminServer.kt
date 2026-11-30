@@ -1018,13 +1018,20 @@ class WebAdminServer(
 
                 // 5b. GET & POST /api/servers/{id}/console
                 if (action == "console") {
-                    if (method == "GET") {
+                    val consoleSub = segments.getOrNull(2)
+                    if (consoleSub == "clear" && method == "POST") {
+                        if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE, serverId)) return true
+                        processManager.clearConsole(serverId)
+                        userRepository.recordAudit(currentUser, "CONSOLE_CLEAR", server.name, "Cleared console output", effectiveIp)
+                        sendResponse(out, 200, "OK", "application/json", JSONObject().put("success", true).toString().toByteArray(Charsets.UTF_8))
+                        return true
+                    } else if (consoleSub == null && method == "GET") {
                         val limit = queryParams["limit"]?.toIntOrNull()?.coerceIn(100, 2000) ?: 2000
                         val lines = processManager.getRecentConsoleLines(serverId, limit)
                         val resp = JSONObject().put("lines", JSONArray(lines))
                         sendResponse(out, 200, "OK", "application/json", resp.toString().toByteArray(Charsets.UTF_8))
                         return true
-                    } else if (method == "POST") {
+                    } else if (consoleSub == null && method == "POST") {
                         if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE, serverId)) return true
                         val jsonBody = runCatching { JSONObject(if (body.isBlank()) "{}" else body) }.getOrElse {
                             sendResponse(out, 400, "Bad Request", "application/json", JSONObject().put("error", "Invalid JSON body.").toString().toByteArray(Charsets.UTF_8))

@@ -93,6 +93,20 @@ class TerminalEmulator(
     }
 
     @Synchronized
+    fun clearConsoleBuffer() {
+        scrollback.clear()
+        scrollbackWrapped.clear()
+        scrollOffset = 0
+        for (r in 0 until rows) {
+            primaryGrid[r] = Array(cols) { TerminalChar() }
+            altGrid[r] = Array(cols) { TerminalChar() }
+            primaryWrapped[r] = false
+        }
+        cursorX = 0
+        cursorY = 0
+    }
+
+    @Synchronized
     fun getRecentLines(maxLines: Int = 100): List<String> {
         val logicalLines = mutableListOf<String>()
         val currentLine = StringBuilder()

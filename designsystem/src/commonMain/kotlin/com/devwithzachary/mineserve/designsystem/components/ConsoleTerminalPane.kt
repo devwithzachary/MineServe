@@ -266,7 +266,9 @@ fun ConsoleTerminalPane(
     emptyPlaceholder: String = "Server output will appear here...",
     commandPlaceholder: String = "Enter server command (e.g. say hello)...",
     quickCommands: List<String> = emptyList(),
-    onQuickCommandClick: (String) -> Unit = { cmd -> onCommandInputChange(cmd) }
+    onQuickCommandClick: (String) -> Unit = { cmd -> onCommandInputChange(cmd) },
+    onHistoryUp: (() -> Unit)? = null,
+    onHistoryDown: (() -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalMineServeColors.current
@@ -359,13 +361,22 @@ fun ConsoleTerminalPane(
             modifier = Modifier
                 .fillMaxWidth()
                 .onPreviewKeyEvent { event ->
-                    if ((event.key == Key.Enter || event.key == Key.NumPadEnter) &&
-                        event.type == KeyEventType.KeyDown &&
-                        inputEnabled &&
-                        commandInput.isNotBlank()
-                    ) {
-                        onSendCommand()
-                        true
+                    if (event.type == KeyEventType.KeyDown && inputEnabled) {
+                        when {
+                            (event.key == Key.Enter || event.key == Key.NumPadEnter) && commandInput.isNotBlank() -> {
+                                onSendCommand()
+                                true
+                            }
+                            event.key == Key.DirectionUp && onHistoryUp != null -> {
+                                onHistoryUp()
+                                true
+                            }
+                            event.key == Key.DirectionDown && onHistoryDown != null -> {
+                                onHistoryDown()
+                                true
+                            }
+                            else -> false
+                        }
                     } else {
                         false
                     }

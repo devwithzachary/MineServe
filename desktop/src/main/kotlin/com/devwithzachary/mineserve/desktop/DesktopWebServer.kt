@@ -749,10 +749,16 @@ class DesktopWebServer(
             }
             "stream" -> handleServerSseStream(socket, out, server, token)
             "console" -> {
-                if (method == "GET") {
+                val consoleSub = segments.getOrNull(2)
+                if (consoleSub == "clear" && method == "POST") {
+                    if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE, serverId)) return
+                    processManager.clearConsole(serverId)
+                    userRepository.recordAudit(currentUser, "CONSOLE_CLEAR", server.name, "Cleared console output", effectiveIp)
+                    DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
+                } else if (consoleSub == null && method == "GET") {
                     val limit = queryParams["limit"]?.toIntOrNull()?.coerceIn(100, 2000) ?: 2000
                     DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("lines", JSONArray(processManager.getRecentConsoleLines(serverId, limit))))
-                } else if (method == "POST") {
+                } else if (consoleSub == null && method == "POST") {
                     if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE, serverId)) return
                     val cmd = DesktopWebJsonUtils.parseJson(body).optString("command", "").trim()
                     if (cmd.isNotBlank()) {
