@@ -157,7 +157,11 @@ async function openFileEditor(relPath) {
     const data = await apiFetch(`/api/servers/${state.selectedServerId}/files/read?path=${encodeURIComponent(relPath)}`);
     state.editingFile = relPath;
     $("editor-filename").textContent = relPath;
-    $("editor-textarea").value = data.content || "";
+    if (typeof setCodeEditorFile === "function") {
+      setCodeEditorFile(relPath, data.content || "");
+    } else {
+      $("editor-textarea").value = data.content || "";
+    }
     $("file-editor-pane").classList.remove("hidden");
     document.querySelector(".files-layout").classList.add("editing");
   } catch (e) {
@@ -167,6 +171,7 @@ async function openFileEditor(relPath) {
 
 function closeFileEditor() {
   state.editingFile = null;
+  if (typeof toggleCodeEditorFind === "function") toggleCodeEditorFind(false);
   $("file-editor-pane")?.classList.add("hidden");
   document.querySelector(".files-layout")?.classList.remove("editing");
 }

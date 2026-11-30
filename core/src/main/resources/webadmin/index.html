@@ -456,13 +456,37 @@
               <div id="files-list" class="files-list" title="Drag and drop files here to upload"></div>
               <div id="file-editor-pane" class="file-editor-pane hidden">
                 <div class="editor-header">
-                  <span id="editor-filename" class="mono"></span>
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                    <span id="editor-filename" class="mono"></span>
+                    <span id="editor-lang-badge" class="m3-chip m3-chip--neutral">TEXT</span>
+                  </div>
                   <div class="editor-actions">
+                    <button id="editor-find-toggle-btn" class="btn btn-secondary btn-sm" type="button">Find / Replace</button>
                     <button id="editor-save-btn" class="btn btn-primary btn-sm" type="button">Save</button>
                     <button id="editor-close-btn" class="btn btn-ghost btn-sm" type="button">Close</button>
                   </div>
                 </div>
-                <textarea id="editor-textarea" spellcheck="false"></textarea>
+                <div id="editor-find-bar" class="editor-find-bar hidden">
+                  <div class="editor-find-row">
+                    <input type="text" id="editor-find-input" placeholder="Find...">
+                    <span id="editor-find-count" class="player-sub mono">0/0</span>
+                    <button type="button" id="editor-find-prev-btn" class="btn btn-ghost btn-sm" title="Previous match">Prev</button>
+                    <button type="button" id="editor-find-next-btn" class="btn btn-ghost btn-sm" title="Next match">Next</button>
+                    <button type="button" id="editor-find-close-btn" class="btn btn-ghost btn-sm" aria-label="Close find">Close</button>
+                  </div>
+                  <div class="editor-find-row">
+                    <input type="text" id="editor-replace-input" placeholder="Replace with...">
+                    <button type="button" id="editor-replace-btn" class="btn btn-secondary btn-sm">Replace</button>
+                    <button type="button" id="editor-replace-all-btn" class="btn btn-secondary btn-sm">Replace All</button>
+                  </div>
+                </div>
+                <div class="code-editor-shell">
+                  <div id="editor-gutter" class="code-editor-gutter" aria-hidden="true">1</div>
+                  <div class="code-editor-stage">
+                    <pre id="editor-highlight" class="code-editor-highlight" aria-hidden="true"></pre>
+                    <textarea id="editor-textarea" class="code-editor-input" spellcheck="false" wrap="off"></textarea>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1922,6 +1946,7 @@
 
   <script src="/js/core.js"></script>
   <script src="/js/console-players.js"></script>
+  <script src="/js/code-editor.js"></script>
   <script src="/js/files-backups.js"></script>
   <script src="/js/world-settings.js"></script>
   <script src="/js/modals-admin.js"></script>

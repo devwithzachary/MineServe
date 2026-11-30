@@ -240,15 +240,111 @@
   gap: 6px;
 }
 
-.file-editor-pane textarea {
+.editor-find-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--md-sys-shape-medium);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.editor-find-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.editor-find-row input {
   flex: 1;
-  min-height: 320px;
+  min-width: 140px;
+  font-family: var(--md-sys-typescale-font-mono);
+  font-size: 12px;
+}
+
+.code-editor-shell {
+  display: flex;
+  flex: 1;
+  min-height: 360px;
+  max-height: 56vh;
+  border-radius: var(--md-sys-shape-medium);
   background: var(--ms-console-bg);
-  color: var(--ms-console-fg);
+  overflow: hidden;
+}
+
+.code-editor-gutter {
+  min-width: 44px;
+  padding: 10px 8px;
+  background: var(--ms-console-bg);
+  color: var(--md-sys-color-outline);
+  font-family: var(--md-sys-typescale-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: right;
+  white-space: pre;
+  overflow: hidden;
+  user-select: none;
+  border-right: 1px solid var(--md-sys-color-outline-variant-divider);
+}
+
+.code-editor-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.code-editor-highlight,
+.code-editor-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 10px 12px;
   border: none;
   font-family: var(--md-sys-typescale-font-mono);
   font-size: 12px;
-  resize: vertical;
+  line-height: 18px;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.code-editor-highlight {
+  pointer-events: none;
+  color: var(--ms-console-fg);
+  background: transparent;
+}
+
+.code-editor-input {
+  background: transparent;
+  color: transparent;
+  caret-color: var(--md-sys-color-primary);
+  resize: none;
+  outline: none;
+}
+
+.code-editor-input::selection {
+  background: var(--ms-syntax-match-bg);
+}
+
+.syn-key { color: var(--ms-syntax-key); }
+.syn-str { color: var(--ms-syntax-string); }
+.syn-num { color: var(--ms-syntax-number); }
+.syn-com { color: var(--ms-syntax-comment); font-style: italic; }
+.syn-hdr { color: var(--ms-syntax-header); font-weight: 600; }
+.syn-del { color: var(--ms-syntax-delimiter); }
+.syn-match {
+  background: var(--ms-syntax-match-bg);
+  color: var(--ms-syntax-match-fg);
+  border-radius: 2px;
+}
+.syn-match--active {
+  background: var(--ms-syntax-match-active-bg);
+  color: var(--ms-syntax-match-fg);
 }
 
 .settings-layout,

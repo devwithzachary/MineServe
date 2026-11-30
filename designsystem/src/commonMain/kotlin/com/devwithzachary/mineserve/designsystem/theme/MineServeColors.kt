@@ -115,6 +115,18 @@ object MineServePalette {
     val McLightPurple = Color(0xFFFF55FF)
     val McYellow = Color(0xFFFFFF55)
     val McWhite = Color(0xFFE2E8F0)
+
+    // Code Editor Syntax Tokens (rendered on #070A12 terminalSurface)
+    val SyntaxKey = Color(0xFF67E8F9)
+    val SyntaxString = Color(0xFF86EFAC)
+    val SyntaxNumberBool = Color(0xFFFDE047)
+    val SyntaxComment = Color(0xFF64748B)
+    val SyntaxHeader = Color(0xFFC084FC)
+    val SyntaxDelimiter = Color(0xFF94A3B8)
+    val SyntaxDefault = Color(0xFFE2E8F0)
+    val SyntaxMatchBg = Color(0x66F59E0B)
+    val SyntaxMatchActiveBg = Color(0xFFF59E0B)
+    val SyntaxMatchFg = Color(0xFF070A12)
 }
 
 val ObsidianDarkColorScheme: ColorScheme = darkColorScheme(

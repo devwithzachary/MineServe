@@ -101,6 +101,15 @@
   /* Fixed Console Terminal & Chart Tokens */
   --ms-console-bg: #070A12;
   --ms-console-fg: #E2E8F0;
+  --ms-syntax-key: #67E8F9;
+  --ms-syntax-string: #86EFAC;
+  --ms-syntax-number: #FDE047;
+  --ms-syntax-comment: #64748B;
+  --ms-syntax-header: #C084FC;
+  --ms-syntax-delimiter: #94A3B8;
+  --ms-syntax-match-bg: rgba(245, 158, 11, 0.38);
+  --ms-syntax-match-active-bg: #F59E0B;
+  --ms-syntax-match-fg: #070A12;
   --ms-chart-primary-fill: rgba(52, 211, 153, 0.14);
   --ms-chart-tertiary-fill: rgba(34, 211, 238, 0.14);
   --ms-chart-grid: rgba(51, 65, 85, 0.35);

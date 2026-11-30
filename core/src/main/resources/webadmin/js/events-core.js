@@ -1,6 +1,7 @@
 "use strict";
 
 function bindCoreEvents() {
+    if (typeof bindCodeEditorEvents === "function") bindCodeEditorEvents();
     $("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("login-error").classList.add("hidden");

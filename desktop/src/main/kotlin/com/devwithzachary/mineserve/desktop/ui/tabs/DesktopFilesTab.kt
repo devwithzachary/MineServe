@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.NoteAdd
-import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -44,8 +43,6 @@ import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -430,15 +427,11 @@ fun DesktopFilesTab(
                 .weight(1.2f)
                 .fillMaxHeight()
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            if (editingPath == null) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Description,
@@ -447,33 +440,13 @@ fun DesktopFilesTab(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = editingPath ?: "Config & Code Editor",
-                        style = if (editingPath != null) {
-                            MaterialTheme.typography.titleSmall.copy(fontFamily = monoFont)
-                        } else {
-                            MaterialTheme.typography.titleSmall
-                        },
+                        text = "Config & Code Editor",
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = colorScheme.onSurface
                     )
                 }
-                if (editingPath != null) {
-                    Button(
-                        onClick = { viewModel.saveEditingFile() },
-                        shape = ShapeDefaults.Medium
-                    ) {
-                        Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Save File")
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (editingPath == null) {
+                Spacer(modifier = Modifier.height(12.dp))
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     MineServeEmptyState(
                         icon = Icons.Rounded.EditNote,
@@ -482,33 +455,14 @@ fun DesktopFilesTab(
                     )
                 }
             } else {
-                Surface(
-                    shape = ShapeDefaults.Medium,
-                    color = extended.terminalSurface,
-                    contentColor = extended.terminalOnSurface,
-                    border = null,
+                DesktopCodeEditor(
+                    filePath = editingPath!!,
+                    content = editingContent,
+                    onContentChange = { viewModel.updateEditingContent(it) },
+                    onSave = { viewModel.saveEditingFile() },
+                    onNotify = { msg -> viewModel.showToast(msg) },
                     modifier = Modifier.fillMaxSize()
-                ) {
-                    TextField(
-                        value = editingContent,
-                        onValueChange = { viewModel.updateEditingContent(it) },
-                        modifier = Modifier.fillMaxSize(),
-                        textStyle = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = monoFont,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp
-                        ),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = extended.terminalSurface,
-                            unfocusedContainerColor = extended.terminalSurface,
-                            focusedTextColor = extended.terminalOnSurface,
-                            unfocusedTextColor = extended.terminalOnSurface,
-                            cursorColor = colorScheme.primary,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent
-                        )
-                    )
-                }
+                )
             }
         }
     }
