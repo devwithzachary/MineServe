@@ -69,8 +69,8 @@ object MineServeAboutData {
      * Unified release version shared across Android, Linux Desktop, and Web Remote Admin.
      * Always kept in lockstep with `versionName` in `app/build.gradle.kts`.
      */
-    const val APP_VERSION = "1.9.0"
-    const val VERSION_CODE = 16
+    const val APP_VERSION = "1.9.1"
+    const val VERSION_CODE = 17
 
     const val WEBSITE_URL = "https://mineserve.app"
     const val GITHUB_REPO_URL = "https://github.com/devwithzachary/MineServe"
@@ -270,9 +270,48 @@ object MineServeAboutData {
 
     val FULL_CHANGELOG_HISTORY: List<PlatformReleaseChangelog> = listOf(
         PlatformReleaseChangelog(
+            version = "v1.9.1",
+            date = "November 30, 2026",
+            initialExpanded = true,
+            highlights = listOf(
+                PlatformChangelogHighlight(
+                    text = "Added offline editing for Whitelist, Operators, Banned Players, and Banned IPs on desktop and the web admin panel, plus Ban IP support on desktop.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added a build update checker and one-click updater for Paper, Purpur, Folia, Velocity, and GeyserMC on desktop.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added a crash log analyzer with one-click fixes and full-world Live Map render and cancel controls in the web admin panel.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added a player action dialog, QR server share modal, Modrinth project details modal, and local backup export on desktop and the web admin panel.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added console command history on desktop, Clear Console, slash command and player auto-complete with Tab completion, and a customizable console macro editor on desktop and the web admin panel.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added one-click file duplication, a syntax-highlighted code editor with Find & Replace, and opt-in automatic GitHub update checks on desktop and the web admin panel.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Fixed online players not appearing in the Players tab across Java, Bedrock Dedicated Server, Geyser/Floodgate, Velocity, and BungeeCord servers, and fixed live player syncing and Viewer access in the web admin panel.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Fixed Windows updates risking existing server data by moving user servers and settings out of the Windows installation folder with automatic migration from older installs.",
+                    platform = ChangelogPlatform.ALL
+                )
+            )
+        ),
+        PlatformReleaseChangelog(
             version = "v1.9.0",
             date = "November 27, 2026",
-            initialExpanded = true,
+            initialExpanded = false,
             highlights = listOf(
                 PlatformChangelogHighlight(
                     text = "Added beta builds for macOS (Apple Silicon and Intel) and Windows (x64) with both the desktop app and headless mode.",

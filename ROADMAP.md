@@ -10,7 +10,7 @@ This roadmap outlines what has shipped so far and what is planned next for **Min
 | :--- | :--- | :--- | :--- |
 | **v1.0.0 - v1.8.1** | Rootless Android host, web admin, RBAC, MineServe Cloud, Linux beta | Aug - Nov 2026 | **Shipped** |
 | **v1.9.0** | Stable Linux, macOS and Windows betas, Material Design 3 redesign | Nov 2026 | **Shipped** |
-| **v1.9.1** | Codebase cleanup, F-Droid release alignment, stability fixes | Dec 2026 | **In Progress** |
+| **v1.9.1** | Desktop and WebUI feature parity, player detection fixes, automated test hardening | Nov 2026 | **In Progress** |
 | **v2.0.0** | Stable Kotlin Multiplatform release across Android, Linux, macOS, and Windows | Dec 2026 | **Target Milestone** |
 | **v2.1.0+** | Autonomous watchdog, multi-device clustering, bare-metal Android, multi-game | 2027 | **Exploration** |
 
@@ -25,11 +25,11 @@ This roadmap outlines what has shipped so far and what is planned next for **Min
 
 ---
 
-## Version 1.9.1: Codebase Cleanup & Release Polish
+## Version 1.9.1: Cross-Platform Parity & Release Polish
 
-- Complete F-Droid store listing and reproducible APK verification.
-- Clean up shared `:core` utilities, remove duplicated desktop/Android logic, and split oversized UI files into smaller modules.
-- Resolve remaining unit test edge cases and keep docs, changelogs, and packaging scripts aligned.
+- Bring desktop and WebUI parity for offline player list editing, upstream build updates, crash log quick-fixes, full-world Live Map rendering, player action dialogs, QR server sharing, Modrinth details, console history/auto-complete/macros, file duplication, syntax-highlighted code editing, and opt-in GitHub update checks.
+- Centralize console log event parsing across Java, Bedrock, Geyser, Velocity, and BungeeCord so online players sync reliably in the Players tab and WebUI.
+- Harden automated unit and integration tests across `:core`, `:designsystem`, `:desktop`, and `:app`, and complete F-Droid store alignment.
 
 ---
 

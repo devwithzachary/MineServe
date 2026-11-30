@@ -2,6 +2,7 @@ package com.devwithzachary.mineserve.net.discord
 
 import com.devwithzachary.mineserve.core.CoreLog as Log
 import com.devwithzachary.mineserve.model.DiscordWebhookConfig
+import com.devwithzachary.mineserve.model.MineServeAboutData
 import com.devwithzachary.mineserve.model.MinecraftServer
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
@@ -171,7 +172,7 @@ object DiscordWebhookClient {
             val request = Request.Builder()
                 .url(webhookUrl)
                 .post(body)
-                .header("User-Agent", "MineServe-Webhook/1.9.0")
+                .header("User-Agent", "MineServe-Webhook/${MineServeAboutData.APP_VERSION}")
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {

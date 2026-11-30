@@ -357,12 +357,20 @@ class DesktopEngineTest {
             DesktopDataPaths.defaultDataDirFor(DesktopOs.MACOS, "/Users/zach", emptyMap()).path
         )
         assertEquals(
-            File("C:/Users/zach/AppData/Local/MineServe").path,
+            File("C:/Users/zach/AppData/Roaming/MineServe").path,
             DesktopDataPaths.defaultDataDirFor(DesktopOs.WINDOWS, "C:/Users/zach", emptyMap()).path
         )
         assertEquals(
+            File("D:/RoamingAppData/MineServe").path,
+            DesktopDataPaths.defaultDataDirFor(DesktopOs.WINDOWS, "C:/Users/zach", mapOf("APPDATA" to "D:/RoamingAppData")).path
+        )
+        assertEquals(
+            File("C:/Users/zach/AppData/Local/MineServe").path,
+            DesktopDataPaths.legacyWindowsDataDirFor("C:/Users/zach", emptyMap()).path
+        )
+        assertEquals(
             File("D:/LocalAppData/MineServe").path,
-            DesktopDataPaths.defaultDataDirFor(DesktopOs.WINDOWS, "C:/Users/zach", mapOf("LOCALAPPDATA" to "D:/LocalAppData")).path
+            DesktopDataPaths.legacyWindowsDataDirFor("C:/Users/zach", mapOf("LOCALAPPDATA" to "D:/LocalAppData")).path
         )
     }
 
@@ -399,7 +407,7 @@ class DesktopEngineTest {
 
         val bat = SystemdServiceInstaller.generateWindowsStartupScript(
             execPath = "C:\\Program Files\\MineServe\\MineServe.exe",
-            dataDir = File("C:/Users/zach/AppData/Local/MineServe"),
+            dataDir = File("C:/Users/zach/AppData/Roaming/MineServe"),
             port = 8080,
             bindHost = "0.0.0.0"
         )
@@ -526,6 +534,110 @@ class DesktopEngineTest {
             val lobbyProps = repo.loadServerProperties(lobby.id)
             assertEquals("127.0.0.1", lobbyProps.serverIp)
             assertFalse(lobbyProps.onlineMode)
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `DesktopDataPaths migrates legacy Windows user data without touching jpackage installer files`() {
+        val tempRoot = Files.createTempDirectory("mineserve-win-migrate-test").toFile()
+        try {
+            val legacyDir = File(tempRoot, "LocalAppData/MineServe").apply { mkdirs() }
+            val targetDir = File(tempRoot, "Roaming/MineServe")
+            val externalRuntimesDir = File(tempRoot, "CustomRuntimes").apply { mkdirs() }
+
+            // Simulate jpackage installation files that must stay in the install folder
+            File(legacyDir, "MineServe.exe").writeText("exe-binary")
+            File(legacyDir, ".jpackage.xml").writeText("<jpackage-state/>")
+            File(legacyDir, "app").apply { mkdirs() }.let { File(it, "mineserve.jar").writeText("jar") }
+            File(legacyDir, "runtime/bin").apply { mkdirs() }.let { File(it, "java.exe").writeText("java") }
+
+            // Simulate user data created by an older Windows build
+            File(legacyDir, "servers.json").writeText("""[{"id":"srv1","name":"SMP"}]""")
+            File(legacyDir, "desktop_ui.json").writeText("""{"darkTheme":true}""")
+            File(legacyDir, "panel_users.json").writeText("""[{"username":"admin"}]""")
+            File(legacyDir, "cloud_account.json").writeText("""{"email":"a@b.com"}""")
+            File(legacyDir, "playit.toml").writeText("secret = \"abc\"")
+            File(legacyDir, "desktop_config.json").writeText(
+                org.json.JSONObject()
+                    .put("serversDir", File(legacyDir, "servers").absolutePath)
+                    .put("runtimesDir", externalRuntimesDir.absolutePath)
+                    .toString(2)
+            )
+            File(legacyDir, "servers/srv1/world").apply { mkdirs() }.let {
+                File(it, "level.dat").writeText("world-data")
+            }
+            File(legacyDir, "runtimes/java/21/bin").apply { mkdirs() }.let {
+                File(it, "java.exe").writeText("jdk21")
+            }
+
+            assertTrue(DesktopDataPaths.migrateLegacyWindowsDataIfNeeded(legacyDir, targetDir))
+
+            // User data moved to targetDir
+            assertTrue(File(targetDir, "servers.json").isFile)
+            assertTrue(File(targetDir, "desktop_ui.json").isFile)
+            assertTrue(File(targetDir, "panel_users.json").isFile)
+            assertTrue(File(targetDir, "cloud_account.json").isFile)
+            assertTrue(File(targetDir, "playit.toml").isFile)
+            assertEquals("world-data", File(targetDir, "servers/srv1/world/level.dat").readText())
+            assertEquals("jdk21", File(targetDir, "runtimes/java/21/bin/java.exe").readText())
+
+            // jpackage installer files remain untouched in legacyDir and were not copied
+            assertTrue(File(legacyDir, "MineServe.exe").isFile)
+            assertTrue(File(legacyDir, ".jpackage.xml").isFile)
+            assertTrue(File(legacyDir, "app/mineserve.jar").isFile)
+            assertTrue(File(legacyDir, "runtime/bin/java.exe").isFile)
+            assertFalse(File(targetDir, "MineServe.exe").exists())
+            assertFalse(File(targetDir, "app").exists())
+            assertFalse(File(targetDir, "runtime").exists())
+
+            // Legacy serversDir override inside install folder is cleared, external runtimesDir is kept
+            val migratedCfg = org.json.JSONObject(File(targetDir, "desktop_config.json").readText())
+            assertFalse(migratedCfg.has("serversDir"))
+            assertEquals(externalRuntimesDir.absolutePath, migratedCfg.getString("runtimesDir"))
+
+            // Idempotent on second call
+            File(targetDir, "servers.json").writeText("""[{"id":"srv1","name":"UpdatedSMP"}]""")
+            assertFalse(DesktopDataPaths.migrateLegacyWindowsDataIfNeeded(legacyDir, targetDir))
+            assertTrue(File(targetDir, "servers.json").readText().contains("UpdatedSMP"))
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `DesktopServerRepository backs up servers json and recovers from missing or corrupt index`() {
+        val tempRoot = Files.createTempDirectory("mineserve-repo-recover-test").toFile()
+        try {
+            val paths = DesktopDataPaths(tempRoot)
+            val repo = DesktopServerRepository(paths)
+            val created = repo.createServer(
+                name = "Survival",
+                type = com.devwithzachary.mineserve.model.ServerType.PAPER,
+                version = "1.21.4",
+                port = 25565,
+                ramMb = 2048,
+                motd = "Hello"
+            )
+            assertTrue(paths.serversJson.isFile)
+            assertTrue(File(repo.getServerDirectory(created.id), "server_config.json").isFile)
+
+            // Recover when servers.json is deleted
+            assertTrue(paths.serversJson.delete())
+            val recoveredMissing = DesktopServerRepository(paths)
+            assertEquals(1, recoveredMissing.servers.value.size)
+            assertEquals(created.id, recoveredMissing.servers.value.first().id)
+            assertTrue(paths.serversJson.isFile)
+
+            // Recover when servers.json is corrupted
+            paths.serversJson.writeText("{not-valid-json")
+            val recoveredCorrupt = DesktopServerRepository(paths)
+            assertEquals(1, recoveredCorrupt.servers.value.size)
+            assertEquals("Survival", recoveredCorrupt.servers.value.first().name)
+            val corruptBackups = tempRoot.listFiles { _, name -> name.startsWith("servers.json.corrupt.") }
+            assertNotNull(corruptBackups)
+            assertTrue(corruptBackups!!.isNotEmpty())
         } finally {
             tempRoot.deleteRecursively()
         }

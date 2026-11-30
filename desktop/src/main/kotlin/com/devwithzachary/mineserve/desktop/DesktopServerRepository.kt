@@ -5,6 +5,7 @@ import com.devwithzachary.mineserve.model.BackupEntry
 import com.devwithzachary.mineserve.model.FileEntry
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerProperties
+import com.devwithzachary.mineserve.model.ServerStatus
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.model.determineJavaVersion
 import com.devwithzachary.mineserve.util.FileStorageUtils
@@ -33,8 +34,10 @@ class DesktopServerRepository(
         ignoreUnknownKeys = true
         encodeDefaults = true
         prettyPrint = true
+        isLenient = true
     }
     private val lock = Any()
+    private val serversBackupJson: File get() = File(paths.rootDir, "servers.json.bak")
 
     private val _servers = MutableStateFlow<List<MinecraftServer>>(emptyList())
     val servers: StateFlow<List<MinecraftServer>> = _servers.asStateFlow()
@@ -44,27 +47,99 @@ class DesktopServerRepository(
     }
 
     fun loadServers(): List<MinecraftServer> = synchronized(lock) {
-        val loaded = try {
-            if (paths.serversJson.exists()) {
-                json.decodeFromString<List<MinecraftServer>>(paths.serversJson.readText())
-            } else {
-                emptyList()
+        var loaded = emptyList<MinecraftServer>()
+        var recoveredFromFallback = false
+
+        if (paths.serversJson.exists()) {
+            try {
+                loaded = json.decodeFromString<List<MinecraftServer>>(paths.serversJson.readText())
+            } catch (e: Exception) {
+                CoreLog.e(TAG, "Failed to load servers.json; preserving corrupt copy and attempting recovery", e)
+                runCatching {
+                    val corruptCopy = File(paths.rootDir, "servers.json.corrupt.${System.currentTimeMillis()}")
+                    paths.serversJson.copyTo(corruptCopy, overwrite = true)
+                }
+                if (serversBackupJson.exists()) {
+                    loaded = runCatching {
+                        json.decodeFromString<List<MinecraftServer>>(serversBackupJson.readText())
+                    }.onFailure { err ->
+                        CoreLog.e(TAG, "Failed to load servers.json.bak", err)
+                    }.getOrDefault(emptyList())
+                    if (loaded.isNotEmpty()) {
+                        recoveredFromFallback = true
+                    }
+                }
+            }
+        }
+
+        if (loaded.isEmpty()) {
+            val recovered = recoverServersFromDirectories()
+            if (recovered.isNotEmpty()) {
+                loaded = recovered
+                recoveredFromFallback = true
+                CoreLog.i(TAG, "Recovered ${recovered.size} server(s) from per-server config directories")
+            }
+        }
+
+        val normalized = loaded.map { it.copy(status = ServerStatus.STOPPED) }
+        if (recoveredFromFallback) {
+            saveServersLocked(normalized)
+        } else {
+            normalized.forEach { server ->
+                val perServerCfg = File(getServerDirectory(server.id), "server_config.json")
+                if (!perServerCfg.exists()) {
+                    writePerServerConfig(server)
+                }
+            }
+            _servers.value = normalized
+        }
+        normalized
+    }
+
+    private fun recoverServersFromDirectories(): List<MinecraftServer> {
+        val dirs = paths.serversDir.listFiles()?.filter { it.isDirectory } ?: return emptyList()
+        val recovered = mutableListOf<MinecraftServer>()
+        for (dir in dirs) {
+            val cfgFile = File(dir, "server_config.json")
+            if (!cfgFile.isFile) continue
+            try {
+                val server = json.decodeFromString<MinecraftServer>(cfgFile.readText())
+                recovered.add(server.copy(status = ServerStatus.STOPPED))
+            } catch (e: Exception) {
+                CoreLog.w(TAG, "Skipping malformed server_config.json in ${dir.name}: ${e.message}")
+            }
+        }
+        return recovered.sortedBy { it.createdAt }
+    }
+
+    private fun writePerServerConfig(server: MinecraftServer) {
+        try {
+            val dir = getServerDirectory(server.id)
+            val tmp = File(dir, "server_config.json.tmp")
+            val target = File(dir, "server_config.json")
+            tmp.writeText(json.encodeToString(server))
+            if (!tmp.renameTo(target)) {
+                tmp.copyTo(target, overwrite = true)
+                tmp.delete()
             }
         } catch (e: Exception) {
-            CoreLog.e(TAG, "Failed to load servers.json", e)
-            emptyList()
+            CoreLog.e(TAG, "Failed writing server_config.json for ${server.id}", e)
         }
-        _servers.value = loaded
-        loaded
     }
 
     private fun saveServersLocked(list: List<MinecraftServer>) {
+        if (paths.serversJson.exists() && paths.serversJson.length() > 2L && list.isNotEmpty()) {
+            runCatching {
+                paths.serversJson.copyTo(serversBackupJson, overwrite = true)
+            }
+        }
         val tmp = File(paths.rootDir, "servers.json.tmp")
         tmp.writeText(json.encodeToString(list))
         if (!tmp.renameTo(paths.serversJson)) {
             tmp.copyTo(paths.serversJson, overwrite = true)
             tmp.delete()
         }
+        list.forEach { writePerServerConfig(it) }
         _servers.value = list
     }
 

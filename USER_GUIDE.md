@@ -35,7 +35,7 @@ Welcome to the complete **MineServe User Guide**. This guide covers installation
 | **Android** (`arm64-v8a`, `x86_64`) | Stable | Rootless PRoot + Ubuntu 24.04 + PTY | App internal storage | Yes (native `x86_64`, QEMU on `arm64`) | Foreground Service + Tile + Widget | Android OS |
 | **Linux** (`x86_64`, `aarch64`) | Stable | Native `ProcessBuilder` | `~/.local/share/mineserve` | Yes (`bedrock_server`) | KDE/Wayland D-Bus SNI + `systemd` | `ufw`, `firewalld`, `nftables`, `iptables` |
 | **macOS** (`arm64`, `x64`) | Beta | Native `ProcessBuilder` | `~/Library/Application Support/MineServe` | Use Paper + GeyserMC | Native AWT Menu Bar + `launchd` `.plist` | `socketfilterfw` |
-| **Windows** (`x64`) | Beta | Native `ProcessBuilder` | `%LOCALAPPDATA%\MineServe` | Yes (`bedrock_server.exe`) | System Tray + Startup `.bat` | Windows Defender (`netsh advfirewall`) |
+| **Windows** (`x64`) | Beta | Native `ProcessBuilder` | `%APPDATA%\MineServe` | Yes (`bedrock_server.exe`) | System Tray + Startup `.bat` | Windows Defender (`netsh advfirewall`) |
 | **Docker** (`amd64`, `arm64`) | Stable | Headless Container | `/data` (Volume) | Yes (`bedrock_server`) | Container `--headless` | Host/Docker port mapping |
 
 ---

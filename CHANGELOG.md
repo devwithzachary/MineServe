@@ -2,6 +2,26 @@
 
 All notable changes to the MineServe project will be documented in this file.
 
+## [1.9.1] - 2026-11-30
+
+### What's New
+- Added offline editing for Whitelist, Operators, Banned Players, and Banned IPs on desktop and the web admin panel, plus Ban IP support on desktop.
+- Added a build update checker and one-click updater for Paper, Purpur, Folia, Velocity, and GeyserMC on desktop.
+- Added a crash log analyzer with one-click fixes in the web admin panel.
+- Added full-world Live Map render and cancel controls for the Overworld, Nether, and The End in the web admin panel.
+- Added a player action dialog to change gamemode, teleport, give items, kick, or ban players with a custom reason on desktop and the web admin panel.
+- Added a server share modal with a scannable QR code, Java and Bedrock addresses, one-tap Bedrock join link, and copyable invite text on desktop and the web admin panel.
+- Added a Modrinth project details modal with full descriptions, supported versions, and project links on desktop and the web admin panel.
+- Added a save dialog to export local backup `.zip` files directly from desktop.
+- Added console command history (Up and Down arrows) on desktop, plus a Clear Console button on desktop and the web admin panel.
+- Added slash command and online player auto-complete with Tab completion and a customizable console macro editor on desktop and the web admin panel.
+- Added one-click file duplication and a syntax-highlighted code editor with line numbers and Find & Replace on desktop and the web admin panel.
+- Added opt-in automatic GitHub update checks and an update prompt on desktop and the web admin panel.
+
+### What's Fixed
+- Fixed online players not appearing in the Players tab across Java, Bedrock Dedicated Server, Geyser/Floodgate, Velocity, and BungeeCord servers, and fixed live player list syncing and Viewer access in the web admin panel.
+- Fixed Windows updates risking existing server data by moving user servers and settings out of the Windows installation folder with automatic migration from older installs.
+
 ## [1.9.0] - 2026-11-27
 
 ### What's New
