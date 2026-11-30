@@ -1,6 +1,7 @@
 package com.devwithzachary.mineserve.desktop.ui
 
 import com.devwithzachary.mineserve.api.ModrinthApiClient
+import com.devwithzachary.mineserve.api.ModrinthProjectDetails
 import com.devwithzachary.mineserve.auth.UserRepository
 import com.devwithzachary.mineserve.designsystem.theme.ThemeMode
 import com.devwithzachary.mineserve.desktop.DesktopCloudManager
@@ -769,6 +770,9 @@ class DesktopViewModel(
             }
         }
     }
+
+    suspend fun fetchModrinthProjectDetails(projectId: String): ModrinthProjectDetails? =
+        modrinthApi.getProjectDetails(projectId)
 
     fun installModrinthProject(projectId: String) {
         val srv = getSelectedServer() ?: return

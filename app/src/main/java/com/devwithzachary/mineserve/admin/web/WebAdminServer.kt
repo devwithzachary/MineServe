@@ -1576,6 +1576,7 @@ class WebAdminServer(
             "plugins" -> when {
                 sub == null && method == "GET" -> extHandlers.handleListPlugins(serverId)
                 sub == "search" && method == "GET" -> extHandlers.handleSearchModrinth(serverId, queryParams["q"] ?: "")
+                sub == "details" && method == "GET" -> extHandlers.handleGetModrinthDetails(serverId, queryParams["projectId"] ?: "")
                 sub == "install" && method == "POST" -> extHandlers.handleInstallModrinth(serverId, body)
                 (sub == "toggle" || sub == "delete") && method == "POST" -> extHandlers.handlePluginAction(serverId, sub, body)
                 else -> null

@@ -38,6 +38,7 @@ import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.devwithzachary.mineserve.api.ModrinthProjectDetails
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
@@ -63,6 +65,7 @@ import com.devwithzachary.mineserve.designsystem.components.MineServeTableRow
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.model.PluginModEntry
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import java.io.File
 
@@ -85,6 +88,22 @@ fun DesktopPluginsTab(
     var installedFilter by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<File?>(null) }
+    var selectedProject by remember(server.id) { mutableStateOf<PluginModEntry?>(null) }
+    var selectedDetails by remember(server.id) { mutableStateOf<ModrinthProjectDetails?>(null) }
+    var loadingDetails by remember(server.id) { mutableStateOf(false) }
+
+    LaunchedEffect(selectedProject?.id) {
+        val proj = selectedProject
+        if (proj == null) {
+            selectedDetails = null
+            loadingDetails = false
+            return@LaunchedEffect
+        }
+        selectedDetails = null
+        loadingDetails = true
+        selectedDetails = viewModel.fetchModrinthProjectDetails(proj.id)
+        loadingDetails = false
+    }
 
     val isModServer = server.type.supportsMods && !server.type.supportsPlugins
     val label = if (isModServer) "Mods" else "Plugins"
@@ -98,6 +117,21 @@ fun DesktopPluginsTab(
             )
         }
         return
+    }
+
+    selectedProject?.let { proj ->
+        DesktopModrinthDetailsDialog(
+            item = proj,
+            details = selectedDetails,
+            isLoading = loadingDetails,
+            isInstalling = modrinthBusy,
+            onInstall = { viewModel.installModrinthProject(proj.id) },
+            onOpenUrl = { url -> viewModel.openUrlInBrowser(url) },
+            onDismiss = {
+                selectedProject = null
+                selectedDetails = null
+            }
+        )
     }
 
     pendingDelete?.let { file ->
@@ -342,6 +376,7 @@ fun DesktopPluginsTab(
                 ) {
                     items(results, key = { it.id }) { item ->
                         MineServeCard(
+                            onClick = { selectedProject = item },
                             containerColor = colorScheme.surfaceContainerHigh,
                             shape = ShapeDefaults.Medium,
                             contentPadding = PaddingValues(14.dp),

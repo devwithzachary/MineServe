@@ -397,4 +397,106 @@ function renderInstalledPlugins() {
   });
 }
 
+async function openModrinthDetailsModal(result) {
+  if (!state.selectedServerId || !result || !result.id) return;
+  state.activeModrinthProject = result;
+
+  $("md-proj-title").textContent = result.name || "Project Details";
+  const initialMeta = [];
+  if (result.author) initialMeta.push(`By ${result.author}`);
+  if (result.downloads > 0) initialMeta.push(`${Number(result.downloads).toLocaleString()} downloads`);
+  $("md-proj-meta").textContent = initialMeta.join(" | ");
+
+  const iconEl = $("md-proj-icon");
+  if (result.iconUrl && /^https:\/\//i.test(result.iconUrl)) {
+    iconEl.src = result.iconUrl;
+    iconEl.classList.remove("hidden");
+  } else {
+    iconEl.removeAttribute("src");
+    iconEl.classList.add("hidden");
+  }
+
+  const installBtn = $("md-install-btn");
+  installBtn.disabled = false;
+  installBtn.textContent = "Install";
+
+  $("md-loading").classList.remove("hidden");
+  $("md-content").classList.add("hidden");
+  $("modrinth-details-modal")?.showModal();
+
+  try {
+    const details = await apiFetch(
+      `/api/servers/${state.selectedServerId}/plugins/details?projectId=${encodeURIComponent(result.id)}`
+    );
+    if (state.activeModrinthProject?.id !== result.id) return;
+
+    $("md-proj-title").textContent = details.title || result.name || "Project Details";
+    const meta = [];
+    if (result.author) meta.push(`By ${result.author}`);
+    const dl = details.downloads || result.downloads || 0;
+    if (dl > 0) meta.push(`${Number(dl).toLocaleString()} downloads`);
+    if (details.followers > 0) meta.push(`${Number(details.followers).toLocaleString()} followers`);
+    $("md-proj-meta").textContent = meta.join(" | ");
+
+    const chipsEl = $("md-chips");
+    const tags = [...(details.loaders || []), ...(details.categories || [])].slice(0, 8);
+    chipsEl.innerHTML = tags
+      .map((tag) => `<span class="m3-chip m3-chip--neutral">${escapeHtml(tag)}</span>`)
+      .join("");
+
+    const versionsEl = $("md-versions");
+    const gameVersions = Array.isArray(details.gameVersions) ? details.gameVersions.slice(-8).reverse() : [];
+    if (gameVersions.length > 0) {
+      versionsEl.textContent = `Versions: ${gameVersions.join(", ")}`;
+      versionsEl.classList.remove("hidden");
+    } else {
+      versionsEl.classList.add("hidden");
+    }
+
+    $("md-description").textContent = details.description || result.description || "";
+
+    const bodyEl = $("md-body");
+    const rawBody = (details.body || "").trim();
+    if (rawBody) {
+      bodyEl.textContent = rawBody.length > 2000 ? `${rawBody.slice(0, 2000)}...` : rawBody;
+      bodyEl.classList.remove("hidden");
+    } else {
+      bodyEl.textContent = "";
+      bodyEl.classList.add("hidden");
+    }
+
+    const linksEl = $("md-links");
+    linksEl.textContent = "";
+    const linkSpecs = [
+      ["Modrinth", details.projectUrl],
+      ["Source", details.sourceUrl],
+      ["Wiki", details.wikiUrl],
+      ["Issues", details.issuesUrl]
+    ];
+    linkSpecs.forEach(([label, url]) => {
+      if (typeof url === "string" && /^https?:\/\//i.test(url)) {
+        const a = document.createElement("a");
+        a.className = "btn btn-ghost btn-sm";
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = label;
+        linksEl.appendChild(a);
+      }
+    });
+  } catch (err) {
+    if (state.activeModrinthProject?.id !== result.id) return;
+    $("md-chips").textContent = "";
+    $("md-versions").classList.add("hidden");
+    $("md-description").textContent = result.description || err.message || "Failed to load project details.";
+    $("md-body").classList.add("hidden");
+    $("md-links").textContent = "";
+  } finally {
+    if (state.activeModrinthProject?.id === result.id) {
+      $("md-loading").classList.add("hidden");
+      $("md-content").classList.remove("hidden");
+    }
+  }
+}
+
 // Create Server 2-Step Wizard Modal

@@ -83,6 +83,7 @@ internal class WebAdminExtendedHandlers(
     suspend fun handlePluginAction(serverId: String, action: String, body: String) =
         plugins.handlePluginAction(serverId, action, body)
     suspend fun handleSearchModrinth(serverId: String, query: String) = plugins.handleSearchModrinth(serverId, query)
+    suspend fun handleGetModrinthDetails(serverId: String, projectId: String) = plugins.handleGetModrinthDetails(serverId, projectId)
     suspend fun handleInstallModrinth(serverId: String, body: String) = plugins.handleInstallModrinth(serverId, body)
     fun handleUploadPluginJar(serverId: String, rawFileName: String, uploadedFile: File) =
         plugins.handleUploadPluginJar(serverId, rawFileName, uploadedFile)

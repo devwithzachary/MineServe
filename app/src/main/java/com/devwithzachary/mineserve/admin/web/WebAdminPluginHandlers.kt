@@ -98,6 +98,34 @@ internal class WebAdminPluginHandlers(
         return webApiOk(JSONObject().put("results", arr))
     }
 
+    suspend fun handleGetModrinthDetails(serverId: String, projectId: String): WebApiResult {
+        serverRepository.getServer(serverId) ?: return webApiNotFound("Server not found")
+        val cleanId = projectId.trim()
+        if (!cleanId.matches(Regex("^[A-Za-z0-9_-]{1,128}$"))) {
+            return webApiBadRequest("Invalid projectId")
+        }
+        val details = modrinthClient.getProjectDetails(cleanId)
+            ?: return webApiNotFound("Project details not found on Modrinth.")
+        return webApiOk(
+            JSONObject()
+                .put("id", details.id)
+                .put("slug", details.slug)
+                .put("title", details.title)
+                .put("description", details.description)
+                .put("body", details.body)
+                .put("iconUrl", details.iconUrl ?: "")
+                .put("downloads", details.downloads)
+                .put("followers", details.followers)
+                .put("categories", JSONArray(details.categories))
+                .put("loaders", JSONArray(details.loaders))
+                .put("gameVersions", JSONArray(details.gameVersions))
+                .put("sourceUrl", details.sourceUrl ?: "")
+                .put("wikiUrl", details.wikiUrl ?: "")
+                .put("issuesUrl", details.issuesUrl ?: "")
+                .put("projectUrl", "https://modrinth.com/project/${details.slug}")
+        )
+    }
+
     suspend fun handleInstallModrinth(serverId: String, body: String): WebApiResult {
         val server = serverRepository.getServer(serverId) ?: return webApiNotFound("Server not found")
         val json = parseWebJsonObject(body)

@@ -102,6 +102,37 @@ internal class DesktopWebPluginHandlers(
                 }
                 DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("results", arr))
             }
+            sub == "details" && method == "GET" -> {
+                val cleanId = (queryParams["projectId"] ?: "").trim()
+                if (!cleanId.matches(Regex("^[A-Za-z0-9_-]{1,128}$"))) {
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid projectId"))
+                    return
+                }
+                val details = runCatching { modrinthApi.getProjectDetails(cleanId) }.getOrNull()
+                if (details == null) {
+                    DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Project details not found on Modrinth."))
+                    return
+                }
+                DesktopWebJsonUtils.sendJson(
+                    out, 200, "OK",
+                    JSONObject()
+                        .put("id", details.id)
+                        .put("slug", details.slug)
+                        .put("title", details.title)
+                        .put("description", details.description)
+                        .put("body", details.body)
+                        .put("iconUrl", details.iconUrl ?: "")
+                        .put("downloads", details.downloads)
+                        .put("followers", details.followers)
+                        .put("categories", JSONArray(details.categories))
+                        .put("loaders", JSONArray(details.loaders))
+                        .put("gameVersions", JSONArray(details.gameVersions))
+                        .put("sourceUrl", details.sourceUrl ?: "")
+                        .put("wikiUrl", details.wikiUrl ?: "")
+                        .put("issuesUrl", details.issuesUrl ?: "")
+                        .put("projectUrl", "https://modrinth.com/project/${details.slug}")
+                )
+            }
             sub == "install" && method == "POST" -> {
                 val j = DesktopWebJsonUtils.parseJson(body)
                 val projectId = j.optString("projectId", "").ifBlank { j.optString("id", "") }.trim()

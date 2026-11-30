@@ -414,6 +414,7 @@ function bindContentEvents() {
       try {
         const res = await apiFetch(`/api/servers/${state.selectedServerId}/plugins/search?q=${encodeURIComponent(q)}`);
         const results = res.results || [];
+        state.modrinthResults = results;
         if (results.length === 0) {
           list.innerHTML = `<div class="player-sub">No results found.</div>`;
           return;
@@ -427,9 +428,18 @@ function bindContentEvents() {
               </div>
               <div class="player-sub" style="margin-top:4px;line-height:1.45;">${escapeHtml(r.description)}</div>
             </div>
-            <button class="btn btn-secondary btn-sm modrinth-install-btn" data-id="${escapeHtml(r.id)}">Install</button>
+            <div class="player-actions">
+              <button type="button" class="btn btn-ghost btn-sm modrinth-details-btn" data-id="${escapeHtml(r.id)}">Details</button>
+              <button type="button" class="btn btn-secondary btn-sm modrinth-install-btn" data-id="${escapeHtml(r.id)}">Install</button>
+            </div>
           </div>
         `).join("");
+        list.querySelectorAll(".modrinth-details-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const hit = (state.modrinthResults || []).find((item) => item.id === b.dataset.id);
+            if (hit) openModrinthDetailsModal(hit);
+          });
+        });
         list.querySelectorAll(".modrinth-install-btn").forEach((b) => {
           b.addEventListener("click", async () => {
             b.disabled = true;
@@ -450,6 +460,29 @@ function bindContentEvents() {
         });
       } catch (err) {
         list.innerHTML = `<div class="player-sub">${escapeHtml(err.message)}</div>`;
+      }
+    });
+
+    $("md-modal-close-btn")?.addEventListener("click", () => $("modrinth-details-modal")?.close());
+    $("md-close-footer-btn")?.addEventListener("click", () => $("modrinth-details-modal")?.close());
+    $("md-install-btn")?.addEventListener("click", async () => {
+      const proj = state.activeModrinthProject;
+      if (!proj || !state.selectedServerId) return;
+      const btn = $("md-install-btn");
+      btn.disabled = true;
+      btn.textContent = "Installing...";
+      try {
+        const ins = await apiFetch(`/api/servers/${state.selectedServerId}/plugins/install`, {
+          method: "POST",
+          body: JSON.stringify({ projectId: proj.id })
+        });
+        showToast(`Installed ${ins.fileName}`);
+        btn.textContent = "Installed";
+        loadPlugins();
+      } catch (err) {
+        showToast(err.message, "error");
+        btn.disabled = false;
+        btn.textContent = "Install";
       }
     });
 }

@@ -1809,6 +1809,37 @@
     </div>
   </dialog>
 
+  <!-- Modrinth Project Details Modal -->
+  <dialog id="modrinth-details-modal" class="m3-dialog-native">
+    <div class="modal-header">
+      <div class="modrinth-details-header">
+        <img id="md-proj-icon" class="modrinth-details-icon hidden" alt="">
+        <div>
+          <h3 id="md-proj-title">Project Details</h3>
+          <p id="md-proj-meta" class="player-sub" style="margin:2px 0 0;"></p>
+        </div>
+      </div>
+      <button id="md-modal-close-btn" class="btn-icon" type="button" aria-label="Close">
+        <svg class="ms-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+
+    <div id="md-loading" class="player-sub" style="padding:18px 0;text-align:center;">Loading project details...</div>
+
+    <div id="md-content" class="hidden">
+      <div id="md-chips" class="modrinth-details-chips"></div>
+      <p id="md-versions" class="player-sub mono hidden" style="margin:0 0 10px;"></p>
+      <p id="md-description" class="modrinth-details-desc"></p>
+      <div id="md-body" class="modrinth-details-body hidden"></div>
+      <div id="md-links" class="modrinth-details-links"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" id="md-close-footer-btn" class="btn btn-ghost">Close</button>
+      <button type="button" id="md-install-btn" class="btn btn-primary">Install</button>
+    </div>
+  </dialog>
+
   <!-- Session Expiry Modal -->
   <dialog id="session-expired-modal" class="m3-dialog-native m3-dialog--sm">
     <div class="modal-header">
