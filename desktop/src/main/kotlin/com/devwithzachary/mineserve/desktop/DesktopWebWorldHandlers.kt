@@ -12,6 +12,7 @@ import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.WebMapPluginType
 import com.devwithzachary.mineserve.net.http.WebHttpUtils
 import com.devwithzachary.mineserve.util.FileStorageUtils
+import com.devwithzachary.mineserve.util.WorldArchiveImporter
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -263,13 +264,18 @@ internal class DesktopWebWorldHandlers(
             serverRepository.createBackup(srv.id, worldOnly = true)
         }
         val levelName = serverRepository.loadServerProperties(srv.id).levelName.ifBlank { "world" }
-        val worldDir = File(serverRepository.getServerDirectory(srv.id), levelName).apply { mkdirs() }
-        val res = FileStorageUtils.extractZipSafe(tmpFile, worldDir, deleteZipAfter = false)
+        val serverDir = serverRepository.getServerDirectory(srv.id)
+        val res = WorldArchiveImporter.importWorldFromZip(
+            serverDir = serverDir,
+            zipFile = tmpFile,
+            levelName = levelName,
+            isBedrockServer = srv.type == com.devwithzachary.mineserve.model.ServerType.BEDROCK_BDS
+        )
         if (res.isFailure) {
             DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", res.exceptionOrNull()?.message ?: "World import failed"))
         } else {
-            userRepository.recordAudit(user, "WORLD_IMPORT", srv.name, "Imported world archive", effectiveIp)
-            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
+            userRepository.recordAudit(user, "WORLD_IMPORT", srv.name, "Imported world archive (${res.getOrDefault(0)} files)", effectiveIp)
+            DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("extractedCount", res.getOrDefault(0)))
         }
     }
 

@@ -376,8 +376,11 @@ class DesktopProcessManager(
             args.addAll(server.jvmArgs.trim().split(Regex("\\s+")))
         }
         val argsFileName = if (DesktopPlatform.isWindows) "win_args.txt" else "unix_args.txt"
+        val checkModLoaderArgs = server.type == ServerType.FORGE ||
+            server.type == ServerType.NEOFORGE ||
+            !File(serverDir, server.jarFileName).exists()
         val unixArgs = File(serverDir, "libraries").takeIf {
-            server.type == ServerType.FORGE || server.type == ServerType.NEOFORGE
+            checkModLoaderArgs
         }?.walkTopDown()?.filter { it.name == argsFileName }?.toList()?.let { candidates ->
             candidates.firstOrNull { it.absolutePath.contains(server.version) }
                 ?: candidates.maxByOrNull { it.lastModified() }

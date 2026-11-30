@@ -21,6 +21,7 @@ All notable changes to the MineServe project will be documented in this file.
 ### What's Fixed
 - Fixed online players not appearing in the Players tab across Java, Bedrock Dedicated Server, Geyser/Floodgate, Velocity, and BungeeCord servers, and fixed live player list syncing and Viewer access in the web admin panel.
 - Fixed Windows updates risking existing server data by moving user servers and settings out of the Windows installation folder with automatic migration from older installs.
+- Fixed world and server `.zip` imports on desktop and the web admin panel failing to unwrap nested folders, replace old world files, or detect non-server archives clearly.
 
 ## [1.9.0] - 2026-11-27
 

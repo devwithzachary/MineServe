@@ -141,130 +141,23 @@ object WorldManager {
         levelName: String = "world",
         onProgress: (status: String, percent: Int) -> Unit = { _, _ -> }
     ): Result<String> = withContext(Dispatchers.IO) {
-        try {
-            onProgress("Analyzing world archive contents...", 25)
-
-            // Inspect archive entries
-            var hasLevelDat = false
-            var levelDatPath: String? = null
-            var hasBedrockDb = false
-            var hasJavaRegion = false
-
-            ZipInputStream(BufferedInputStream(FileInputStream(zipFile))).use { zipIn ->
-                var entry = zipIn.nextEntry
-                while (entry != null) {
-                    val name = entry.name.replace('\\', '/')
-                    if (name.endsWith("level.dat")) {
-                        hasLevelDat = true
-                        if (levelDatPath == null) {
-                            levelDatPath = name
-                        }
-                    }
-                    if (name.contains("/db/") || name.startsWith("db/")) {
-                        hasBedrockDb = true
-                    }
-                    if (name.contains("/region/") || name.startsWith("region/")) {
-                        hasJavaRegion = true
-                    }
-                    zipIn.closeEntry()
-                    entry = zipIn.nextEntry
-                }
+        val result = com.devwithzachary.mineserve.util.WorldArchiveImporter.importWorldFromZip(
+            serverDir = serverDir,
+            zipFile = zipFile,
+            levelName = levelName,
+            isBedrockServer = false,
+            onProgress = onProgress
+        )
+        result.fold(
+            onSuccess = { extractedCount ->
+                onProgress("World imported successfully! ($extractedCount files)", 100)
+                Result.success("World imported successfully ($extractedCount files extracted).")
+            },
+            onFailure = { e ->
+                Log.e(TAG, "Failed importing world", e)
+                Result.failure(e)
             }
-
-            // Bedrock detection: if has db/ but no region/, it's Bedrock
-            if (hasBedrockDb && !hasJavaRegion) {
-                return@withContext Result.failure(
-                    Exception(
-                        "This archive is in Minecraft Bedrock (LevelDB) format. MineServe runs Java Edition servers which require Anvil (.mca) region files. You can convert it using Chunker (chunker.app) or similar tools before importing."
-                    )
-                )
-            }
-
-            if (!hasLevelDat && !hasJavaRegion) {
-                return@withContext Result.failure(
-                    Exception("The selected archive does not appear to be a valid Minecraft world (missing level.dat or region directory).")
-                )
-            }
-
-            // Determine root prefix inside zip
-            val rootPrefix = if (levelDatPath != null && levelDatPath.contains("/")) {
-                levelDatPath.substringBeforeLast("/") + "/"
-            } else {
-                ""
-            }
-
-            onProgress("Clearing existing world data...", 40)
-            val targetWorldDir = DimensionType.OVERWORLD.getDimensionDir(serverDir, levelName)
-            if (targetWorldDir.exists()) {
-                targetWorldDir.deleteRecursively()
-            }
-            targetWorldDir.mkdirs()
-
-            // Also clean Nether and End if replacing world
-            val netherDir = DimensionType.NETHER.getDimensionDir(serverDir, levelName)
-            if (netherDir.exists() && netherDir != targetWorldDir) {
-                netherDir.deleteRecursively()
-            }
-            val endDir = DimensionType.THE_END.getDimensionDir(serverDir, levelName)
-            if (endDir.exists() && endDir != targetWorldDir) {
-                endDir.deleteRecursively()
-            }
-
-            onProgress("Extracting world files...", 60)
-
-            var extractedCount = 0
-            ZipInputStream(BufferedInputStream(FileInputStream(zipFile))).use { zipIn ->
-                var entry = zipIn.nextEntry
-                while (entry != null) {
-                    val rawName = entry.name.replace('\\', '/')
-
-                    if (rootPrefix.isEmpty() || rawName.startsWith(rootPrefix)) {
-                        val relPath = if (rootPrefix.isNotEmpty()) rawName.removePrefix(rootPrefix) else rawName
-                        if (relPath.isNotEmpty()) {
-                            val destFile = File(targetWorldDir, relPath)
-                            if (entry.isDirectory) {
-                                destFile.mkdirs()
-                            } else {
-                                destFile.parentFile?.mkdirs()
-                                FileOutputStream(destFile).use { out ->
-                                    zipIn.copyTo(out)
-                                }
-                                extractedCount++
-                            }
-                        }
-                    } else if (rawName.startsWith("world_nether/") || rawName.contains("_nether/")) {
-                        val netherDest = File(serverDir, "world_nether")
-                        val cleanRel = rawName.substringAfter("/")
-                        if (cleanRel.isNotEmpty()) {
-                            val dest = File(netherDest, cleanRel)
-                            if (entry.isDirectory) dest.mkdirs() else {
-                                dest.parentFile?.mkdirs()
-                                FileOutputStream(dest).use { zipIn.copyTo(it) }
-                            }
-                        }
-                    } else if (rawName.startsWith("world_the_end/") || rawName.contains("_the_end/")) {
-                        val endDest = File(serverDir, "world_the_end")
-                        val cleanRel = rawName.substringAfter("/")
-                        if (cleanRel.isNotEmpty()) {
-                            val dest = File(endDest, cleanRel)
-                            if (entry.isDirectory) dest.mkdirs() else {
-                                dest.parentFile?.mkdirs()
-                                FileOutputStream(dest).use { zipIn.copyTo(it) }
-                            }
-                        }
-                    }
-
-                    zipIn.closeEntry()
-                    entry = zipIn.nextEntry
-                }
-            }
-
-            onProgress("World imported successfully! ($extractedCount files)", 100)
-            Result.success("World imported successfully ($extractedCount files extracted).")
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed importing world", e)
-            Result.failure(e)
-        }
+        )
     }
 
     /**

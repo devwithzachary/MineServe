@@ -6,6 +6,7 @@ import com.devwithzachary.mineserve.core.CoreLog
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.util.FileStorageUtils
+import com.devwithzachary.mineserve.util.ServerArchiveImporter
 import com.devwithzachary.mineserve.util.ServerModFilter
 import java.io.BufferedInputStream
 import java.io.File
@@ -208,42 +209,30 @@ internal class DesktopWebProvisioningHandlers(
             eulaAccepted = true
         )
         val dir = serverRepository.getServerDirectory(srv.id)
-        val res = FileStorageUtils.extractZipSafe(zipFile, dir, deleteZipAfter = false)
-        if (res.isFailure) {
+        val res = ServerArchiveImporter.importServerZip(
+            zipFile = zipFile,
+            targetServerDir = dir,
+            requestedType = type,
+            bedrockBinaryName = DesktopPlatform.bedrockBinaryName
+        )
+        val info = res.getOrElse { err ->
             serverRepository.deleteServer(srv.id)
-            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", res.exceptionOrNull()?.message ?: "Failed to extract zip"))
+            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Failed to import server zip"))
             return
         }
-        val topEntries = dir.listFiles()?.filter { it.name != "__MACOSX" } ?: emptyList()
-        if (topEntries.size == 1 && topEntries.first().isDirectory) {
-            val inner = topEntries.first()
-            inner.listFiles()?.forEach { child ->
-                val target = File(dir, child.name)
-                if (!child.renameTo(target)) {
-                    if (child.isDirectory) child.copyRecursively(target, overwrite = true) else child.copyTo(target, overwrite = true)
-                    child.deleteRecursively()
-                }
-            }
-            inner.deleteRecursively()
+        val nextType = info.detectedType ?: srv.type
+        if (info.jarFileName != srv.jarFileName || nextType != srv.type) {
+            serverRepository.updateServer(srv.copy(jarFileName = info.jarFileName, type = nextType))
         }
-        val detectedJar = if (type == ServerType.BEDROCK_BDS) {
-            DesktopPlatform.bedrockBinaryName
-        } else {
-            val jars = dir.listFiles()?.filter { it.isFile && it.name.endsWith(".jar", ignoreCase = true) } ?: emptyList()
-            (jars.firstOrNull { it.name.equals("server.jar", ignoreCase = true) } ?: jars.firstOrNull())?.name ?: "server.jar"
-        }
-        if (detectedJar != srv.jarFileName) {
-            serverRepository.updateServer(srv.copy(jarFileName = detectedJar))
-        }
-        userRepository.recordAudit(user, "SERVER_IMPORT", srv.name, "Imported zip ($detectedJar)", effectiveIp)
+        userRepository.recordAudit(user, "SERVER_IMPORT", srv.name, "Imported zip (${info.jarFileName})", effectiveIp)
         DesktopWebJsonUtils.sendJson(
             out, 200, "OK",
             JSONObject()
                 .put("success", true)
                 .put("serverId", srv.id)
                 .put("name", srv.name)
-                .put("jarFileName", detectedJar)
-                .put("extractedCount", res.getOrDefault(0))
+                .put("jarFileName", info.jarFileName)
+                .put("extractedCount", info.extractedCount)
         )
     }
 

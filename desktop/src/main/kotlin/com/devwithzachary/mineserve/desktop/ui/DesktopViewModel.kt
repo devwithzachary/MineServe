@@ -34,6 +34,7 @@ import com.devwithzachary.mineserve.repository.ConsoleMacroStore
 import com.devwithzachary.mineserve.repository.PlayerListStore
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import com.devwithzachary.mineserve.util.ServerModFilter
+import com.devwithzachary.mineserve.util.WorldArchiveImporter
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.io.BufferedInputStream
@@ -1038,8 +1039,12 @@ class DesktopViewModel(
             serverRepository.createBackup(srv.id, worldOnly = true)
             val serverDir = serverRepository.getServerDirectory(srv.id)
             val levelName = serverRepository.loadServerProperties(srv.id).levelName.ifBlank { "world" }
-            val worldDir = File(serverDir, levelName).apply { mkdirs() }
-            FileStorageUtils.extractZipSafe(archiveFile, worldDir, deleteZipAfter = false).fold(
+            WorldArchiveImporter.importWorldFromZip(
+                serverDir = serverDir,
+                zipFile = archiveFile,
+                levelName = levelName,
+                isBedrockServer = srv.type == com.devwithzachary.mineserve.model.ServerType.BEDROCK_BDS
+            ).fold(
                 onSuccess = { count ->
                     refreshWorldSummary(srv)
                     showToast("Imported world ($count files extracted)")

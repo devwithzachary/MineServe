@@ -44,6 +44,7 @@ import com.devwithzachary.mineserve.desktop.ui.DesktopModal
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.util.FileStorageUtils
+import com.devwithzachary.mineserve.util.ServerArchiveImporter
 import kotlinx.coroutines.launch
 import java.awt.FileDialog
 import java.awt.Frame
@@ -245,37 +246,26 @@ internal fun ImportServerZipModal(viewModel: DesktopViewModel) {
                                 eulaAccepted = true
                             )
                             val dir = viewModel.serverRepository.getServerDirectory(srv.id)
-                            val res = FileStorageUtils.extractZipSafe(zip, dir, deleteZipAfter = false)
-                            if (res.isFailure) {
+                            val res = ServerArchiveImporter.importServerZip(
+                                zipFile = zip,
+                                targetServerDir = dir,
+                                requestedType = type,
+                                bedrockBinaryName = com.devwithzachary.mineserve.desktop.DesktopPlatform.bedrockBinaryName
+                            )
+                            val info = res.getOrElse { err ->
                                 viewModel.serverRepository.deleteServer(srv.id)
-                                viewModel.showToast("Import failed: ${res.exceptionOrNull()?.message ?: "Unable to extract zip"}")
+                                viewModel.showToast(err.message ?: "Unable to import server archive")
                                 return@launch
                             }
-                            val topEntries = dir.listFiles()?.filter { it.name != "__MACOSX" } ?: emptyList()
-                            if (topEntries.size == 1 && topEntries.first().isDirectory) {
-                                val inner = topEntries.first()
-                                inner.listFiles()?.forEach { child ->
-                                    val target = File(dir, child.name)
-                                    if (!child.renameTo(target)) {
-                                        if (child.isDirectory) child.copyRecursively(target, overwrite = true) else child.copyTo(target, overwrite = true)
-                                        child.deleteRecursively()
-                                    }
-                                }
-                                inner.deleteRecursively()
+                            val nextType = info.detectedType ?: srv.type
+                            if (info.jarFileName != srv.jarFileName || nextType != srv.type) {
+                                viewModel.serverRepository.updateServer(
+                                    srv.copy(jarFileName = info.jarFileName, type = nextType)
+                                )
                             }
-                            val detectedJar = if (type == ServerType.BEDROCK_BDS) {
-                                com.devwithzachary.mineserve.desktop.DesktopPlatform.bedrockBinaryName
-                            } else {
-                                val jars = dir.listFiles()?.filter { it.isFile && it.name.endsWith(".jar", ignoreCase = true) } ?: emptyList()
-                                (jars.firstOrNull { it.name.equals("server.jar", ignoreCase = true) } ?: jars.firstOrNull())?.name ?: "server.jar"
-                            }
-                            if (detectedJar != srv.jarFileName) {
-                                viewModel.serverRepository.updateServer(srv.copy(jarFileName = detectedJar))
-                            }
-                            File(dir, "eula.txt").writeText("eula=true\n")
                             viewModel.selectServer(srv.id)
                             viewModel.openModal(DesktopModal.NONE)
-                            viewModel.showToast("Imported ${srv.name} ($detectedJar)!")
+                            viewModel.showToast("Imported ${srv.name} (${info.jarFileName})!")
                         } finally {
                             busy = false
                         }

@@ -305,6 +305,10 @@ object MineServeAboutData {
                 PlatformChangelogHighlight(
                     text = "Fixed Windows updates risking existing server data by moving user servers and settings out of the Windows installation folder with automatic migration from older installs.",
                     platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Fixed world and server .zip imports on desktop and the web admin panel failing to unwrap nested folders, replace old world files, or detect non-server archives clearly.",
+                    platform = ChangelogPlatform.ALL
                 )
             )
         ),
