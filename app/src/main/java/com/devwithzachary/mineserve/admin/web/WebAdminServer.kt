@@ -1209,6 +1209,20 @@ class WebAdminServer(
                         return true
                     }
 
+                    // POST /api/servers/{id}/files/duplicate
+                    if (fileAction == "duplicate" && method == "POST") {
+                        val jsonBody = runCatching { JSONObject(if (body.isBlank()) "{}" else body) }.getOrDefault(JSONObject())
+                        val targetPath = jsonBody.optString("path", "").trim()
+                        if (targetPath.isBlank()) {
+                            sendResponse(out, 400, "Bad Request", "application/json", JSONObject().put("error", "File path is required.").toString().toByteArray(Charsets.UTF_8))
+                            return true
+                        }
+                        val ok = serverRepository.duplicateFile(serverId, targetPath)
+                        if (ok) userRepository.recordAudit(currentUser, "FILE_DUPLICATE", server.name, targetPath, effectiveIp)
+                        sendResponse(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", "application/json", JSONObject().put("success", ok).toString().toByteArray(Charsets.UTF_8))
+                        return true
+                    }
+
                     // POST /api/servers/{id}/files/unzip
                     if (fileAction == "unzip" && method == "POST") {
                         val jsonBody = runCatching { JSONObject(if (body.isBlank()) "{}" else body) }.getOrDefault(JSONObject())

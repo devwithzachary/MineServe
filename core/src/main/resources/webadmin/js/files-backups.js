@@ -23,6 +23,7 @@ async function loadFiles(path = "") {
     const iconFile = `<svg class="ms-icon ms-icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M6 22q-.825 0-1.412-.587T4 20V4q0-.825.588-1.412T6 2h8l6 6v12q0 .825-.587 1.413T18 22zm7-13h5l-5-5z"/></svg>`;
     const iconDownload = `<svg class="ms-icon ms-icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="m12 16l-5-5l1.4-1.45l2.6 2.6V4h2v8.15l2.6-2.6L17 11zm-6 4q-.825 0-1.412-.587T4 18v-3h2v3h12v-3h2v3q0 .825-.587 1.413T18 20z"/></svg>`;
     const iconExtract = `<svg class="ms-icon ms-icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M11 16V7.85l-2.6 2.6L7 9l5-5l5 5l-1.4 1.45l-2.6-2.6V16zm-5 4q-.825 0-1.412-.587T4 18v-3h2v3h12v-3h2v3q0 .825-.587 1.413T18 20z"/></svg>`;
+    const iconCopy = `<svg class="ms-icon ms-icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M9 18q-.825 0-1.412-.587T7 16V4q0-.825.588-1.412T9 2h9q.825 0 1.413.588T20 4v12q0 .825-.587 1.413T18 18zm0-2h9V4H9zm-4 6q-.825 0-1.412-.587T3 20V6h2v14h11v2z"/></svg>`;
     const iconEdit = `<svg class="ms-icon ms-icon--sm" viewBox="0 0 24 24" fill="currentColor"><path d="M3 21v-4.25L16.2 3.575q.3-.275.663-.425t.762-.15t.775.15t.65.45L20.425 5q.3.275.438.65T21 6.4q0 .4-.137.763t-.438.662L7.25 21zM17.6 7.8L19 6.4L17.6 5l-1.4 1.4z"/></svg>`;
     const iconDelete = `<svg class="ms-icon ms-icon--sm ms-icon--error" viewBox="0 0 24 24" fill="currentColor"><path d="M7 21q-.825 0-1.412-.587T5 19V6H4V4h5V3h6v1h5v2h-1v13q0 .825-.587 1.413T17 21zm2-4h2V8H9zm4 0h2V8h-2z"/></svg>`;
 
@@ -38,6 +39,7 @@ async function loadFiles(path = "") {
           <span>${f.isDirectory ? "Folder" : formatSize(f.sizeBytes)}</span>
           ${!f.isDirectory ? `<a class="btn-icon" href="/api/servers/${encodeURIComponent(state.selectedServerId)}/files/download?path=${encodeURIComponent(f.relativePath)}" download title="Download">${iconDownload}</a>` : ""}
           ${isZip ? `<button type="button" class="btn-icon file-unzip-btn" data-path="${escapeHtml(f.relativePath)}" title="Unzip Archive">${iconExtract}</button>` : ""}
+          ${!f.isDirectory ? `<button type="button" class="btn-icon file-dup-btn" data-path="${escapeHtml(f.relativePath)}" title="Duplicate">${iconCopy}</button>` : ""}
           <button type="button" class="btn-icon file-rename-btn" data-path="${escapeHtml(f.relativePath)}" data-name="${escapeHtml(f.name)}" title="Rename">${iconEdit}</button>
           <button type="button" class="btn-icon file-del-btn" data-path="${escapeHtml(f.relativePath)}" title="Delete">${iconDelete}</button>
         </div>
@@ -54,6 +56,22 @@ async function loadFiles(path = "") {
           openFileEditor(rel);
         } else {
           showToast("Binary or large file cannot be edited in browser (use Download)", "error");
+        }
+      });
+    });
+
+    list.querySelectorAll(".file-dup-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const rel = btn.dataset.path;
+        try {
+          const res = await apiFetch(`/api/servers/${state.selectedServerId}/files/duplicate`, {
+            method: "POST",
+            body: JSON.stringify({ path: rel })
+          });
+          showToast(res.fileName ? `Duplicated as ${res.fileName}` : "File duplicated");
+          loadFiles(state.currentPath);
+        } catch (e) {
+          showToast(e.message, "error");
         }
       });
     });

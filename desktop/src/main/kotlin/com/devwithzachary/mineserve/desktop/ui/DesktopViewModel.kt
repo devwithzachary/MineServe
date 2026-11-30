@@ -571,6 +571,17 @@ class DesktopViewModel(
         }
     }
 
+    fun duplicateEntry(relativePath: String) {
+        val sid = _selectedServerId.value ?: return
+        val created = serverRepository.duplicateFile(sid, relativePath)
+        if (created != null) {
+            loadDirectory(sid, _currentFilePath.value)
+            showToast("Duplicated as ${created.name}")
+        } else {
+            showToast("Duplicate failed")
+        }
+    }
+
     fun deleteEntry(relativePath: String) {
         val sid = _selectedServerId.value ?: return
         if (serverRepository.deleteFileOrDirectory(sid, relativePath)) {

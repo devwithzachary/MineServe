@@ -103,4 +103,32 @@ class CoreUtilitiesTest {
         assertNotNull(WebHttpUtils.loadWebAdminAsset("js/core.js"))
         assertNull(WebHttpUtils.loadWebAdminAsset("does-not-exist.txt"))
     }
+
+    @Test
+    fun duplicateFileSafeCreatesNumberedCopiesInsideRootOnly() {
+        val root = Files.createTempDirectory("mineserve_dup_test").toFile()
+        val outside = Files.createTempFile("mineserve_outside", ".txt").toFile()
+        try {
+            val original = File(root, "config.yml").apply { writeText("port: 25565\n") }
+            val copy1 = FileStorageUtils.duplicateFileSafe(root, original)
+            val copy2 = FileStorageUtils.duplicateFileSafe(root, original)
+            assertNotNull(copy1)
+            assertNotNull(copy2)
+            assertEquals("config_copy.yml", copy1!!.name)
+            assertEquals("config_copy2.yml", copy2!!.name)
+            assertEquals("port: 25565\n", copy1.readText())
+            assertEquals("port: 25565\n", copy2.readText())
+
+            val extensionless = File(root, "README").apply { writeText("hi") }
+            val copyExtless = FileStorageUtils.duplicateFileSafe(root, extensionless)
+            assertEquals("README_copy", copyExtless?.name)
+
+            val folder = File(root, "plugins").apply { mkdirs() }
+            assertNull(FileStorageUtils.duplicateFileSafe(root, folder))
+            assertNull(FileStorageUtils.duplicateFileSafe(root, outside))
+        } finally {
+            outside.delete()
+            root.deleteRecursively()
+        }
+    }
 }

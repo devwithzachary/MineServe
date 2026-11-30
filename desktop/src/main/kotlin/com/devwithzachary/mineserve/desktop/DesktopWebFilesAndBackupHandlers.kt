@@ -251,6 +251,16 @@ internal class DesktopWebFilesAndBackupHandlers(
                 if (ok) userRepository.recordAudit(currentUser, "FILE_RENAME", server.name, j.optString("path", ""), effectiveIp)
                 DesktopWebJsonUtils.sendJson(out, if (ok) 200 else 400, if (ok) "OK" else "Bad Request", JSONObject().put("success", ok))
             }
+            fileAction == "duplicate" && method == "POST" -> {
+                val targetPath = DesktopWebJsonUtils.parseJson(body).optString("path", "").trim()
+                val created = if (targetPath.isNotBlank()) serverRepository.duplicateFile(server.id, targetPath) else null
+                if (created != null) {
+                    userRepository.recordAudit(currentUser, "FILE_DUPLICATE", server.name, "$targetPath -> ${created.name}", effectiveIp)
+                    DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("fileName", created.name))
+                } else {
+                    DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("success", false).put("error", "Failed to duplicate file."))
+                }
+            }
             fileAction == "delete" && method == "POST" -> {
                 val j = DesktopWebJsonUtils.parseJson(body)
                 val ok = serverRepository.deleteFileOrDirectory(server.id, j.optString("path", ""))

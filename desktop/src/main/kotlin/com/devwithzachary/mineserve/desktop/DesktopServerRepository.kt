@@ -218,6 +218,11 @@ class DesktopServerRepository(
         return src.renameTo(dst)
     }
 
+    fun duplicateFile(serverId: String, relativePath: String): File? {
+        val src = resolveSafeFile(serverId, relativePath) ?: return null
+        return FileStorageUtils.duplicateFileSafe(getServerDirectory(serverId), src)
+    }
+
     fun deleteFileOrDirectory(serverId: String, relativePath: String): Boolean {
         val target = resolveSafeFile(serverId, relativePath) ?: return false
         if (target.canonicalPath == getServerDirectory(serverId).canonicalPath) return false

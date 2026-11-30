@@ -168,5 +168,23 @@ object FileStorageUtils {
             }
         }
     }
+
+    fun duplicateFileSafe(rootDir: File, source: File): File? {
+        if (!source.exists() || !source.isFile || !isPathInside(source, rootDir)) return null
+        return runCatching {
+            val parent = source.parentFile ?: rootDir
+            val nameWithoutExt = source.nameWithoutExtension
+            val ext = if (source.extension.isNotBlank()) ".${source.extension}" else ""
+            var copyIndex = 1
+            var destFile = File(parent, "${nameWithoutExt}_copy$ext")
+            while (destFile.exists()) {
+                copyIndex++
+                destFile = File(parent, "${nameWithoutExt}_copy$copyIndex$ext")
+            }
+            if (!isPathInside(destFile, rootDir)) return null
+            source.copyTo(destFile)
+            destFile
+        }.getOrNull()
+    }
 }
 

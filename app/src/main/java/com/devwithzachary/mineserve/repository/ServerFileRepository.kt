@@ -138,18 +138,7 @@ class ServerFileRepository(
         try {
             val serverDir = resolveSafePath(serverId, "", allowRoot = true) ?: return@withContext false
             val source = resolveSafePath(serverId, relativePath, allowRoot = false) ?: return@withContext false
-            if (!source.exists() || source.isDirectory) return@withContext false
-            val parent = source.parentFile ?: serverDir
-            val nameWithoutExt = source.nameWithoutExtension
-            val ext = if (source.extension.isNotBlank()) ".${source.extension}" else ""
-            var copyIndex = 1
-            var destFile = File(parent, "${nameWithoutExt}_copy$ext")
-            while (destFile.exists()) {
-                copyIndex++
-                destFile = File(parent, "${nameWithoutExt}_copy$copyIndex$ext")
-            }
-            source.copyTo(destFile)
-            true
+            FileStorageUtils.duplicateFileSafe(serverDir, source) != null
         } catch (e: Exception) {
             Log.e(TAG, "Failed duplicating $relativePath in $serverId", e)
             false

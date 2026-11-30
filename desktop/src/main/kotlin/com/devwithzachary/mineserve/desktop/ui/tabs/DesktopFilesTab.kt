@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
@@ -375,6 +376,19 @@ fun DesktopFilesTab(
                                             modifier = Modifier.height(28.dp)
                                         ) {
                                             Text("Unzip", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                    if (!entry.isDirectory) {
+                                        IconButton(
+                                            onClick = { viewModel.duplicateEntry(entry.relativePath) },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.ContentCopy,
+                                                contentDescription = "Duplicate",
+                                                tint = colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(16.dp)
+                                            )
                                         }
                                     }
                                     IconButton(
