@@ -15,18 +15,7 @@ class ConsolePreferences(context: Context) {
         private const val KEY_HISTORY_JSON = "command_history_json"
         private const val MAX_HISTORY = 60
 
-        val DEFAULT_MACROS = listOf(
-            ConsoleMacro(id = "1", label = "Day", command = "/time set day", autoExecute = true),
-            ConsoleMacro(id = "2", label = "Clear Weather", command = "/weather clear", autoExecute = true),
-            ConsoleMacro(id = "3", label = "Save World", command = "/save-all", autoExecute = true),
-            ConsoleMacro(id = "4", label = "Check TPS", command = "/tps", autoExecute = true),
-            ConsoleMacro(id = "5", label = "Whitelist ON", command = "/whitelist on", autoExecute = true),
-            ConsoleMacro(id = "6", label = "OP Player", command = "/op ", autoExecute = false),
-            ConsoleMacro(id = "7", label = "Creative", command = "/gamemode creative ", autoExecute = false),
-            ConsoleMacro(id = "8", label = "Survival", command = "/gamemode survival ", autoExecute = false),
-            ConsoleMacro(id = "9", label = "Broadcast", command = "/say Hello World!", autoExecute = false),
-            ConsoleMacro(id = "10", label = "Stop Server", command = "/stop", autoExecute = true)
-        )
+        val DEFAULT_MACROS = ConsoleMacroStore.DEFAULT_MACROS
     }
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

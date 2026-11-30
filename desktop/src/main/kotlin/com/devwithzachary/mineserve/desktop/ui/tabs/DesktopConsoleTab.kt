@@ -14,18 +14,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.ConsoleTerminalPane
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
+import com.devwithzachary.mineserve.model.ConsoleMacro
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.QuickFixType
 import com.devwithzachary.mineserve.model.ServerMetrics
@@ -67,6 +73,28 @@ fun DesktopConsoleTab(
     val onlinePlayers = metrics?.onlinePlayers ?: emptyList()
     val commandSuggestions = remember(commandText, onlinePlayers) {
         MinecraftCommandRegistry.getSuggestions(commandText, onlinePlayers)
+    }
+
+    val macros by viewModel.consoleMacros.collectAsState()
+    var showMacroEditor by remember { mutableStateOf(false) }
+
+    fun executeMacro(macro: ConsoleMacro) {
+        if (macro.autoExecute) {
+            viewModel.processManager.sendCommand(server.id, macro.command)
+            viewModel.showToast("Sent: ${macro.command}")
+        } else {
+            commandText = macro.command
+            historyIndex = -1
+        }
+    }
+
+    if (showMacroEditor) {
+        DesktopMacroEditorDialog(
+            macros = macros,
+            onSave = { viewModel.saveConsoleMacros(it) },
+            onResetDefaults = { viewModel.resetConsoleMacros() },
+            onDismiss = { showMacroEditor = false }
+        )
     }
 
     fun submitCommand() {
@@ -241,10 +269,57 @@ fun DesktopConsoleTab(
                     onSendCommand = { submitCommand() },
                     emptyPlaceholder = "[MineServe] Server console ready. Press Start to launch ${server.name}.",
                     commandPlaceholder = "Enter server command (e.g. say Hello, list, op Steve, save-all)...",
-                    quickCommands = listOf("save-all", "list", "time set day", "weather clear"),
-                    onQuickCommandClick = { cmd ->
-                        viewModel.processManager.sendCommand(server.id, cmd)
-                        viewModel.showToast("Sent: $cmd")
+                    macroBarContent = {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            item {
+                                SuggestionChip(
+                                    onClick = {
+                                        viewModel.refreshConsoleMacros()
+                                        showMacroEditor = true
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Tune,
+                                            contentDescription = "Customize Macros",
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = "Macros",
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    },
+                                    shape = ShapeDefaults.Small,
+                                    colors = SuggestionChipDefaults.suggestionChipColors(
+                                        containerColor = colorScheme.primaryContainer,
+                                        labelColor = colorScheme.onPrimaryContainer,
+                                        iconContentColor = colorScheme.onPrimaryContainer
+                                    ),
+                                    border = null
+                                )
+                            }
+                            items(macros, key = { it.id }) { macro ->
+                                SuggestionChip(
+                                    onClick = { executeMacro(macro) },
+                                    label = {
+                                        Text(
+                                            text = macro.label,
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    },
+                                    shape = ShapeDefaults.Small,
+                                    colors = SuggestionChipDefaults.suggestionChipColors(
+                                        containerColor = colorScheme.surfaceContainerHigh,
+                                        labelColor = colorScheme.onSurface
+                                    ),
+                                    border = null
+                                )
+                            }
+                        }
                     },
                     commandSuggestions = commandSuggestions,
                     onCommandSuggestionClick = { suggestion ->
@@ -274,21 +349,49 @@ fun DesktopConsoleTab(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     MineServeCard(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = "Quick Commands",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            QuickCommandButton("save-all", Modifier.weight(1f)) { viewModel.processManager.sendCommand(server.id, "save-all") }
-                            QuickCommandButton("list", Modifier.weight(1f)) { viewModel.processManager.sendCommand(server.id, "list") }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Quick Commands",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onSurface
+                            )
+                            TextButton(
+                                onClick = {
+                                    viewModel.refreshConsoleMacros()
+                                    showMacroEditor = true
+                                },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                            ) {
+                                Text("Customize", style = MaterialTheme.typography.labelMedium)
+                            }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            QuickCommandButton("time set day", Modifier.weight(1f)) { viewModel.processManager.sendCommand(server.id, "time set day") }
-                            QuickCommandButton("weather clear", Modifier.weight(1f)) { viewModel.processManager.sendCommand(server.id, "weather clear") }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        val topMacros = macros.take(4)
+                        if (topMacros.isEmpty()) {
+                            Text(
+                                text = "Add custom macros to pin shortcuts here.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            topMacros.chunked(2).forEachIndexed { rowIdx, pair ->
+                                if (rowIdx > 0) Spacer(modifier = Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    pair.forEach { macro ->
+                                        QuickCommandButton(macro.label, Modifier.weight(1f)) {
+                                            executeMacro(macro)
+                                        }
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
                         }
                     }
 

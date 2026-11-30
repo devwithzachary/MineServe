@@ -133,6 +133,124 @@ function renderConsoleAutocomplete() {
   bar.classList.remove("hidden");
 }
 
+async function loadConsoleMacros() {
+  try {
+    const data = await apiFetch("/api/macros");
+    state.consoleMacros = Array.isArray(data.macros) ? data.macros : [];
+    renderConsoleMacros();
+  } catch (err) {
+    console.warn("Failed to load console macros", err);
+  }
+}
+
+function renderConsoleMacros() {
+  const bar = $("console-quick-chips");
+  if (!bar) return;
+  bar.textContent = "";
+
+  const tuneBtn = document.createElement("button");
+  tuneBtn.type = "button";
+  tuneBtn.className = "console-quick-chip console-quick-chip--primary";
+  tuneBtn.textContent = "Macros";
+  tuneBtn.addEventListener("click", openMacroEditorModal);
+  bar.appendChild(tuneBtn);
+
+  const macros = Array.isArray(state.consoleMacros) ? state.consoleMacros : [];
+  macros.forEach((macro) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "console-quick-chip";
+    btn.textContent = macro.label;
+    btn.title = macro.command;
+    btn.addEventListener("click", async () => {
+      if (!state.selectedServerId) return;
+      if (macro.autoExecute) {
+        try {
+          await apiFetch(`/api/servers/${state.selectedServerId}/console`, {
+            method: "POST",
+            body: JSON.stringify({ command: macro.command })
+          });
+          showToast(`Sent: ${macro.command}`);
+          setTimeout(loadConsole, 200);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      } else {
+        const input = $("console-input");
+        if (input) {
+          input.value = macro.command;
+          input.focus();
+          renderConsoleAutocomplete();
+        }
+      }
+    });
+    bar.appendChild(btn);
+  });
+}
+
+async function saveConsoleMacros(macros) {
+  const data = await apiFetch("/api/macros", {
+    method: "POST",
+    body: JSON.stringify({ macros })
+  });
+  state.consoleMacros = Array.isArray(data.macros) ? data.macros : [];
+  renderConsoleMacros();
+  renderMacroEditorList();
+}
+
+function renderMacroEditorList() {
+  const list = $("macro-editor-list");
+  if (!list) return;
+  const macros = Array.isArray(state.consoleMacros) ? state.consoleMacros : [];
+  list.textContent = "";
+  if (macros.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "player-sub";
+    empty.textContent = "No macros configured. Add one below or click Reset.";
+    list.appendChild(empty);
+    return;
+  }
+  macros.forEach((macro) => {
+    const row = document.createElement("div");
+    row.className = "macro-editor-row";
+
+    const info = document.createElement("div");
+    info.style.minWidth = "0";
+    info.style.flex = "1";
+
+    const title = document.createElement("strong");
+    title.textContent = macro.label;
+    info.appendChild(title);
+
+    const sub = document.createElement("div");
+    sub.className = "player-sub mono";
+    sub.textContent = `${macro.command} (${macro.autoExecute ? "auto-run" : "fill input"})`;
+    info.appendChild(sub);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn btn-danger btn-sm";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", async () => {
+      try {
+        await saveConsoleMacros(macros.filter((m) => m.id !== macro.id));
+        showToast(`Deleted macro "${macro.label}"`);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    row.appendChild(info);
+    row.appendChild(delBtn);
+    list.appendChild(row);
+  });
+}
+
+function openMacroEditorModal() {
+  renderMacroEditorList();
+  $("macro-editor-modal")?.showModal();
+}
+
 async function loadCrashReport(explicitClick = false) {
   const banner = $("crash-diagnosis-banner");
   if (!state.selectedServerId || !banner) return;

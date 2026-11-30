@@ -265,12 +265,7 @@
             </div>
             <div id="crash-diagnosis-banner" class="crash-banner hidden" role="alert"></div>
             <div id="console-output" class="console-output"></div>
-            <div id="console-quick-chips" class="console-quick-chips">
-              <button type="button" class="console-quick-chip" data-cmd="save-all">save-all</button>
-              <button type="button" class="console-quick-chip" data-cmd="list">list</button>
-              <button type="button" class="console-quick-chip" data-cmd="time set day">time set day</button>
-              <button type="button" class="console-quick-chip" data-cmd="weather clear">weather clear</button>
-            </div>
+            <div id="console-quick-chips" class="console-quick-chips"></div>
             <div id="console-autocomplete" class="console-autocomplete hidden" role="listbox" aria-label="Command suggestions"></div>
             <form id="console-form" class="console-input-bar">
               <input type="text" id="console-input" placeholder="Enter server command (e.g. say Hello, list, op Steve, save-all)..." autocomplete="off">
@@ -1843,6 +1838,40 @@
       <button type="button" id="md-close-footer-btn" class="btn btn-ghost">Close</button>
       <button type="button" id="md-install-btn" class="btn btn-primary">Install</button>
     </div>
+  </dialog>
+
+  <!-- Custom Console Macros Modal -->
+  <dialog id="macro-editor-modal" class="m3-dialog-native m3-dialog--sm">
+    <div class="modal-header">
+      <div>
+        <h3>Custom Console Macros</h3>
+        <p class="player-sub" style="margin:2px 0 0;">Quick shortcuts above the console terminal.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <button type="button" id="macro-reset-btn" class="btn btn-ghost btn-sm">Reset</button>
+        <button id="macro-modal-close-btn" class="btn-icon" type="button" aria-label="Close">
+          <svg class="ms-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="macro-editor-list" class="macro-editor-list"></div>
+
+    <form id="macro-add-form" class="macro-add-card">
+      <div class="form-group">
+        <label for="macro-label-input">Label</label>
+        <input type="text" id="macro-label-input" placeholder="e.g. Day" required maxlength="32">
+      </div>
+      <div class="form-group">
+        <label for="macro-cmd-input">Command</label>
+        <input type="text" id="macro-cmd-input" class="mono" placeholder="e.g. /time set day" required maxlength="256">
+      </div>
+      <label class="checkbox-label" style="margin-bottom:10px;">
+        <input type="checkbox" id="macro-auto-chk" checked>
+        <span>Run command immediately on tap</span>
+      </label>
+      <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Add Macro</button>
+    </form>
   </dialog>
 
   <!-- Session Expiry Modal -->

@@ -53,6 +53,7 @@ class DesktopDataPaths(
     val tmpDir: File get() = File(rootDir, "tmp").apply { mkdirs() }
     val serversJson: File get() = File(rootDir, "servers.json")
     val configJson: File get() = File(rootDir, "desktop_config.json")
+    val consoleMacrosJson: File get() = File(rootDir, "console_macros.json")
 
     init {
         rootDir.mkdirs()

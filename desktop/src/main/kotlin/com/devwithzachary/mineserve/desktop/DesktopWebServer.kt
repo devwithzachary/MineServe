@@ -53,6 +53,7 @@ class DesktopWebServer(
         get() = serverSocket?.localPort ?: port
 
     private val sessionManager = WebSessionManager()
+    private val macroStore = com.devwithzachary.mineserve.repository.ConsoleMacroStore(paths.consoleMacrosJson)
 
     private val coreHandlers = DesktopWebCoreHandlers(
         paths = paths,
@@ -366,6 +367,48 @@ class DesktopWebServer(
             }
             if (path == "/api/software/types" && method == "GET") {
                 coreHandlers.handleSoftwareTypes(out)
+                return
+            }
+            if (path == "/api/macros") {
+                val macros = when (method) {
+                    "GET" -> macroStore.getMacros()
+                    "POST" -> {
+                        if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE)) return
+                        val arr = DesktopWebJsonUtils.parseJson(body).optJSONArray("macros") ?: JSONArray()
+                        val parsed = (0 until arr.length()).mapNotNull { i ->
+                            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                            com.devwithzachary.mineserve.model.ConsoleMacro(
+                                id = o.optString("id", ""),
+                                label = o.optString("label", ""),
+                                command = o.optString("command", ""),
+                                autoExecute = o.optBoolean("autoExecute", true)
+                            )
+                        }
+                        val saved = macroStore.saveMacros(parsed)
+                        userRepository.recordAudit(currentUser, "MACROS_UPDATE", "console", "Saved ${saved.size} console macros", effectiveIp)
+                        saved
+                    }
+                    else -> {
+                        DesktopWebJsonUtils.sendJson(out, 405, "Method Not Allowed", JSONObject().put("error", "Method not allowed"))
+                        return
+                    }
+                }
+                val outArr = JSONArray()
+                macros.forEach { m ->
+                    outArr.put(JSONObject().put("id", m.id).put("label", m.label).put("command", m.command).put("autoExecute", m.autoExecute))
+                }
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("macros", outArr))
+                return
+            }
+            if (path == "/api/macros/reset" && method == "POST") {
+                if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE)) return
+                val macros = macroStore.resetToDefaults()
+                userRepository.recordAudit(currentUser, "MACROS_RESET", "console", "Reset console macros to defaults", effectiveIp)
+                val outArr = JSONArray()
+                macros.forEach { m ->
+                    outArr.put(JSONObject().put("id", m.id).put("label", m.label).put("command", m.command).put("autoExecute", m.autoExecute))
+                }
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("macros", outArr))
                 return
             }
             if (path == "/api/software/versions" && method == "GET") {

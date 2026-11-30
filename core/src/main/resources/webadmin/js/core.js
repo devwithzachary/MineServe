@@ -358,6 +358,7 @@ function showApp() {
   $("app-view").classList.remove("hidden");
   loadSystemInfo();
   loadServers();
+  if (typeof loadConsoleMacros === "function") loadConsoleMacros();
   if (hasPerm("MANAGE_HOST")) {
     loadCloudAccount();
   }

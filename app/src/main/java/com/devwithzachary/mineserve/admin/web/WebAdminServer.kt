@@ -681,6 +681,56 @@ class WebAdminServer(
             return true
         }
 
+        if (path == "/api/macros") {
+            val prefs = com.devwithzachary.mineserve.repository.ConsolePreferences(context)
+            val macros = when (method) {
+                "GET" -> prefs.getMacros()
+                "POST" -> {
+                    if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE)) return true
+                    val jsonBody = runCatching { JSONObject(if (body.isBlank()) "{}" else body) }.getOrDefault(JSONObject())
+                    val arr = jsonBody.optJSONArray("macros") ?: JSONArray()
+                    val parsed = (0 until arr.length()).mapNotNull { i ->
+                        val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                        val label = o.optString("label", "").trim()
+                        val command = o.optString("command", "").trimStart()
+                        if (label.isBlank() || command.isBlank()) return@mapNotNull null
+                        com.devwithzachary.mineserve.model.ConsoleMacro(
+                            id = o.optString("id", "").trim().ifBlank { java.util.UUID.randomUUID().toString().take(8) },
+                            label = label,
+                            command = command,
+                            autoExecute = o.optBoolean("autoExecute", true)
+                        )
+                    }.take(40)
+                    prefs.saveMacros(parsed)
+                    userRepository.recordAudit(currentUser, "MACROS_UPDATE", "console", "Saved ${parsed.size} console macros", effectiveIp)
+                    parsed
+                }
+                else -> {
+                    sendResponse(out, 405, "Method Not Allowed", "application/json", JSONObject().put("error", "Method not allowed").toString().toByteArray(Charsets.UTF_8))
+                    return true
+                }
+            }
+            val outArr = JSONArray()
+            macros.forEach { m ->
+                outArr.put(JSONObject().put("id", m.id).put("label", m.label).put("command", m.command).put("autoExecute", m.autoExecute))
+            }
+            sendResponse(out, 200, "OK", "application/json", JSONObject().put("macros", outArr).toString().toByteArray(Charsets.UTF_8))
+            return true
+        }
+
+        if (path == "/api/macros/reset" && method == "POST") {
+            if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE)) return true
+            val prefs = com.devwithzachary.mineserve.repository.ConsolePreferences(context)
+            val macros = prefs.resetMacrosToDefaults()
+            userRepository.recordAudit(currentUser, "MACROS_RESET", "console", "Reset console macros to defaults", effectiveIp)
+            val outArr = JSONArray()
+            macros.forEach { m ->
+                outArr.put(JSONObject().put("id", m.id).put("label", m.label).put("command", m.command).put("autoExecute", m.autoExecute))
+            }
+            sendResponse(out, 200, "OK", "application/json", JSONObject().put("macros", outArr).toString().toByteArray(Charsets.UTF_8))
+            return true
+        }
+
         // Java Runtime Manager (Owner only)
         if (path == "/api/java" && method == "GET") {
             if (!requirePerm(out, currentUser, Permission.MANAGE_HOST)) return true

@@ -267,6 +267,7 @@ fun ConsoleTerminalPane(
     commandPlaceholder: String = "Enter server command (e.g. say hello)...",
     quickCommands: List<String> = emptyList(),
     onQuickCommandClick: (String) -> Unit = { cmd -> onCommandInputChange(cmd) },
+    macroBarContent: (@Composable () -> Unit)? = null,
     commandSuggestions: List<String> = emptyList(),
     onCommandSuggestionClick: (String) -> Unit = {},
     onHistoryUp: (() -> Unit)? = null,
@@ -333,7 +334,9 @@ fun ConsoleTerminalPane(
             }
         }
 
-        if (quickCommands.isNotEmpty()) {
+        if (macroBarContent != null) {
+            macroBarContent()
+        } else if (quickCommands.isNotEmpty()) {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {

@@ -89,21 +89,40 @@ function bindCoreEvents() {
       });
     });
 
-    document.querySelectorAll(".console-quick-chip").forEach((chip) => {
-      chip.addEventListener("click", async () => {
-        const cmd = chip.dataset.cmd;
-        if (!cmd || !state.selectedServerId) return;
-        try {
-          await apiFetch(`/api/servers/${state.selectedServerId}/console`, {
-            method: "POST",
-            body: JSON.stringify({ command: cmd })
-          });
-          showToast(`Sent: ${cmd}`);
-          setTimeout(loadConsole, 200);
-        } catch (err) {
-          showToast(err.message, "error");
-        }
+    $("macro-modal-close-btn")?.addEventListener("click", () => $("macro-editor-modal")?.close());
+    $("macro-reset-btn")?.addEventListener("click", async () => {
+      const ok = await showConfirmDialog({
+        title: "Reset Console Macros",
+        message: "Restore the default console macros?",
+        confirmText: "Reset"
       });
+      if (!ok) return;
+      try {
+        const data = await apiFetch("/api/macros/reset", { method: "POST" });
+        state.consoleMacros = Array.isArray(data.macros) ? data.macros : [];
+        renderConsoleMacros();
+        renderMacroEditorList();
+        showToast("Macros reset to defaults");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+    $("macro-add-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const label = $("macro-label-input").value.trim();
+      const command = $("macro-cmd-input").value.trimStart();
+      const autoExecute = $("macro-auto-chk").checked;
+      if (!label || !command) return;
+      const existing = Array.isArray(state.consoleMacros) ? state.consoleMacros : [];
+      try {
+        await saveConsoleMacros([...existing, { id: "", label, command, autoExecute }]);
+        $("macro-label-input").value = "";
+        $("macro-cmd-input").value = "";
+        $("macro-auto-chk").checked = true;
+        showToast(`Added macro "${label}"`);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
     });
 
     // Server lifecycle controls

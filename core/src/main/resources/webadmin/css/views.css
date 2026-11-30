@@ -88,6 +88,41 @@
   color: var(--md-sys-color-on-primary-container);
 }
 
+.console-quick-chip--primary {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.console-quick-chip--primary:hover {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.macro-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 230px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.macro-editor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-small);
+  background: var(--md-sys-color-surface-container);
+}
+
+.macro-add-card {
+  padding: 12px;
+  border-radius: var(--md-sys-shape-medium);
+  background: var(--md-sys-color-surface-container);
+}
+
 .console-input-bar {
   display: flex;
   gap: 8px;

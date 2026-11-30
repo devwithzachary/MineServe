@@ -18,6 +18,7 @@ import com.devwithzachary.mineserve.desktop.PortableJavaManager
 import com.devwithzachary.mineserve.engine.ChunkOptimizer
 import com.devwithzachary.mineserve.model.BackupEntry
 import com.devwithzachary.mineserve.model.ChunkPruneOptions
+import com.devwithzachary.mineserve.model.ConsoleMacro
 import com.devwithzachary.mineserve.model.DimensionType
 import com.devwithzachary.mineserve.model.FileEntry
 import com.devwithzachary.mineserve.model.InhabitedTimeThreshold
@@ -25,6 +26,7 @@ import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.PluginModEntry
 import com.devwithzachary.mineserve.model.ServerPlayerLists
 import com.devwithzachary.mineserve.model.WebMapPluginType
+import com.devwithzachary.mineserve.repository.ConsoleMacroStore
 import com.devwithzachary.mineserve.repository.PlayerListStore
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import com.devwithzachary.mineserve.util.ServerModFilter
@@ -1086,5 +1088,25 @@ class DesktopViewModel(
             Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
             showToast(toastLabel)
         }
+    }
+
+    // --- Custom Console Macros ---
+
+    private val macroStore = ConsoleMacroStore(paths.consoleMacrosJson)
+    private val _consoleMacros = MutableStateFlow(macroStore.getMacros())
+    val consoleMacros: StateFlow<List<ConsoleMacro>> = _consoleMacros.asStateFlow()
+
+    fun refreshConsoleMacros() {
+        _consoleMacros.value = macroStore.getMacros()
+    }
+
+    fun saveConsoleMacros(macros: List<ConsoleMacro>) {
+        _consoleMacros.value = macroStore.saveMacros(macros)
+        showToast("Saved custom macros")
+    }
+
+    fun resetConsoleMacros() {
+        _consoleMacros.value = macroStore.resetToDefaults()
+        showToast("Reset macros to defaults")
     }
 }
