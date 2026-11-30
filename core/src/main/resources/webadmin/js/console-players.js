@@ -33,6 +33,106 @@ async function loadConsole() {
   } catch (err) { console.warn("WebUI background request failed", err); }
 }
 
+const CONSOLE_ROOT_COMMANDS = [
+  "/ban", "/ban-ip", "/clear", "/clone", "/deop", "/difficulty", "/effect",
+  "/enchant", "/gamemode", "/give", "/help", "/kick", "/kill", "/list",
+  "/op", "/pardon", "/reload", "/save-all", "/save-off", "/save-on", "/say",
+  "/seed", "/setblock", "/stop", "/teleport", "/tell", "/tellraw", "/time",
+  "/tp", "/tps", "/weather", "/whitelist", "/worldborder"
+];
+
+const CONSOLE_SUBCOMMANDS = [
+  ["/time set ", ["day", "night", "noon", "midnight", "0", "6000", "12000", "18000"]],
+  ["/time ", ["set ", "add ", "query "]],
+  ["/weather ", ["clear", "rain", "thunder"]],
+  ["/gamemode ", ["survival", "creative", "adventure", "spectator"]],
+  ["/difficulty ", ["peaceful", "easy", "normal", "hard"]],
+  ["/whitelist ", ["on", "off", "list", "add ", "remove ", "reload"]],
+  ["/effect give ", ["speed", "slowness", "haste", "strength", "instant_health", "jump_boost", "regeneration", "night_vision"]],
+  ["/effect ", ["give ", "clear "]],
+  ["/save-all ", ["flush"]]
+];
+
+const CONSOLE_PLAYER_PREFIXES = [
+  "/whitelist remove ", "/whitelist add ",
+  "/gamemode survival ", "/gamemode creative ", "/gamemode adventure ", "/gamemode spectator ",
+  "/teleport ", "/pardon ", "/deop ", "/kick ", "/give ", "/tell ",
+  "/clear ", "/kill ", "/ban ", "/op ", "/tp "
+];
+
+function getConsoleCommandSuggestions(input) {
+  const trimmed = String(input || "").trimStart();
+  if (!trimmed.startsWith("/")) return [];
+  const lower = trimmed.toLowerCase();
+  const onlinePlayers = Array.isArray(state.playersData?.onlinePlayers) ? state.playersData.onlinePlayers : [];
+
+  if (onlinePlayers.length > 0) {
+    for (const prefix of CONSOLE_PLAYER_PREFIXES) {
+      if (lower.startsWith(prefix)) {
+        const arg = trimmed.slice(prefix.length);
+        if (!arg.includes(" ")) {
+          const argLower = arg.toLowerCase();
+          return onlinePlayers.filter((p) => String(p).toLowerCase().startsWith(argLower));
+        }
+      }
+    }
+  }
+
+  for (const [prefix, subList] of CONSOLE_SUBCOMMANDS) {
+    if (lower.startsWith(prefix)) {
+      const arg = trimmed.slice(prefix.length);
+      if (!arg.trim()) return subList;
+      const argLower = arg.toLowerCase();
+      return subList.filter((s) => s.toLowerCase().startsWith(argLower));
+    }
+  }
+
+  return CONSOLE_ROOT_COMMANDS.filter((cmd) => cmd.startsWith(lower));
+}
+
+function applyConsoleCommandSuggestion(input, suggestion) {
+  const trimmed = String(input || "").trimStart();
+  const lower = trimmed.toLowerCase();
+  for (const prefix of CONSOLE_PLAYER_PREFIXES) {
+    if (lower.startsWith(prefix) && !trimmed.slice(prefix.length).includes(" ")) {
+      return `${prefix}${suggestion} `;
+    }
+  }
+  for (const [prefix] of CONSOLE_SUBCOMMANDS) {
+    if (lower.startsWith(prefix)) {
+      return `${prefix}${suggestion}`;
+    }
+  }
+  return suggestion.endsWith(" ") ? suggestion : `${suggestion} `;
+}
+
+function renderConsoleAutocomplete() {
+  const bar = $("console-autocomplete");
+  const inputEl = $("console-input");
+  if (!bar || !inputEl) return;
+  const suggestions = getConsoleCommandSuggestions(inputEl.value);
+  state.consoleSuggestions = suggestions;
+  if (suggestions.length === 0) {
+    bar.classList.add("hidden");
+    bar.textContent = "";
+    return;
+  }
+  bar.textContent = "";
+  suggestions.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "console-suggest-chip";
+    btn.textContent = item;
+    btn.addEventListener("click", () => {
+      inputEl.value = applyConsoleCommandSuggestion(inputEl.value, item);
+      inputEl.focus();
+      renderConsoleAutocomplete();
+    });
+    bar.appendChild(btn);
+  });
+  bar.classList.remove("hidden");
+}
+
 async function loadCrashReport(explicitClick = false) {
   const banner = $("crash-diagnosis-banner");
   if (!state.selectedServerId || !banner) return;

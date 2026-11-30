@@ -44,6 +44,7 @@ import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.QuickFixType
 import com.devwithzachary.mineserve.model.ServerMetrics
+import com.devwithzachary.mineserve.util.MinecraftCommandRegistry
 
 @Composable
 fun DesktopConsoleTab(
@@ -63,6 +64,10 @@ fun DesktopConsoleTab(
     val commandHistory = remember(server.id) { mutableStateListOf<String>() }
     var historyIndex by remember(server.id) { mutableIntStateOf(-1) }
     var draftCommand by remember(server.id) { mutableStateOf("") }
+    val onlinePlayers = metrics?.onlinePlayers ?: emptyList()
+    val commandSuggestions = remember(commandText, onlinePlayers) {
+        MinecraftCommandRegistry.getSuggestions(commandText, onlinePlayers)
+    }
 
     fun submitCommand() {
         val cmd = commandText.trim()
@@ -240,6 +245,11 @@ fun DesktopConsoleTab(
                     onQuickCommandClick = { cmd ->
                         viewModel.processManager.sendCommand(server.id, cmd)
                         viewModel.showToast("Sent: $cmd")
+                    },
+                    commandSuggestions = commandSuggestions,
+                    onCommandSuggestionClick = { suggestion ->
+                        commandText = MinecraftCommandRegistry.applySuggestion(commandText, suggestion)
+                        historyIndex = -1
                     },
                     onHistoryUp = {
                         if (commandHistory.isNotEmpty()) {

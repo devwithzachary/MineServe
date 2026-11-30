@@ -197,6 +197,7 @@ function bindCoreEvents() {
       if (state.cmdHistory.length > 50) state.cmdHistory.pop();
       state.cmdHistoryIdx = -1;
       input.value = "";
+      renderConsoleAutocomplete();
       try {
         await apiFetch(`/api/servers/${state.selectedServerId}/console`, {
           method: "POST",
@@ -208,15 +209,29 @@ function bindCoreEvents() {
       }
     });
 
+    $("console-input").addEventListener("input", renderConsoleAutocomplete);
     $("console-input").addEventListener("keydown", (e) => {
-      if (e.key === "ArrowUp" && state.cmdHistory.length > 0) {
+      if (e.key === "Tab" && Array.isArray(state.consoleSuggestions) && state.consoleSuggestions.length > 0) {
+        e.preventDefault();
+        e.target.value = applyConsoleCommandSuggestion(e.target.value, state.consoleSuggestions[0]);
+        renderConsoleAutocomplete();
+      } else if (e.key === "Escape") {
+        state.consoleSuggestions = [];
+        const bar = $("console-autocomplete");
+        if (bar) {
+          bar.classList.add("hidden");
+          bar.textContent = "";
+        }
+      } else if (e.key === "ArrowUp" && state.cmdHistory.length > 0) {
         e.preventDefault();
         state.cmdHistoryIdx = Math.min(state.cmdHistoryIdx + 1, state.cmdHistory.length - 1);
         e.target.value = state.cmdHistory[state.cmdHistoryIdx];
+        renderConsoleAutocomplete();
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
         state.cmdHistoryIdx = Math.max(state.cmdHistoryIdx - 1, -1);
         e.target.value = state.cmdHistoryIdx >= 0 ? state.cmdHistory[state.cmdHistoryIdx] : "";
+        renderConsoleAutocomplete();
       }
     });
 

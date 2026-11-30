@@ -58,6 +58,36 @@
   background: var(--md-sys-color-secondary-container);
 }
 
+.console-autocomplete {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 8px;
+  border-radius: var(--md-sys-shape-small);
+  background: var(--md-sys-color-surface-container-low);
+  flex-shrink: 0;
+}
+
+.console-suggest-chip {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-primary);
+  border: none;
+  border-radius: var(--md-sys-shape-small);
+  padding: 5px 10px;
+  font-family: var(--md-sys-typescale-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.console-suggest-chip:hover {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
 .console-input-bar {
   display: flex;
   gap: 8px;

@@ -267,6 +267,8 @@ fun ConsoleTerminalPane(
     commandPlaceholder: String = "Enter server command (e.g. say hello)...",
     quickCommands: List<String> = emptyList(),
     onQuickCommandClick: (String) -> Unit = { cmd -> onCommandInputChange(cmd) },
+    commandSuggestions: List<String> = emptyList(),
+    onCommandSuggestionClick: (String) -> Unit = {},
     onHistoryUp: (() -> Unit)? = null,
     onHistoryDown: (() -> Unit)? = null
 ) {
@@ -355,6 +357,39 @@ fun ConsoleTerminalPane(
             }
         }
 
+        if (commandSuggestions.isNotEmpty()) {
+            Surface(
+                shape = ShapeDefaults.Small,
+                color = colorScheme.surfaceContainerLow,
+                border = null,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(commandSuggestions) { suggestion ->
+                        SuggestionChip(
+                            onClick = { onCommandSuggestionClick(suggestion) },
+                            label = {
+                                Text(
+                                    text = suggestion,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = monoFont),
+                                    color = colorScheme.primary
+                                )
+                            },
+                            shape = ShapeDefaults.Small,
+                            colors = SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = colorScheme.surfaceContainerHigh,
+                                labelColor = colorScheme.primary
+                            ),
+                            border = null
+                        )
+                    }
+                }
+            }
+        }
+
         TextField(
             value = commandInput,
             onValueChange = onCommandInputChange,
@@ -365,6 +400,10 @@ fun ConsoleTerminalPane(
                         when {
                             (event.key == Key.Enter || event.key == Key.NumPadEnter) && commandInput.isNotBlank() -> {
                                 onSendCommand()
+                                true
+                            }
+                            event.key == Key.Tab && commandSuggestions.isNotEmpty() -> {
+                                onCommandSuggestionClick(commandSuggestions.first())
                                 true
                             }
                             event.key == Key.DirectionUp && onHistoryUp != null -> {
