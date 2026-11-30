@@ -613,6 +613,7 @@ internal fun DesktopAppSettingsModal(viewModel: DesktopViewModel) {
 
             3 -> {
                 val showWhatsNewOnUpdate by viewModel.showWhatsNewOnUpdate.collectAsState()
+                val autoCheckUpdates by viewModel.autoCheckUpdates.collectAsState()
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -681,6 +682,13 @@ internal fun DesktopAppSettingsModal(viewModel: DesktopViewModel) {
                             subtitle = "Automatically display the What's New feature guide after major updates",
                             checked = showWhatsNewOnUpdate,
                             onCheckedChange = { viewModel.setShowWhatsNewOnUpdate(it) }
+                        )
+                        HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        MineServePreferenceRow(
+                            title = "Check GitHub Updates on Startup",
+                            subtitle = "Automatically check GitHub Releases when MineServe launches",
+                            checked = autoCheckUpdates,
+                            onCheckedChange = { viewModel.setAutoCheckUpdates(it) }
                         )
                     }
 

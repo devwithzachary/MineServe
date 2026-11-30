@@ -1368,6 +1368,10 @@
             <input type="checkbox" id="settings-whatsnew-autoshow" checked>
             <span>Automatically show "What's New" guide after major updates</span>
           </label>
+          <label id="web-update-autocheck-row" class="checkbox-label" style="margin-top:8px;">
+            <input type="checkbox" id="web-update-autocheck">
+            <span>Check GitHub Releases automatically on sign-in</span>
+          </label>
           <pre id="web-update-notes" class="console-output hidden" style="max-height:180px;margin-top:10px;font-size:11px;white-space:pre-wrap;"></pre>
         </div>
       </div>
@@ -1896,6 +1900,23 @@
       </label>
       <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Add Macro</button>
     </form>
+  </dialog>
+
+  <!-- GitHub Update Available Modal -->
+  <dialog id="github-update-modal" class="m3-dialog-native m3-dialog--sm">
+    <div class="modal-header">
+      <h3>Update Available</h3>
+      <button id="gh-update-close-btn" class="btn-icon" type="button" aria-label="Close">
+        <svg class="ms-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+    <p id="gh-update-versions" class="player-sub mono" style="margin:0 0 10px;"></p>
+    <pre id="gh-update-notes" class="console-output" style="max-height:200px;margin:0 0 14px;font-size:11.5px;white-space:pre-wrap;"></pre>
+    <div class="modal-footer">
+      <button type="button" id="gh-update-skip-btn" class="btn btn-ghost btn-sm">Skip Version</button>
+      <button type="button" id="gh-update-later-btn" class="btn btn-secondary btn-sm">Later</button>
+      <a id="gh-update-open-btn" class="btn btn-primary btn-sm" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open Release</a>
+    </div>
   </dialog>
 
   <!-- Session Expiry Modal -->

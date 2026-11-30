@@ -637,6 +637,27 @@ class WebAdminServer(
             return true
         }
 
+        if (path == "/api/updates/prefs" && (method == "GET" || method == "POST")) {
+            val updatePrefs = com.devwithzachary.mineserve.repository.UpdatePreferences(context)
+            val isPlayStore = com.devwithzachary.mineserve.BuildConfig.IS_PLAY_STORE
+            if (method == "POST") {
+                if (!requirePerm(out, currentUser, Permission.MANAGE_HOST)) return true
+                val j = runCatching { JSONObject(if (body.isBlank()) "{}" else body) }.getOrDefault(JSONObject())
+                if (!isPlayStore && j.has("autoCheckEnabled")) {
+                    updatePrefs.isCheckGitHubUpdatesEnabled = j.optBoolean("autoCheckEnabled", false)
+                }
+                if (j.has("ignoredVersion")) {
+                    updatePrefs.ignoredVersion = j.optString("ignoredVersion", "").trim()
+                }
+            }
+            val resp = JSONObject()
+                .put("isPlayStore", isPlayStore)
+                .put("autoCheckEnabled", !isPlayStore && updatePrefs.isCheckGitHubUpdatesEnabled)
+                .put("ignoredVersion", updatePrefs.ignoredVersion)
+            sendResponse(out, 200, "OK", "application/json", resp.toString().toByteArray(Charsets.UTF_8))
+            return true
+        }
+
         // What's New Feature Guide (Synced with Android UpdatePreferences)
         if (path == "/api/whats-new" && (method == "GET" || method == "POST")) {
             val updatePrefs = com.devwithzachary.mineserve.repository.UpdatePreferences(context)

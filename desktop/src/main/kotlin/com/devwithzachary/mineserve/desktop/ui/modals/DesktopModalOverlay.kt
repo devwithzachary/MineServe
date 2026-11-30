@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,13 +25,27 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.desktop.ui.DesktopModal
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
+import com.devwithzachary.mineserve.model.MineServeAboutData
 
 @Composable
 fun DesktopModalOverlay(
     viewModel: DesktopViewModel,
     modal: DesktopModal
 ) {
-    if (modal == DesktopModal.NONE) return
+    val availableUpdate by viewModel.availableUpdate.collectAsState()
+    if (modal == DesktopModal.NONE) {
+        availableUpdate?.let { release ->
+            DesktopUpdateDialog(
+                release = release,
+                currentVersion = MineServeAboutData.APP_VERSION,
+                onDownload = { url -> viewModel.openUrlInBrowser(url) },
+                onSkipVersion = { tag -> viewModel.skipUpdateVersion(tag) },
+                onDisableAutoCheck = { viewModel.disableUpdatePrompts() },
+                onDismiss = { viewModel.dismissUpdateDialog() }
+            )
+        }
+        return
+    }
 
     Box(
         modifier = Modifier

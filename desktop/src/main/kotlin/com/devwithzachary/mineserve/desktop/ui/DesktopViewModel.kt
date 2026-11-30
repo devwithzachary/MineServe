@@ -1,7 +1,10 @@
 package com.devwithzachary.mineserve.desktop.ui
 
+import com.devwithzachary.mineserve.api.GitHubRelease
+import com.devwithzachary.mineserve.api.GitHubUpdateChecker
 import com.devwithzachary.mineserve.api.ModrinthApiClient
 import com.devwithzachary.mineserve.api.ModrinthProjectDetails
+import com.devwithzachary.mineserve.api.UpdateCheckResult
 import com.devwithzachary.mineserve.auth.UserRepository
 import com.devwithzachary.mineserve.designsystem.theme.ThemeMode
 import com.devwithzachary.mineserve.desktop.DesktopCloudManager
@@ -22,6 +25,7 @@ import com.devwithzachary.mineserve.model.ConsoleMacro
 import com.devwithzachary.mineserve.model.DimensionType
 import com.devwithzachary.mineserve.model.FileEntry
 import com.devwithzachary.mineserve.model.InhabitedTimeThreshold
+import com.devwithzachary.mineserve.model.MineServeAboutData
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.PluginModEntry
 import com.devwithzachary.mineserve.model.ServerPlayerLists
@@ -145,6 +149,12 @@ class DesktopViewModel(
     private val _showWhatsNewOnUpdate = MutableStateFlow(DesktopDiagnosticsManager.isShowWhatsNewOnUpdateEnabled(paths))
     val showWhatsNewOnUpdate: StateFlow<Boolean> = _showWhatsNewOnUpdate.asStateFlow()
 
+    private val _autoCheckUpdates = MutableStateFlow(DesktopDiagnosticsManager.isAutoCheckUpdatesEnabled(paths))
+    val autoCheckUpdates: StateFlow<Boolean> = _autoCheckUpdates.asStateFlow()
+
+    private val _availableUpdate = MutableStateFlow<GitHubRelease?>(null)
+    val availableUpdate: StateFlow<GitHubRelease?> = _availableUpdate.asStateFlow()
+
     private val _webAdminRunning = MutableStateFlow(webServer.isRunning)
     val webAdminRunning: StateFlow<Boolean> = _webAdminRunning.asStateFlow()
 
@@ -256,8 +266,12 @@ class DesktopViewModel(
                     _portForwardState.value = networkManager.getPortForwardState(sid)
                 }
                 _showWhatsNewOnUpdate.value = DesktopDiagnosticsManager.isShowWhatsNewOnUpdateEnabled(paths)
+                _autoCheckUpdates.value = DesktopDiagnosticsManager.isAutoCheckUpdatesEnabled(paths)
                 delay(1200)
             }
+        }
+        if (DesktopDiagnosticsManager.isAutoCheckUpdatesEnabled(paths)) {
+            triggerAutoUpdateCheck()
         }
     }
 
@@ -353,6 +367,43 @@ class DesktopViewModel(
     fun openWhatsNewGuide() {
         DesktopDiagnosticsManager.markWhatsNewSeen(paths)
         _activeModal.value = DesktopModal.WHATS_NEW
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        _autoCheckUpdates.value = enabled
+        DesktopDiagnosticsManager.setAutoCheckUpdatesEnabled(paths, enabled)
+        if (!enabled) {
+            _availableUpdate.value = null
+        } else {
+            triggerAutoUpdateCheck()
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _availableUpdate.value = null
+    }
+
+    fun skipUpdateVersion(tagName: String) {
+        DesktopDiagnosticsManager.setIgnoredUpdateTag(paths, tagName)
+        _availableUpdate.value = null
+        showToast("Skipped update $tagName")
+    }
+
+    fun disableUpdatePrompts() {
+        setAutoCheckUpdates(false)
+        showToast("Automatic update checks disabled")
+    }
+
+    private fun triggerAutoUpdateCheck() {
+        scope.launch {
+            delay(1500)
+            val result = GitHubUpdateChecker().checkLatestRelease(MineServeAboutData.APP_VERSION)
+            if (result is UpdateCheckResult.UpdateAvailable &&
+                result.release.tagName != DesktopDiagnosticsManager.getIgnoredUpdateTag(paths)
+            ) {
+                _availableUpdate.value = result.release
+            }
+        }
     }
 
     fun adjustUiScale(delta: Float) {

@@ -272,6 +272,26 @@ class DesktopWebServer(
                 DesktopWebJsonUtils.sendJson(out, 200, "OK", DesktopDiagnosticsManager.checkGitHubUpdatesJson())
                 return
             }
+            if (path == "/api/updates/prefs" && (method == "GET" || method == "POST")) {
+                if (method == "POST") {
+                    if (!requirePerm(out, currentUser, Permission.MANAGE_HOST)) return
+                    val j = DesktopWebJsonUtils.parseJson(body)
+                    if (j.has("autoCheckEnabled")) {
+                        DesktopDiagnosticsManager.setAutoCheckUpdatesEnabled(paths, j.optBoolean("autoCheckEnabled", false))
+                    }
+                    if (j.has("ignoredVersion")) {
+                        DesktopDiagnosticsManager.setIgnoredUpdateTag(paths, j.optString("ignoredVersion", "").trim())
+                    }
+                }
+                DesktopWebJsonUtils.sendJson(
+                    out, 200, "OK",
+                    JSONObject()
+                        .put("isPlayStore", false)
+                        .put("autoCheckEnabled", DesktopDiagnosticsManager.isAutoCheckUpdatesEnabled(paths))
+                        .put("ignoredVersion", DesktopDiagnosticsManager.getIgnoredUpdateTag(paths))
+                )
+                return
+            }
             if (path == "/api/whats-new" && method == "GET") {
                 val hasServers = serverRepository.servers.value.isNotEmpty()
                 val shouldAuto = DesktopDiagnosticsManager.shouldAutoShowWhatsNew(paths, hasServers)

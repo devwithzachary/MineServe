@@ -126,10 +126,14 @@ function bindManagementEvents() {
       const isPlay = !!state.isPlayStore;
       $("web-update-check-btn")?.classList.toggle("hidden", isPlay);
       $("web-update-link-btn")?.classList.toggle("hidden", isPlay);
+      $("web-update-autocheck-row")?.classList.toggle("hidden", isPlay);
       if ($("web-update-status")) {
         $("web-update-status").textContent = isPlay
           ? "App updates are managed via Google Play Store."
           : "Check GitHub Releases for new MineServe versions.";
+      }
+      if (!isPlay) {
+        loadUpdatePrefs();
       }
       if (hasPerm("MANAGE_HOST")) {
         const isDesktop = !!(state.systemInfo && (state.systemInfo.isDesktopHost || ["linux", "macos", "windows"].includes(state.systemInfo.platform)));
@@ -223,6 +227,40 @@ function bindManagementEvents() {
       } finally {
         btn.disabled = false;
         btn.textContent = "Check for Updates";
+      }
+    });
+
+    $("web-update-autocheck")?.addEventListener("change", async (e) => {
+      const checked = !!e.target.checked;
+      try {
+        await apiFetch("/api/updates/prefs", {
+          method: "POST",
+          body: JSON.stringify({ autoCheckEnabled: checked })
+        });
+        showToast(checked ? "Automatic GitHub update checks enabled" : "Automatic GitHub update checks disabled");
+      } catch (err) {
+        e.target.checked = !checked;
+        showToast(err.message, "error");
+      }
+    });
+
+    $("gh-update-close-btn")?.addEventListener("click", () => $("github-update-modal")?.close());
+    $("gh-update-later-btn")?.addEventListener("click", () => $("github-update-modal")?.close());
+    $("gh-update-skip-btn")?.addEventListener("click", async () => {
+      const tag = state.pendingUpdateTag;
+      if (!tag) {
+        $("github-update-modal")?.close();
+        return;
+      }
+      try {
+        await apiFetch("/api/updates/prefs", {
+          method: "POST",
+          body: JSON.stringify({ ignoredVersion: tag })
+        });
+        $("github-update-modal")?.close();
+        showToast(`Skipped version ${tag}`);
+      } catch (err) {
+        showToast(err.message, "error");
       }
     });
 
@@ -903,6 +941,51 @@ function bindEvents() {
   bindCoreEvents();
   bindContentEvents();
   bindManagementEvents();
+}
+
+async function loadUpdatePrefs() {
+  try {
+    const prefs = await apiFetch("/api/updates/prefs");
+    const row = $("web-update-autocheck-row");
+    const chk = $("web-update-autocheck");
+    if (!row || !chk) return;
+    if (prefs.isPlayStore) {
+      row.classList.add("hidden");
+      return;
+    }
+    row.classList.remove("hidden");
+    chk.checked = !!prefs.autoCheckEnabled;
+    chk.disabled = !hasPerm("MANAGE_HOST");
+  } catch (err) {
+    console.warn("Failed to load update preferences", err);
+  }
+}
+
+async function checkAutoGitHubUpdate() {
+  try {
+    const prefs = await apiFetch("/api/updates/prefs");
+    if (prefs.isPlayStore || !prefs.autoCheckEnabled) return;
+    const res = await apiFetch("/api/updates/check");
+    if (res.status !== "UPDATE_AVAILABLE") return;
+    if (prefs.ignoredVersion && prefs.ignoredVersion === res.latestTag) return;
+    state.pendingUpdateTag = res.latestTag || "";
+    const verEl = $("gh-update-versions");
+    if (verEl) {
+      verEl.textContent = `v${res.currentVersion || ""} -> ${res.latestTag || ""}${res.releaseName ? ` (${res.releaseName})` : ""}`;
+    }
+    const notesEl = $("gh-update-notes");
+    if (notesEl) {
+      const notes = (res.releaseNotes || "").trim();
+      notesEl.textContent = notes || "A new MineServe release is available on GitHub.";
+    }
+    const openBtn = $("gh-update-open-btn");
+    if (openBtn && res.htmlUrl && /^https?:\/\//i.test(res.htmlUrl)) {
+      openBtn.href = res.htmlUrl;
+    }
+    $("github-update-modal")?.showModal();
+  } catch (err) {
+    console.warn("Auto GitHub update check skipped", err);
+  }
 }
 
 initTheme();

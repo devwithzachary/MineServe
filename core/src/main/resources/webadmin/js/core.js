@@ -346,6 +346,7 @@ function showLogin() {
   }
   state.wasAuthenticated = false;
   state.whatsNewChecked = false;
+  state.updateAutoChecked = false;
   state.cloudLinked = false;
   closeDialog("session-expired-modal");
   $("app-view").classList.add("hidden");
@@ -365,6 +366,12 @@ function showApp() {
   if (!state.whatsNewChecked) {
     state.whatsNewChecked = true;
     setTimeout(() => loadWhatsNewData(true, false), 900);
+  }
+  if (!state.updateAutoChecked) {
+    state.updateAutoChecked = true;
+    setTimeout(() => {
+      if (typeof checkAutoGitHubUpdate === "function") checkAutoGitHubUpdate();
+    }, 1500);
   }
   if (!state.pollTimer) {
     state.pollTimer = setInterval(pollActiveData, 2500);

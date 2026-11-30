@@ -308,6 +308,22 @@ object DesktopDiagnosticsManager {
         return isShowWhatsNewOnUpdateEnabled(paths) && getLastSeenWhatsNewVersion(paths) != major
     }
 
+    fun isAutoCheckUpdatesEnabled(paths: DesktopDataPaths): Boolean {
+        return readDesktopUiJson(paths).optBoolean("autoCheckGitHubUpdates", false)
+    }
+
+    fun setAutoCheckUpdatesEnabled(paths: DesktopDataPaths, enabled: Boolean) {
+        writeDesktopUiJson(paths) { it.put("autoCheckGitHubUpdates", enabled) }
+    }
+
+    fun getIgnoredUpdateTag(paths: DesktopDataPaths): String {
+        return readDesktopUiJson(paths).optString("ignoredUpdateTag", "")
+    }
+
+    fun setIgnoredUpdateTag(paths: DesktopDataPaths, tag: String) {
+        writeDesktopUiJson(paths) { it.put("ignoredUpdateTag", tag) }
+    }
+
     fun buildWhatsNewJson(
         platform: ChangelogPlatform,
         showOnUpdateEnabled: Boolean,
