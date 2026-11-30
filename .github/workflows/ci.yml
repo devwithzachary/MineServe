@@ -32,11 +32,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Run :core:test and :desktop:test
-        run: ./gradlew :core:test :desktop:test -PexcludeAndroid=true --no-daemon
+      - name: Run :core, :designsystem, and :desktop tests
+        run: ./gradlew :core:test :designsystem:desktopTest :desktop:test -PexcludeAndroid=true --no-daemon
 
   android-compile:
-    name: Android Debug Compile
+    name: Android Compile & Unit Tests
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
@@ -56,5 +56,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Compile Android Debug Kotlin
-        run: ./gradlew :app:compileDebugKotlin --no-daemon
+      - name: Compile Android Debug Kotlin & Run Unit Tests
+        run: ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon
+
+      - name: Verify Play Store Variant Compilation
+        run: ./gradlew :app:compileDebugKotlin -PplayStoreBuild=true --no-daemon
