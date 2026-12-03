@@ -2,7 +2,7 @@
 
 All notable changes to the MineServe project will be documented in this file.
 
-## [1.9.1] - 2026-11-30
+## [1.9.1] - 2026-12-03
 
 ### What's New
 - Added offline editing for Whitelist, Operators, Banned Players, and Banned IPs on desktop and the web admin panel, plus Ban IP support on desktop.
@@ -17,6 +17,10 @@ All notable changes to the MineServe project will be documented in this file.
 - Added slash command and online player auto-complete with Tab completion and a customizable console macro editor on desktop and the web admin panel.
 - Added one-click file duplication and a syntax-highlighted code editor with line numbers and Find & Replace on desktop and the web admin panel.
 - Added opt-in automatic GitHub update checks and an update prompt on desktop and the web admin panel.
+- Added Google Play subscription billing for MineServe Cloud Plus and Pro on Google Play Store builds while keeping F-Droid and GitHub builds 100% open source.
+
+### What's Changed
+- Improved Android release shrinking and code optimization while preserving full local server compatibility.
 
 ### What's Fixed
 - Fixed online players not appearing in the Players tab across Java, Bedrock Dedicated Server, Geyser/Floodgate, Velocity, and BungeeCord servers, and fixed live player list syncing and Viewer access in the web admin panel.

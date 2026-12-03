@@ -389,30 +389,26 @@ internal fun SettingsTunnelingSection(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = if (BuildConfig.IS_PLAY_STORE) "Sign In to MineServe Cloud" else "Open MineServe Cloud Portal"
+                                    text = if (BuildConfig.IS_PLAY_STORE) "Open MineServe Cloud" else "Open MineServe Cloud Portal"
                                 )
                             }
                         } else if (tier == "FREE") {
-                            if (BuildConfig.IS_PLAY_STORE) {
+                            val pricing = remember {
+                                if (BuildConfig.IS_PLAY_STORE) CloudPricing.playStoreFallback() else CloudPricing.current()
+                            }
+                            Text(
+                                text = "Custom *.play.mineserve.app tunnels require MineServe Plus (7-day free trial, then ${pricing.plusMonthly}/mo, 1 address) or Pro (${pricing.proMonthly}/mo, 3 addresses).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = extColors.warning
+                            )
+                            FilledTonalButton(
+                                onClick = onOpenCloudPortal,
+                                shape = ShapeDefaults.Small,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Text(
-                                    text = "Custom *.play.mineserve.app tunnels require an active MineServe Plus or Pro membership. Plan changes and purchases are not available in this app.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = extColors.warning
+                                    text = if (BuildConfig.IS_PLAY_STORE) "View Plans & Subscribe" else "Start 7-Day Free Trial in Cloud Portal"
                                 )
-                            } else {
-                                val pricing = remember { CloudPricing.current() }
-                                Text(
-                                    text = "Custom *.play.mineserve.app tunnels require MineServe Plus (7-day free trial, then ${pricing.plusMonthly}/mo, 1 address) or Pro (${pricing.proMonthly}/mo, 3 addresses).",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = extColors.warning
-                                )
-                                FilledTonalButton(
-                                    onClick = onOpenCloudPortal,
-                                    shape = ShapeDefaults.Small,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("Start 7-Day Free Trial in Cloud Portal")
-                                }
                             }
                         } else {
                             val existingSubs = profile?.activeSubdomains.orEmpty()

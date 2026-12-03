@@ -32,7 +32,7 @@ Customize Dark or Light themes (with optional Material You dynamic colors on And
 ZERO-CONFIG MULTIPLAYER & OPTIONAL CLOUD
 - Automatic UPnP & NAT-PMP router port forwarding for direct WAN play
 - Built-in bore.pub and Playit.gg public tunnels (works over 4G/5G and CGNAT without port forwarding)
-- Optional MineServe Cloud add-on (6-digit email code sign-in) for custom *.play.mineserve.app addresses, remote Web Admin access, and encrypted Cloudflare R2 backups
+- Optional MineServe Cloud add-on (6-digit email code sign-in, with Google Play subscriptions for Plus and Pro) for custom *.play.mineserve.app addresses, remote Web Admin access, and encrypted Cloudflare R2 backups
 
 MODRINTH BROWSER & SMART .MRPACK MODPACKS
 Search thousands of plugins and mods from Modrinth with 1-tap install, import Modrinth .mrpack modpacks or server .zip archives with automatic client-only mod filtering, or upload custom .jar files.

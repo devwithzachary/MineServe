@@ -31,6 +31,18 @@ object CloudPricing {
         "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK"
     )
 
+    private val playGbp = LocalizedCloudPricing("GBP", "£0", "£4.29", "£42.99", "£9.99", "£99.99")
+    private val playUsd = LocalizedCloudPricing("USD", "$0", "$5.49", "$54.99", "$12.99", "$129.99")
+    private val playEur = LocalizedCloudPricing("EUR", "€0", "€4.99", "€49.99", "€11.49", "€114.99")
+    private val playCad = LocalizedCloudPricing("CAD", "CA$0", "CA$7.49", "CA$74.99", "CA$17.49", "CA$174.99")
+    private val playAud = LocalizedCloudPricing("AUD", "A$0", "A$8.49", "A$84.99", "A$19.99", "A$199.99")
+    private val playNzd = LocalizedCloudPricing("NZD", "NZ$0", "NZ$8.99", "NZ$89.99", "NZ$20.99", "NZ$209.99")
+    private val playBrl = LocalizedCloudPricing("BRL", "R$0", "R$29.90", "R$299", "R$69.90", "R$699")
+    private val playInr = LocalizedCloudPricing("INR", "₹0", "₹449", "₹4,490", "₹1,049", "₹10,490")
+    private val playJpy = LocalizedCloudPricing("JPY", "¥0", "¥850", "¥8,500", "¥1,980", "¥19,800")
+    private val playPln = LocalizedCloudPricing("PLN", "0 zł", "21.99 zł", "219.99 zł", "49.99 zł", "499.99 zł")
+    private val playSek = LocalizedCloudPricing("SEK", "0 kr", "55 kr", "549 kr", "129 kr", "1,290 kr")
+
     fun current(locale: Locale = Locale.getDefault()): LocalizedCloudPricing {
         return when (locale.country.uppercase(Locale.US)) {
             "GB", "UK" -> gbp
@@ -45,6 +57,23 @@ object CloudPricing {
             "SE" -> sek
             in euroCountries -> eur
             else -> gbp
+        }
+    }
+
+    fun playStoreFallback(locale: Locale = Locale.getDefault()): LocalizedCloudPricing {
+        return when (locale.country.uppercase(Locale.US)) {
+            "GB", "UK" -> playGbp
+            "US" -> playUsd
+            "CA" -> playCad
+            "AU" -> playAud
+            "NZ" -> playNzd
+            "BR" -> playBrl
+            "IN" -> playInr
+            "JP" -> playJpy
+            "PL" -> playPln
+            "SE" -> playSek
+            in euroCountries -> playEur
+            else -> playGbp
         }
     }
 }

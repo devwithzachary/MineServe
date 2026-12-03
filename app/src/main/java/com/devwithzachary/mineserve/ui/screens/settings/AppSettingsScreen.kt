@@ -541,7 +541,7 @@ private fun MineServeCloudCard(
             if (!cloudState.isLinked) {
                 Text(
                     text = if (BuildConfig.IS_PLAY_STORE) {
-                        "Sign in with an existing MineServe Cloud account to sync custom *.play.mineserve.app addresses, remote Web Admin access, and encrypted off-device backups."
+                        "Sign in or subscribe via Google Play for custom *.play.mineserve.app addresses, remote Web Admin access, and encrypted off-device backups."
                     } else {
                         "Optional cloud account for custom *.play.mineserve.app addresses, remote Web Admin access, and encrypted off-device backups."
                     },
@@ -558,7 +558,7 @@ private fun MineServeCloudCard(
                         shape = ShapeDefaults.Small,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Sign In", fontWeight = FontWeight.Bold)
+                        Text("Plans & Sign In", fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

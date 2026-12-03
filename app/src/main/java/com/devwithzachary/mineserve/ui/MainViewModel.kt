@@ -405,6 +405,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun verifyGooglePlayPurchase(
+        purchaseToken: String,
+        productId: String,
+        basePlanId: String?,
+        onResult: (Result<com.devwithzachary.mineserve.cloud.CloudAccountProfile>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val result = cloudManager.verifyGooglePlayPurchase(purchaseToken, productId, basePlanId)
+            withContext(Dispatchers.Main) {
+                onResult(result)
+            }
+        }
+    }
+
     fun deleteServer(serverId: String, onDeleted: () -> Unit = {}) {
         viewModelScope.launch {
             processManager.forceStopAndCleanup(serverId)

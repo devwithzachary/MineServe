@@ -1,6 +1,0 @@
-What's New:
-- Added offline player list editing, crash log quick-fixes, full-world Live Map rendering, player action dialogs, QR server sharing, and Modrinth details in the web admin panel.
-- Added slash command auto-complete, customizable console macros, file duplication, and a syntax-highlighted code editor with Find & Replace in the web panel.
-
-What's Fixed:
-- Fixed online players not appearing in the Players tab across Java, Bedrock, Geyser, Velocity, and BungeeCord servers.

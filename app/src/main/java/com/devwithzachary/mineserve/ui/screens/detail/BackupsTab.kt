@@ -458,7 +458,7 @@ fun BackupsTab(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
-                                            text = if (BuildConfig.IS_PLAY_STORE) "Sign In to MineServe Cloud" else "Open MineServe Cloud Portal"
+                                            text = if (BuildConfig.IS_PLAY_STORE) "Open MineServe Cloud" else "Open MineServe Cloud Portal"
                                         )
                                     }
                                 } else {
@@ -472,27 +472,23 @@ fun BackupsTab(
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     if (tier == "FREE") {
-                                        if (BuildConfig.IS_PLAY_STORE) {
-                                            Text(
-                                                text = "Encrypted Cloud Backups require an active MineServe Plus or Pro membership. Plan changes and purchases are not available in this app.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = extColors.warning
-                                            )
-                                        } else {
-                                            val pricing = remember { CloudPricing.current() }
-                                            Text(
-                                                text = "Encrypted Cloud Backups require MineServe Plus (7-day free trial, then ${pricing.plusMonthly}/mo, 10 GB) or Pro (${pricing.proMonthly}/mo, 50 GB).",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = extColors.warning
-                                            )
-                                            FilledTonalButton(
-                                                onClick = onOpenCloudPortal,
-                                                shape = ShapeDefaults.Small,
+                                        val pricing = remember {
+                                            if (BuildConfig.IS_PLAY_STORE) CloudPricing.playStoreFallback() else CloudPricing.current()
+                                        }
+                                        Text(
+                                            text = "Encrypted Cloud Backups require MineServe Plus (7-day free trial, then ${pricing.plusMonthly}/mo, 10 GB) or Pro (${pricing.proMonthly}/mo, 50 GB).",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = extColors.warning
+                                        )
+                                        FilledTonalButton(
+                                            onClick = onOpenCloudPortal,
+                                            shape = ShapeDefaults.Small,
                                                 modifier = Modifier.fillMaxWidth()
                                             ) {
-                                                Text("Start 7-Day Free Trial in Cloud Portal")
+                                                Text(
+                                                    text = if (BuildConfig.IS_PLAY_STORE) "View Plans & Subscribe" else "Start 7-Day Free Trial in Cloud Portal"
+                                                )
                                             }
-                                        }
                                     } else {
                                         MineServeTableMonoText(
                                             text = String.format(

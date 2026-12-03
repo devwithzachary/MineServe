@@ -568,7 +568,10 @@ fun MineServeApp(viewModel: MainViewModel) {
                     onRefreshCloud = { viewModel.refreshCloudAccount() },
                     onSignOutCloud = { viewModel.signOutCloudAccount() },
                     onRequestCloudOtp = { email, onResult -> viewModel.requestCloudOtp(email, onResult) },
-                    onVerifyCloudOtp = { email, code, onResult -> viewModel.verifyCloudOtp(email, code, onResult) }
+                    onVerifyCloudOtp = { email, code, onResult -> viewModel.verifyCloudOtp(email, code, onResult) },
+                    onVerifyGooglePlayPurchase = { purchaseToken, productId, basePlanId, onResult ->
+                        viewModel.verifyGooglePlayPurchase(purchaseToken, productId, basePlanId, onResult)
+                    }
                 )
             }
 

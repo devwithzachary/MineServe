@@ -37,6 +37,11 @@ data class CloudAccountProfile(
     val email: String = "",
     val tier: String = "FREE",
     val stripeCustomerId: String? = null,
+    val billingProvider: String? = null,
+    val billingInterval: String = "monthly",
+    val googlePlayProductId: String? = null,
+    val googlePlayPurchaseToken: String? = null,
+    val trialEndsAtEpochMs: Long? = null,
     val storageUsedBytes: Long = 0L,
     val activeSubdomains: List<String> = emptyList(),
     val activeSubdomainDetails: List<CloudSubdomainInfo> = emptyList()
@@ -120,6 +125,19 @@ private data class OtpRequestPayload(
 private data class OtpVerifyPayload(
     val email: String,
     val code: String
+)
+
+@Serializable
+private data class GooglePlayVerifyPayload(
+    val purchaseToken: String,
+    val productId: String,
+    val basePlanId: String? = null
+)
+
+@Serializable
+private data class GooglePlayVerifyResponse(
+    val verified: Boolean = false,
+    val user: CloudAccountProfile
 )
 
 @Serializable
@@ -318,6 +336,49 @@ class MineServeCloudManager(context: Context) {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to verify MineServe Cloud OTP", e)
             Result.failure(IllegalStateException("Unable to verify code. Please check your connection and try again."))
+        }
+    }
+
+    suspend fun verifyGooglePlayPurchase(
+        purchaseToken: String,
+        productId: String,
+        basePlanId: String? = null
+    ): Result<CloudAccountProfile> = withContext(Dispatchers.IO) {
+        val token = getAuthToken()
+            ?: return@withContext Result.failure(IllegalStateException("Sign in to MineServe Cloud before activating a subscription."))
+        try {
+            val reqJson = json.encodeToString(
+                GooglePlayVerifyPayload(
+                    purchaseToken = purchaseToken,
+                    productId = productId,
+                    basePlanId = basePlanId
+                )
+            )
+            val req = MineServeHttpClient.newRequestBuilder("$apiBaseUrl/v1/billing/google-play/verify")
+                .header("Authorization", "Bearer $token")
+                .post(reqJson.toRequestBody(jsonMediaType))
+                .build()
+            MineServeHttpClient.newCall(req).execute().use { resp ->
+                val body = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    val err = parseErrorMessage(body, resp.code)
+                    return@withContext Result.failure(IllegalStateException(err))
+                }
+                val parsed = json.decodeFromString<GooglePlayVerifyResponse>(body)
+                prefs.edit()
+                    .putString(KEY_CACHED_PROFILE, json.encodeToString(parsed.user))
+                    .apply()
+                _state.value = CloudAccountState(
+                    isLinked = true,
+                    isLoading = false,
+                    profile = parsed.user,
+                    errorMessage = null
+                )
+                Result.success(parsed.user)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to verify Google Play purchase", e)
+            Result.failure(IllegalStateException("Unable to verify Google Play purchase. Please check your connection and try again."))
         }
     }
 

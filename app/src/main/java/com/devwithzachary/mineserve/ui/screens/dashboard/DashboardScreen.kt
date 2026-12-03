@@ -294,7 +294,7 @@ fun DashboardScreen(
                     }
                 }
 
-                if (!BuildConfig.IS_PLAY_STORE && onCloudClick != null && !isCloudLinked && !cloudIntroDismissed) {
+                if (onCloudClick != null && !isCloudLinked && !cloudIntroDismissed) {
                     item {
                         MineServeCard(
                             modifier = Modifier.fillMaxWidth(),
@@ -346,7 +346,13 @@ fun DashboardScreen(
                                 }
                             }
                             Spacer(modifier = Modifier.height(6.dp))
-                            val cloudPricing = remember { com.devwithzachary.mineserve.cloud.CloudPricing.current() }
+                            val cloudPricing = remember {
+                                if (BuildConfig.IS_PLAY_STORE) {
+                                    com.devwithzachary.mineserve.cloud.CloudPricing.playStoreFallback()
+                                } else {
+                                    com.devwithzachary.mineserve.cloud.CloudPricing.current()
+                                }
+                            }
                             Text(
                                 text = "Keep hosting free on your phone - add a custom *.play.mineserve.app address, remote browser Web Admin, and encrypted cloud backups. Try Plus free for 7 days (then ${cloudPricing.plusMonthly}/mo; Pro ${cloudPricing.proMonthly}/mo).",
                                 style = MaterialTheme.typography.bodySmall,

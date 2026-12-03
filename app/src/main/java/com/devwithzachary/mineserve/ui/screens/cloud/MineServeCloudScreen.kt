@@ -1,5 +1,8 @@
 package com.devwithzachary.mineserve.ui.screens.cloud
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material3.Button
@@ -32,13 +34,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -46,6 +51,7 @@ import com.devwithzachary.mineserve.BuildConfig
 import com.devwithzachary.mineserve.cloud.CloudAccountProfile
 import com.devwithzachary.mineserve.cloud.CloudAccountState
 import com.devwithzachary.mineserve.cloud.CloudPricing
+import com.devwithzachary.mineserve.cloud.billing.CloudBillingBridgeFactory
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
@@ -66,8 +72,10 @@ fun MineServeCloudScreen(
     onSignOutCloud: () -> Unit,
     onRequestCloudOtp: (email: String, onResult: (Result<Unit>) -> Unit) -> Unit = { _, _ -> },
     onVerifyCloudOtp: (email: String, code: String, onResult: (Result<CloudAccountProfile>) -> Unit) -> Unit = { _, _, _ -> },
+    onVerifyGooglePlayPurchase: (purchaseToken: String, productId: String, basePlanId: String?, onResult: (Result<CloudAccountProfile>) -> Unit) -> Unit = { _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val monoFont = LocalMineServeMonoFontFamily.current
     var otpEmail by remember { mutableStateOf("") }
     var otpCode by remember { mutableStateOf("") }
@@ -76,6 +84,40 @@ fun MineServeCloudScreen(
     var otpFeedback by remember { mutableStateOf<String?>(null) }
     var otpIsError by remember { mutableStateOf(false) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
+
+    var selectedInterval by remember { mutableStateOf("monthly") }
+    var billingBusy by remember { mutableStateOf(false) }
+    var billingFeedback by remember { mutableStateOf<String?>(null) }
+    var billingIsError by remember { mutableStateOf(false) }
+
+    val billingBridge = remember(context) { CloudBillingBridgeFactory.create(context) }
+    val billingState by billingBridge.state.collectAsState()
+
+    DisposableEffect(billingBridge) {
+        if (BuildConfig.IS_PLAY_STORE && billingBridge.isPlayBillingSupported) {
+            billingBridge.connect { purchase ->
+                billingBusy = true
+                billingFeedback = "Activating ${purchase.productId}..."
+                billingIsError = false
+                onVerifyGooglePlayPurchase(purchase.purchaseToken, purchase.productId, purchase.basePlanId) { res ->
+                    billingBusy = false
+                    res.fold(
+                        onSuccess = {
+                            billingIsError = false
+                            billingFeedback = "MineServe Cloud subscription activated!"
+                        },
+                        onFailure = { err ->
+                            billingIsError = true
+                            billingFeedback = err.message ?: "Failed to verify Google Play purchase."
+                        }
+                    )
+                }
+            }
+        }
+        onDispose {
+            billingBridge.disconnect()
+        }
+    }
 
     LaunchedEffect(cloudState.isLinked) {
         if (cloudState.isLinked) {
@@ -173,7 +215,7 @@ fun MineServeCloudScreen(
                     if (!cloudState.isLinked) {
                         if (BuildConfig.IS_PLAY_STORE) {
                             Text(
-                                text = "Sign in with an existing MineServe Cloud account to sync custom *.play.mineserve.app addresses, remote Web Admin access, and encrypted off-device backups. Local hosting is 100% free. Purchases and plan changes are not available in this app.",
+                                text = "Your Android phone hosts your Minecraft servers 100% free forever. Sign in with your email to subscribe via Google Play or sync your existing MineServe Cloud plan across devices.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -442,6 +484,21 @@ fun MineServeCloudScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Open Portal", fontWeight = FontWeight.Bold)
                                 }
+                            } else if (profile?.billingProvider == "google_play") {
+                                FilledTonalButton(
+                                    onClick = {
+                                        runCatching {
+                                            val url = billingBridge.manageSubscriptionUrl(profile.googlePlayProductId)
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                        }
+                                    },
+                                    shape = ShapeDefaults.Small,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Manage in Play Store", fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                }
                             }
                             FilledTonalButton(
                                 onClick = { showSignOutConfirm = true },
@@ -450,7 +507,7 @@ fun MineServeCloudScreen(
                                     contentColor = MaterialTheme.colorScheme.onErrorContainer
                                 ),
                                 shape = ShapeDefaults.Small,
-                                modifier = if (BuildConfig.IS_PLAY_STORE) Modifier.fillMaxWidth() else Modifier
+                                modifier = if (BuildConfig.IS_PLAY_STORE && profile?.billingProvider != "google_play") Modifier.fillMaxWidth() else Modifier
                             ) {
                                 Text("Sign Out", fontWeight = FontWeight.SemiBold)
                             }
@@ -489,25 +546,75 @@ fun MineServeCloudScreen(
                         "4. Tap Cloud on any local backup to upload, or manage and restore snapshots under MineServe Cloud Snapshots."
                     )
                 )
-            } else if (BuildConfig.IS_PLAY_STORE) {
-                if (cloudState.isLinked) {
-                    MineServeCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Free Plan Active",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Your account is currently on the Free plan. Custom cloud addresses, remote Web Admin relays, and encrypted cloud backups require an active MineServe Plus or Pro membership. Account upgrades and purchases are not available in this app.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+            }
+
+            if (BuildConfig.IS_PLAY_STORE && (profile?.tier?.uppercase() ?: "FREE") != "PRO") {
+                PlayStorePlansSection(
+                    billingState = billingState,
+                    selectedInterval = selectedInterval,
+                    onSelectInterval = { selectedInterval = it },
+                    isSignedIn = cloudState.isLinked,
+                    profile = profile,
+                    purchaseBusy = billingBusy,
+                    feedbackMessage = billingFeedback,
+                    feedbackIsError = billingIsError,
+                    onSubscribeOffer = { offer ->
+                        val activity = context as? Activity
+                        val userId = profile?.userId.orEmpty()
+                        if (activity == null || userId.isBlank()) {
+                            billingIsError = true
+                            billingFeedback = "Sign in to MineServe Cloud before starting a subscription."
+                        } else {
+                            billingIsError = false
+                            billingFeedback = null
+                            val existingToken = if (
+                                profile?.billingProvider == "google_play" &&
+                                (profile.tier.equals("PLUS", ignoreCase = true) || profile.tier.equals("PRO", ignoreCase = true))
+                            ) {
+                                profile.googlePlayPurchaseToken
+                            } else {
+                                null
+                            }
+                            billingBridge.launchSubscriptionPurchase(
+                                activity = activity,
+                                offer = offer,
+                                obfuscatedAccountId = userId,
+                                existingPurchaseToken = existingToken
+                            ).onFailure { err ->
+                                billingIsError = true
+                                billingFeedback = err.message ?: "Unable to launch Google Play checkout."
+                            }
+                        }
+                    },
+                    onRestorePurchases = {
+                        billingBusy = true
+                        billingIsError = false
+                        billingFeedback = "Checking Google Play purchases..."
+                        billingBridge.queryActivePurchases { active ->
+                            val first = active.firstOrNull()
+                            if (first == null) {
+                                billingBusy = false
+                                billingIsError = false
+                                billingFeedback = "No active Google Play subscriptions found for this Google account."
+                            } else {
+                                onVerifyGooglePlayPurchase(first.purchaseToken, first.productId, first.basePlanId) { res ->
+                                    billingBusy = false
+                                    res.fold(
+                                        onSuccess = {
+                                            billingIsError = false
+                                            billingFeedback = "Restored MineServe Cloud subscription!"
+                                        },
+                                        onFailure = { err ->
+                                            billingIsError = true
+                                            billingFeedback = err.message ?: "Failed to restore Google Play purchase."
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
-                }
-            } else {
+                )
+            } else if (!BuildConfig.IS_PLAY_STORE && !isPaidSubscriber) {
                 val pricing = remember { CloudPricing.current() }
                 Text(
                     text = "Plans & Pricing",
@@ -621,85 +728,6 @@ private fun CloudSetupGuideCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CloudPlanCard(
-    title: String,
-    price: String,
-    subtitle: String,
-    features: List<String>,
-    highlighted: Boolean = false,
-    isCurrent: Boolean = false
-) {
-    MineServeCard(
-        containerColor = if (highlighted) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (isCurrent) {
-                    Surface(
-                        shape = ShapeDefaults.Small,
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Text(
-                            text = "CURRENT",
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-            }
-            Text(
-                text = price,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                features.forEach { feat ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = feat,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
             }
         }
     }

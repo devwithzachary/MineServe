@@ -1,0 +1,7 @@
+What's New:
+- Added Google Play subscriptions for MineServe Cloud on Play Store builds.
+- Added offline player list editing, crash fixes, full-world Live Map rendering, player actions, QR sharing, slash auto-complete, macros, file duplicate, and code highlighting in the web panel.
+
+What's Fixed:
+- Fixed online players not appearing in Players across Java, Bedrock, Geyser, Velocity, and BungeeCord.
+- Fixed Windows updates overwriting server data and world/server .zip imports.

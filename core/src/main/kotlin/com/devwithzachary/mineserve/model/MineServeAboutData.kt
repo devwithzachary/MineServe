@@ -70,7 +70,7 @@ object MineServeAboutData {
      * Always kept in lockstep with `versionName` in `app/build.gradle.kts`.
      */
     const val APP_VERSION = "1.9.1"
-    const val VERSION_CODE = 17
+    const val VERSION_CODE = 19
 
     const val WEBSITE_URL = "https://mineserve.app"
     const val GITHUB_REPO_URL = "https://github.com/devwithzachary/MineServe"
@@ -271,7 +271,7 @@ object MineServeAboutData {
     val FULL_CHANGELOG_HISTORY: List<PlatformReleaseChangelog> = listOf(
         PlatformReleaseChangelog(
             version = "v1.9.1",
-            date = "November 30, 2026",
+            date = "December 3, 2026",
             initialExpanded = true,
             highlights = listOf(
                 PlatformChangelogHighlight(
@@ -297,6 +297,10 @@ object MineServeAboutData {
                 PlatformChangelogHighlight(
                     text = "Added one-click file duplication, a syntax-highlighted code editor with Find & Replace, and opt-in automatic GitHub update checks on desktop and the web admin panel.",
                     platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added Google Play subscription billing for MineServe Cloud Plus and Pro on Google Play Store builds.",
+                    platform = ChangelogPlatform.ANDROID
                 ),
                 PlatformChangelogHighlight(
                     text = "Fixed online players not appearing in the Players tab across Java, Bedrock Dedicated Server, Geyser/Floodgate, Velocity, and BungeeCord servers, and fixed live player syncing and Viewer access in the web admin panel.",

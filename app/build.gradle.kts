@@ -6,18 +6,19 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+val isPlayStoreBuild = (project.findProperty("playStoreBuild") as? String)?.toBoolean() ?: false
+val forceProdCloud = (project.findProperty("useProdCloud") as? String)?.toBoolean() ?: false
+
 android {
     namespace = "com.devwithzachary.mineserve"
     compileSdk = 36
     ndkVersion = "28.2.13676358"
-    val isPlayStoreBuild = (project.findProperty("playStoreBuild") as? String)?.toBoolean() ?: false
-    val forceProdCloud = (project.findProperty("useProdCloud") as? String)?.toBoolean() ?: false
 
     defaultConfig {
         applicationId = "com.devwithzachary.mineserve"
         minSdk = 23
         targetSdk = 36
-        versionCode = 17
+        versionCode = 19
         versionName = "1.9.1"
         buildConfigField("boolean", "IS_PLAY_STORE", isPlayStoreBuild.toString())
         buildConfigField("boolean", "FORCE_PROD_CLOUD", forceProdCloud.toString())
@@ -53,13 +54,21 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
-            isShrinkResources = false
+            isShrinkResources = true
             signingConfigs.findByName("release")?.let { releaseConfig ->
                 if (releaseConfig.storeFile != null && releaseConfig.storeFile!!.exists()) {
                     signingConfig = releaseConfig
                 }
             }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            val variantSrcDir = if (isPlayStoreBuild) "src/playstore/java" else "src/foss/java"
+            java.directories.add(variantSrcDir)
+            kotlin.directories.add(variantSrcDir)
         }
     }
     compileOptions {
@@ -127,6 +136,9 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation("io.coil-kt:coil-compose:2.7.0")
   implementation(libs.zxing.core)
+  if (isPlayStoreBuild) {
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
+  }
 
   // Tooling
   debugImplementation(libs.androidx.compose.ui.tooling)

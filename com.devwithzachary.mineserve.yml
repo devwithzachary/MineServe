@@ -24,7 +24,7 @@ Binaries:
 
 Builds:
   - versionName: 1.9.1
-    versionCode: 17
+    versionCode: 19
     commit: 8a1bbf0c5adc8289b2db8bb7acf505db3ac879c4
     subdir: app
     submodules: true
@@ -38,6 +38,7 @@ Builds:
       - rustup target add aarch64-linux-android x86_64-linux-android
     scandelete:
       - app/src/main/jniLibs
+      - app/src/playstore
       - external/playit-agent/build-scripts/jsign-5.0.jar
     build: ../scripts/build_native_libs.sh $$NDK$$
     ndk: 28.2.13676358
@@ -47,4 +48,4 @@ AllowedAPKSigningKeys: c532d763fd4ec838fa118005d9eb51ec13ce72167d2b0a1a8452ce36f
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 CurrentVersion: 1.9.1
-CurrentVersionCode: 17
+CurrentVersionCode: 19
