@@ -1,10 +1,7 @@
 package com.devwithzachary.mineserve.desktop
 
-import com.devwithzachary.mineserve.api.GitHubUpdateChecker
 import com.devwithzachary.mineserve.api.MineServeHttpClient
-import com.devwithzachary.mineserve.api.UpdateCheckResult
 import com.devwithzachary.mineserve.core.CoreLog
-import com.devwithzachary.mineserve.model.ChangelogPlatform
 import com.devwithzachary.mineserve.model.MineServeAboutData
 import com.devwithzachary.mineserve.model.MineServeWhatsNewCatalog
 import java.io.BufferedOutputStream
@@ -184,87 +181,6 @@ object DesktopDiagnosticsManager {
         outZip
     }
 
-    fun buildAboutJson(platform: ChangelogPlatform, isPlayStore: Boolean): JSONObject {
-        val links = JSONObject()
-            .put("website", MineServeAboutData.WEBSITE_URL)
-            .put("githubRepo", MineServeAboutData.GITHUB_REPO_URL)
-            .put("githubIssues", MineServeAboutData.GITHUB_ISSUES_URL)
-            .put("githubReleases", MineServeAboutData.GITHUB_RELEASES_URL)
-            .put("discord", MineServeAboutData.DISCORD_URL)
-            .put("privacy", MineServeAboutData.PRIVACY_URL)
-            .put("license", MineServeAboutData.LICENSE_NAME)
-        if (!isPlayStore) {
-            links.put("patreon", MineServeAboutData.PATREON_URL)
-            links.put("buyMeACoffee", MineServeAboutData.BUYMEACOFFEE_URL)
-        }
-
-        val supportersArr = JSONArray()
-        if (!isPlayStore) {
-            MineServeAboutData.SUPPORTERS.forEach { s ->
-                supportersArr.put(JSONObject().put("name", s.name).put("tier", s.tier))
-            }
-        }
-
-        val creditsArr = JSONArray()
-        MineServeAboutData.getCreditsForPlatform(platform).forEach { c ->
-            creditsArr.put(
-                JSONObject()
-                    .put("name", c.name)
-                    .put("category", c.category.name)
-                    .put("categoryLabel", c.category.label)
-                    .put("description", c.description)
-                    .put("url", c.url)
-                    .put("license", c.license)
-                    .put("tag", c.tag)
-            )
-        }
-
-        val changelogArr = JSONArray()
-        MineServeAboutData.getChangelogForPlatform(platform).forEach { entry ->
-            changelogArr.put(
-                JSONObject()
-                    .put("version", entry.version)
-                    .put("date", entry.date)
-                    .put("initialExpanded", entry.initialExpanded)
-                    .put("highlights", JSONArray(entry.highlights))
-            )
-        }
-
-        return JSONObject()
-            .put("version", MineServeAboutData.APP_VERSION)
-            .put("versionCode", MineServeAboutData.VERSION_CODE)
-            .put("platform", platform.name.lowercase())
-            .put("isPlayStore", isPlayStore)
-            .put("links", links)
-            .put("supporters", supportersArr)
-            .put("credits", creditsArr)
-            .put("changelog", changelogArr)
-    }
-
-    suspend fun checkGitHubUpdatesJson(currentVersion: String = MineServeAboutData.APP_VERSION): JSONObject {
-        val checker = GitHubUpdateChecker()
-        return when (val res = checker.checkLatestRelease(currentVersion)) {
-            is UpdateCheckResult.UpToDate -> JSONObject()
-                .put("status", "UP_TO_DATE")
-                .put("currentVersion", currentVersion)
-                .put("latestTag", res.latestTag.ifBlank { "v$currentVersion" })
-                .put("htmlUrl", MineServeAboutData.GITHUB_RELEASES_URL)
-            is UpdateCheckResult.UpdateAvailable -> JSONObject()
-                .put("status", "UPDATE_AVAILABLE")
-                .put("currentVersion", currentVersion)
-                .put("latestTag", res.release.tagName)
-                .put("releaseName", res.release.name)
-                .put("releaseNotes", res.release.body)
-                .put("htmlUrl", res.release.htmlUrl)
-                .put("publishedAt", res.release.publishedAt)
-            is UpdateCheckResult.Error -> JSONObject()
-                .put("status", "ERROR")
-                .put("currentVersion", currentVersion)
-                .put("error", res.message)
-                .put("htmlUrl", MineServeAboutData.GITHUB_RELEASES_URL)
-        }
-    }
-
     private val prefsLock = Any()
 
     private fun readDesktopUiJson(paths: DesktopDataPaths): JSONObject = synchronized(prefsLock) {
@@ -322,34 +238,5 @@ object DesktopDiagnosticsManager {
 
     fun setIgnoredUpdateTag(paths: DesktopDataPaths, tag: String) {
         writeDesktopUiJson(paths) { it.put("ignoredUpdateTag", tag) }
-    }
-
-    fun buildWhatsNewJson(
-        platform: ChangelogPlatform,
-        showOnUpdateEnabled: Boolean,
-        lastSeenVersion: String,
-        shouldAutoShow: Boolean
-    ): JSONObject {
-        val release = MineServeWhatsNewCatalog.getForPlatform(platform)
-        val featuresArr = JSONArray()
-        release.features.forEach { f ->
-            featuresArr.put(
-                JSONObject()
-                    .put("badge", f.badge)
-                    .put("title", f.title)
-                    .put("summary", f.summary)
-                    .put("stepsToFind", JSONArray(f.stepsToFind))
-                    .put("iconKey", f.iconKey)
-            )
-        }
-        return JSONObject()
-            .put("majorVersion", release.majorVersion)
-            .put("displayVersion", release.displayVersion)
-            .put("headline", release.headline)
-            .put("subtitle", release.subtitle)
-            .put("features", featuresArr)
-            .put("showOnUpdateEnabled", showOnUpdateEnabled)
-            .put("lastSeenVersion", lastSeenVersion)
-            .put("shouldAutoShow", shouldAutoShow)
     }
 }

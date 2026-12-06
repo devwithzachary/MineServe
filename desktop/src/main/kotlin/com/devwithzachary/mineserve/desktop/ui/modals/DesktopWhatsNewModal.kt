@@ -31,7 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeWhatsNewFeatureCard
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.DesktopDiagnosticsManager
 import com.devwithzachary.mineserve.desktop.ui.DesktopModal
@@ -91,44 +91,13 @@ internal fun DesktopWhatsNewModal(viewModel: DesktopViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(release.features, key = { it.title }) { feature ->
-                MineServeCard(
-                    containerColor = colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(
-                            shape = ShapeDefaults.Small,
-                            color = colorScheme.primaryContainer,
-                            contentColor = colorScheme.onPrimaryContainer,
-                            border = null
-                        ) {
-                            Text(
-                                text = feature.badge,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                        Text(feature.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(feature.summary, style = MaterialTheme.typography.bodySmall, color = colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Surface(
-                        shape = ShapeDefaults.Small,
-                        color = colorScheme.surfaceContainerLow,
-                        contentColor = colorScheme.onSurface,
-                        border = null,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("WHERE TO FIND IT", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colorScheme.primary)
-                            feature.stepsToFind.forEachIndexed { idx, step ->
-                                Text("${idx + 1}. $step", style = MaterialTheme.typography.bodySmall, color = colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
+                MineServeWhatsNewFeatureCard(
+                    badge = feature.badge,
+                    title = feature.title,
+                    summary = feature.summary,
+                    stepsToFind = feature.stepsToFind,
+                    iconKey = feature.iconKey
+                )
             }
         }
 

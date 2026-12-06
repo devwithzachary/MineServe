@@ -48,10 +48,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.devwithzachary.mineserve.designsystem.components.MineServeQrCode
 import com.devwithzachary.mineserve.designsystem.components.NetworkAddressChip
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.tunnel.TunnelState
+import com.devwithzachary.mineserve.util.QrCodeUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -167,14 +169,22 @@ fun ServerShareDialog(
                             val host = tunnelState.publicHost
                             val port = tunnelState.publicPort
                             val fullAddress = tunnelState.fullAddress
-                            val bedrockDeepLink = QrCodeHelper.buildBedrockDeepLink(server.name, host, port)
+                            val bedrockDeepLink = QrCodeUtils.buildBedrockDeepLink(server.name, host, port)
+                            val qrMatrix = remember(bedrockDeepLink) { QrCodeUtils.encodeMatrix(bedrockDeepLink) }
 
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                QrCodeView(content = bedrockDeepLink, sizeDp = 180.dp)
+                                if (qrMatrix != null) {
+                                    MineServeQrCode(
+                                        width = qrMatrix.width,
+                                        height = qrMatrix.height,
+                                        modules = qrMatrix.modules,
+                                        sizeDp = 180.dp
+                                    )
+                                }
 
                                 NetworkAddressChip(
                                     address = fullAddress,
@@ -215,13 +225,15 @@ fun ServerShareDialog(
 
                                     FilledTonalButton(
                                         onClick = {
-                                            val shareText = QrCodeHelper.buildInviteText(
+                                            val shareText = QrCodeUtils.buildInviteText(
                                                 serverName = server.name,
                                                 serverType = server.type.displayName,
                                                 version = server.version,
                                                 host = host,
                                                 port = port,
-                                                isTunnel = true
+                                                isPublic = true,
+                                                methodLabel = server.tunnelConfig.provider.shortLabel,
+                                                displayAddress = fullAddress
                                             )
                                             val sendIntent = Intent().apply {
                                                 action = Intent.ACTION_SEND
@@ -335,14 +347,22 @@ fun ServerShareDialog(
                     val host = localIp
                     val port = server.port
                     val fullAddress = "$host:$port"
-                    val bedrockDeepLink = QrCodeHelper.buildBedrockDeepLink(server.name, host, port)
+                    val bedrockDeepLink = QrCodeUtils.buildBedrockDeepLink(server.name, host, port)
+                    val qrMatrix = remember(bedrockDeepLink) { QrCodeUtils.encodeMatrix(bedrockDeepLink) }
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        QrCodeView(content = bedrockDeepLink, sizeDp = 180.dp)
+                        if (qrMatrix != null) {
+                            MineServeQrCode(
+                                width = qrMatrix.width,
+                                height = qrMatrix.height,
+                                modules = qrMatrix.modules,
+                                sizeDp = 180.dp
+                            )
+                        }
 
                         NetworkAddressChip(
                             address = fullAddress,
@@ -381,13 +401,14 @@ fun ServerShareDialog(
 
                             FilledTonalButton(
                                 onClick = {
-                                    val shareText = QrCodeHelper.buildInviteText(
+                                    val shareText = QrCodeUtils.buildInviteText(
                                         serverName = server.name,
                                         serverType = server.type.displayName,
                                         version = server.version,
                                         host = host,
                                         port = port,
-                                        isTunnel = false
+                                        isPublic = false,
+                                        displayAddress = fullAddress
                                     )
                                     val sendIntent = Intent().apply {
                                         action = Intent.ACTION_SEND

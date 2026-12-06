@@ -515,7 +515,8 @@ fun ServerDetailScreen(
                         emulator = emulator,
                         refreshTrigger = refreshTrigger,
                         onSendCommand = onSendCommand,
-                        onResizeTerminal = onResizeTerminal
+                        onResizeTerminal = onResizeTerminal,
+                        onlinePlayers = metrics?.onlinePlayers ?: emptyList()
                     )
                     DetailTab.PERFORMANCE -> PerformanceTab(
                         server = server,

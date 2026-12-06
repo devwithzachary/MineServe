@@ -1,6 +1,7 @@
 package com.devwithzachary.mineserve
 
 import com.devwithzachary.mineserve.net.http.WebHttpUtils
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -90,6 +91,12 @@ class WebAdminAssetIntegrityTest {
         allWebUiText.forEach { (name, content) ->
             assertFalse("Em-dash found in $name", content.contains('\u2014'))
             assertFalse("En-dash found in $name", content.contains('\u2013'))
+        }
+
+        jsSources.forEach { (name, js) ->
+            val openBraces = js.count { it == '{' }
+            val closeBraces = js.count { it == '}' }
+            assertEquals("Unbalanced curly braces in $name", openBraces, closeBraces)
         }
     }
 }

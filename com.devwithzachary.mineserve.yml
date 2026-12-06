@@ -25,7 +25,7 @@ Binaries:
 Builds:
   - versionName: 1.9.1
     versionCode: 19
-    commit: 8a1bbf0c5adc8289b2db8bb7acf505db3ac879c4
+    commit: d30e3e6623e26c68b0cb0187d314dc32e364f509
     subdir: app
     submodules: true
     sudo:
@@ -36,9 +36,9 @@ Builds:
     prebuild:
       - rustup default 1.99.0
       - rustup target add aarch64-linux-android x86_64-linux-android
+      - sed -i -e '/com\.android\.billingclient/d' build.gradle.kts
     scandelete:
       - app/src/main/jniLibs
-      - app/src/playstore
       - external/playit-agent/build-scripts/jsign-5.0.jar
     build: ../scripts/build_native_libs.sh $$NDK$$
     ndk: 28.2.13676358

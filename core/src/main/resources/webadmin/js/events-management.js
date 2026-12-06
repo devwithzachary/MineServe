@@ -934,7 +934,6 @@ function bindManagementEvents() {
         showToast(err.message, "error");
       }
     });
-  }
 }
 
 function bindEvents() {

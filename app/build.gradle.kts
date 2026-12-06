@@ -135,7 +135,6 @@ dependencies {
   implementation(libs.okhttp)
   implementation(libs.kotlinx.coroutines.android)
   implementation("io.coil-kt:coil-compose:2.7.0")
-  implementation(libs.zxing.core)
   if (isPlayStoreBuild) {
     implementation("com.android.billingclient:billing-ktx:8.0.0")
   }

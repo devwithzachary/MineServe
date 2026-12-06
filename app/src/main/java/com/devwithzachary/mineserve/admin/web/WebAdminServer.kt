@@ -544,96 +544,26 @@ class WebAdminServer(
 
         // About, Platform-Filtered Changelog & Open-Source Credits
         if (path == "/api/about" && method == "GET") {
-            val isPlayStore = com.devwithzachary.mineserve.BuildConfig.IS_PLAY_STORE
-            val platform = com.devwithzachary.mineserve.model.ChangelogPlatform.ANDROID
-            val aboutData = com.devwithzachary.mineserve.model.MineServeAboutData
-            val links = JSONObject()
-                .put("website", aboutData.WEBSITE_URL)
-                .put("githubRepo", aboutData.GITHUB_REPO_URL)
-                .put("githubIssues", aboutData.GITHUB_ISSUES_URL)
-                .put("discord", aboutData.DISCORD_URL)
-                .put("privacy", aboutData.PRIVACY_URL)
-                .put("license", aboutData.LICENSE_NAME)
-            if (!isPlayStore) {
-                links.put("githubReleases", aboutData.GITHUB_RELEASES_URL)
-                links.put("patreon", aboutData.PATREON_URL)
-                links.put("buyMeACoffee", aboutData.BUYMEACOFFEE_URL)
-            }
-            val supportersArr = JSONArray()
-            if (!isPlayStore) {
-                aboutData.SUPPORTERS.forEach { s ->
-                    supportersArr.put(JSONObject().put("name", s.name).put("tier", s.tier))
-                }
-            }
-            val creditsArr = JSONArray()
-            aboutData.getCreditsForPlatform(platform).forEach { c ->
-                creditsArr.put(
-                    JSONObject()
-                        .put("name", c.name)
-                        .put("category", c.category.name)
-                        .put("categoryLabel", c.category.label)
-                        .put("description", c.description)
-                        .put("url", c.url)
-                        .put("license", c.license)
-                        .put("tag", c.tag)
-                )
-            }
-            val changelogArr = JSONArray()
-            aboutData.getChangelogForPlatform(platform).forEach { entry ->
-                changelogArr.put(
-                    JSONObject()
-                        .put("version", entry.version)
-                        .put("date", entry.date)
-                        .put("initialExpanded", entry.initialExpanded)
-                        .put("highlights", JSONArray(entry.highlights))
-                )
-            }
-            val resp = JSONObject()
-                .put("version", com.devwithzachary.mineserve.BuildConfig.VERSION_NAME)
-                .put("versionCode", com.devwithzachary.mineserve.BuildConfig.VERSION_CODE)
-                .put("platform", "android")
-                .put("isPlayStore", isPlayStore)
-                .put("links", links)
-                .put("supporters", supportersArr)
-                .put("credits", creditsArr)
-                .put("changelog", changelogArr)
-            sendResponse(out, 200, "OK", "application/json", resp.toString().toByteArray(Charsets.UTF_8))
+            val payload = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildAboutJson(
+                platform = com.devwithzachary.mineserve.model.ChangelogPlatform.ANDROID,
+                versionName = com.devwithzachary.mineserve.BuildConfig.VERSION_NAME,
+                versionCode = com.devwithzachary.mineserve.BuildConfig.VERSION_CODE,
+                isPlayStore = com.devwithzachary.mineserve.BuildConfig.IS_PLAY_STORE
+            )
+            sendResponse(out, 200, "OK", "application/json", payload.toByteArray(Charsets.UTF_8))
             return true
         }
 
         // GitHub Release Update Checker
         if (path == "/api/updates/check" && method == "GET") {
             val currentVer = com.devwithzachary.mineserve.BuildConfig.VERSION_NAME
-            if (com.devwithzachary.mineserve.BuildConfig.IS_PLAY_STORE) {
-                val resp = JSONObject()
-                    .put("status", "MANAGED_BY_PLAY_STORE")
-                    .put("currentVersion", currentVer)
-                    .put("message", "App updates are managed via Google Play Store.")
-                sendResponse(out, 200, "OK", "application/json", resp.toString().toByteArray(Charsets.UTF_8))
-                return true
+            val payload = if (com.devwithzachary.mineserve.BuildConfig.IS_PLAY_STORE) {
+                com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildPlayStoreManagedUpdateJson(currentVer)
+            } else {
+                val res = com.devwithzachary.mineserve.api.GitHubUpdateChecker().checkLatestRelease(currentVer)
+                com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildUpdateCheckJson(res, currentVer)
             }
-            val checker = com.devwithzachary.mineserve.api.GitHubUpdateChecker()
-            val resp = when (val res = checker.checkLatestRelease(currentVer)) {
-                is com.devwithzachary.mineserve.api.UpdateCheckResult.UpToDate -> JSONObject()
-                    .put("status", "UP_TO_DATE")
-                    .put("currentVersion", currentVer)
-                    .put("latestTag", res.latestTag.ifBlank { "v$currentVer" })
-                    .put("htmlUrl", com.devwithzachary.mineserve.model.MineServeAboutData.GITHUB_RELEASES_URL)
-                is com.devwithzachary.mineserve.api.UpdateCheckResult.UpdateAvailable -> JSONObject()
-                    .put("status", "UPDATE_AVAILABLE")
-                    .put("currentVersion", currentVer)
-                    .put("latestTag", res.release.tagName)
-                    .put("releaseName", res.release.name)
-                    .put("releaseNotes", res.release.body)
-                    .put("htmlUrl", res.release.htmlUrl)
-                    .put("publishedAt", res.release.publishedAt)
-                is com.devwithzachary.mineserve.api.UpdateCheckResult.Error -> JSONObject()
-                    .put("status", "ERROR")
-                    .put("currentVersion", currentVer)
-                    .put("error", res.message)
-                    .put("htmlUrl", com.devwithzachary.mineserve.model.MineServeAboutData.GITHUB_RELEASES_URL)
-            }
-            sendResponse(out, 200, "OK", "application/json", resp.toString().toByteArray(Charsets.UTF_8))
+            sendResponse(out, 200, "OK", "application/json", payload.toByteArray(Charsets.UTF_8))
             return true
         }
 
@@ -661,44 +591,28 @@ class WebAdminServer(
         // What's New Feature Guide (Synced with Android UpdatePreferences)
         if (path == "/api/whats-new" && (method == "GET" || method == "POST")) {
             val updatePrefs = com.devwithzachary.mineserve.repository.UpdatePreferences(context)
-            val release = com.devwithzachary.mineserve.model.MineServeWhatsNewCatalog.getForPlatform(
-                com.devwithzachary.mineserve.model.ChangelogPlatform.ANDROID
-            )
+            val majorVersion = com.devwithzachary.mineserve.model.MineServeWhatsNewCatalog.CURRENT_MAJOR_VERSION
             if (method == "POST") {
                 val j = runCatching { JSONObject(body) }.getOrDefault(JSONObject())
                 if (j.optBoolean("markSeen", false)) {
-                    updatePrefs.lastSeenWhatsNewVersion = release.majorVersion
+                    updatePrefs.lastSeenWhatsNewVersion = majorVersion
                 }
                 if (j.has("showOnUpdateEnabled")) {
                     updatePrefs.isShowWhatsNewOnUpdateEnabled = j.optBoolean("showOnUpdateEnabled", true)
                 }
             }
-            val featuresArr = JSONArray()
-            release.features.forEach { f ->
-                featuresArr.put(
-                    JSONObject()
-                        .put("badge", f.badge)
-                        .put("title", f.title)
-                        .put("summary", f.summary)
-                        .put("stepsToFind", JSONArray(f.stepsToFind))
-                        .put("iconKey", f.iconKey)
-                )
-            }
             val shouldAuto = if (method == "POST") {
                 false
             } else {
-                serverRepository.servers.value.isNotEmpty() && updatePrefs.shouldAutoShowWhatsNew(release.majorVersion)
+                serverRepository.servers.value.isNotEmpty() && updatePrefs.shouldAutoShowWhatsNew(majorVersion)
             }
-            val resp = JSONObject()
-                .put("majorVersion", release.majorVersion)
-                .put("displayVersion", release.displayVersion)
-                .put("headline", release.headline)
-                .put("subtitle", release.subtitle)
-                .put("features", featuresArr)
-                .put("showOnUpdateEnabled", updatePrefs.isShowWhatsNewOnUpdateEnabled)
-                .put("lastSeenVersion", updatePrefs.lastSeenWhatsNewVersion)
-                .put("shouldAutoShow", shouldAuto)
-            sendResponse(out, 200, "OK", "application/json", resp.toString().toByteArray(Charsets.UTF_8))
+            val payload = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildWhatsNewJson(
+                platform = com.devwithzachary.mineserve.model.ChangelogPlatform.ANDROID,
+                showOnUpdateEnabled = updatePrefs.isShowWhatsNewOnUpdateEnabled,
+                lastSeenVersion = updatePrefs.lastSeenWhatsNewVersion,
+                shouldAutoShow = shouldAuto
+            )
+            sendResponse(out, 200, "OK", "application/json", payload.toByteArray(Charsets.UTF_8))
             return true
         }
 
@@ -708,20 +622,7 @@ class WebAdminServer(
                 "GET" -> prefs.getMacros()
                 "POST" -> {
                     if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE)) return true
-                    val jsonBody = runCatching { JSONObject(if (body.isBlank()) "{}" else body) }.getOrDefault(JSONObject())
-                    val arr = jsonBody.optJSONArray("macros") ?: JSONArray()
-                    val parsed = (0 until arr.length()).mapNotNull { i ->
-                        val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                        val label = o.optString("label", "").trim()
-                        val command = o.optString("command", "").trimStart()
-                        if (label.isBlank() || command.isBlank()) return@mapNotNull null
-                        com.devwithzachary.mineserve.model.ConsoleMacro(
-                            id = o.optString("id", "").trim().ifBlank { java.util.UUID.randomUUID().toString().take(8) },
-                            label = label,
-                            command = command,
-                            autoExecute = o.optBoolean("autoExecute", true)
-                        )
-                    }.take(40)
+                    val parsed = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.parseConsoleMacrosJson(body)
                     prefs.saveMacros(parsed)
                     userRepository.recordAudit(currentUser, "MACROS_UPDATE", "console", "Saved ${parsed.size} console macros", effectiveIp)
                     parsed
@@ -731,11 +632,8 @@ class WebAdminServer(
                     return true
                 }
             }
-            val outArr = JSONArray()
-            macros.forEach { m ->
-                outArr.put(JSONObject().put("id", m.id).put("label", m.label).put("command", m.command).put("autoExecute", m.autoExecute))
-            }
-            sendResponse(out, 200, "OK", "application/json", JSONObject().put("macros", outArr).toString().toByteArray(Charsets.UTF_8))
+            val payload = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildConsoleMacrosJson(macros)
+            sendResponse(out, 200, "OK", "application/json", payload.toByteArray(Charsets.UTF_8))
             return true
         }
 
@@ -744,11 +642,8 @@ class WebAdminServer(
             val prefs = com.devwithzachary.mineserve.repository.ConsolePreferences(context)
             val macros = prefs.resetMacrosToDefaults()
             userRepository.recordAudit(currentUser, "MACROS_RESET", "console", "Reset console macros to defaults", effectiveIp)
-            val outArr = JSONArray()
-            macros.forEach { m ->
-                outArr.put(JSONObject().put("id", m.id).put("label", m.label).put("command", m.command).put("autoExecute", m.autoExecute))
-            }
-            sendResponse(out, 200, "OK", "application/json", JSONObject().put("macros", outArr).toString().toByteArray(Charsets.UTF_8))
+            val payload = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildConsoleMacrosJson(macros)
+            sendResponse(out, 200, "OK", "application/json", payload.toByteArray(Charsets.UTF_8))
             return true
         }
 

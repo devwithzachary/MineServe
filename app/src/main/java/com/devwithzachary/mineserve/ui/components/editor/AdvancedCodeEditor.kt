@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
+import com.devwithzachary.mineserve.designsystem.components.CodeSyntaxHighlighter
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.ui.components.AppAlertDialog
@@ -273,7 +274,7 @@ fun AdvancedCodeEditor(
     // Custom Visual Transformation for Syntax Highlighting & Search Highlighting
     val syntaxTransformation = remember(file.extension, searchQuery, searchMatches) {
         VisualTransformation { original ->
-            val highlighted = SyntaxHighlighter.highlight(original.text, file.extension)
+            val highlighted = CodeSyntaxHighlighter.highlight(original.text, file.extension)
             val finalAnnotated = if (searchQuery.isNotBlank() && searchMatches.isNotEmpty()) {
                 buildAnnotatedString {
                     append(highlighted)

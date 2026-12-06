@@ -28,7 +28,7 @@ Commands:
   --setup-ssh     Generate ~/.ssh/id_ed25519_mineserve (if missing) and copy it to the Mac Studio
   --setup         Verify SSH login, macOS architecture, JDK 21, and jpackage
   --install-jdk   Install Eclipse Temurin JDK 21 via Homebrew on the Mac Studio
-  --sync          Sync MineServer-App sources to the Mac Studio via rsync
+  --sync          Sync MineServe-App sources to the Mac Studio via rsync
   --test          Sync and run :core:test + :desktop:test on the Mac Studio
   --run           Sync and launch the native macOS Compose GUI on the Mac Studio
   --headless      Sync, build, and run headless WebUI with SSH port forward to localhost
@@ -71,7 +71,7 @@ cmd_setup_ssh() {
 
 sync_repo() {
   require_host
-  echo "==> Syncing MineServer-App to $MACOS_HOST:$MACOS_REPO_DIR ..."
+  echo "==> Syncing MineServe-App to $MACOS_HOST:$MACOS_REPO_DIR ..."
   ssh_run "mkdir -p $MACOS_REPO_DIR"
   # shellcheck disable=SC2086
   rsync -az --delete \

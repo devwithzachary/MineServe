@@ -4,7 +4,7 @@ import com.devwithzachary.mineserve.model.ScheduleFrequency
 import com.devwithzachary.mineserve.model.ScheduledTask
 import com.devwithzachary.mineserve.model.ScheduledTaskType
 import com.devwithzachary.mineserve.model.ServerAutomationConfig
-import com.devwithzachary.mineserve.ui.components.MinecraftCommandRegistry
+import com.devwithzachary.mineserve.util.MinecraftCommandRegistry
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals

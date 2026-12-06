@@ -1,6 +1,5 @@
 package com.devwithzachary.mineserve.desktop.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,62 +44,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.devwithzachary.mineserve.designsystem.components.MineServeQrCode
+import com.devwithzachary.mineserve.designsystem.components.MineServeWarningBanner
 import com.devwithzachary.mineserve.designsystem.components.NetworkAddressChip
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.DesktopPortForwardState
 import com.devwithzachary.mineserve.desktop.DesktopTunnelState
 import com.devwithzachary.mineserve.model.MinecraftServer
-import com.devwithzachary.mineserve.model.TunnelProvider
 import com.devwithzachary.mineserve.util.QrCodeUtils
-
-@Composable
-fun DesktopQrCodeCanvas(
-    content: String,
-    modifier: Modifier = Modifier,
-    sizeDp: Dp = 184.dp
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    val matrix = remember(content) { QrCodeUtils.encodeMatrix(content) }
-    val qrColor = colorScheme.primary
-
-    Surface(
-        modifier = modifier.size(sizeDp),
-        shape = ShapeDefaults.Large,
-        color = colorScheme.surfaceContainerLowest,
-        border = null
-    ) {
-        Box(
-            modifier = Modifier.padding(12.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            if (matrix != null) {
-                Canvas(modifier = Modifier.size(sizeDp - 24.dp)) {
-                    val cellW = size.width / matrix.width.toFloat()
-                    val cellH = size.height / matrix.height.toFloat()
-                    for (y in 0 until matrix.height) {
-                        for (x in 0 until matrix.width) {
-                            if (matrix.get(x, y)) {
-                                drawRect(
-                                    color = qrColor,
-                                    topLeft = Offset(x * cellW, y * cellH),
-                                    size = Size(cellW + 0.5f, cellH + 0.5f)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -226,8 +182,6 @@ fun DesktopServerShareDialog(
                         onCopy = onCopy,
                         onOpenUrl = onOpenUrl,
                         onEnableTunnel = onEnableTunnel,
-                        warningContainer = extended.warningContainer,
-                        onWarningContainer = extended.onWarningContainer,
                         warningColor = extended.warning
                     )
                     1 -> ShareConnectionContent(
@@ -260,19 +214,12 @@ private fun PublicShareTab(
     onCopy: (String, String) -> Unit,
     onOpenUrl: (String) -> Unit,
     onEnableTunnel: () -> Unit,
-    warningContainer: androidx.compose.ui.graphics.Color,
-    onWarningContainer: androidx.compose.ui.graphics.Color,
     warningColor: androidx.compose.ui.graphics.Color
 ) {
     val colorScheme = MaterialTheme.colorScheme
     when {
         tunnelState is DesktopTunnelState.Connected -> {
-            val providerLabel = when (server.tunnelConfig.provider) {
-                TunnelProvider.MINESERVE_CLOUD -> "MineServe Cloud"
-                TunnelProvider.BORE -> "Bore"
-                TunnelProvider.CUSTOM_BORE -> "Custom Bore"
-                TunnelProvider.PLAYIT -> "Playit.gg"
-            }
+            val providerLabel = server.tunnelConfig.provider.shortLabel
             ShareConnectionContent(
                 server = server,
                 host = tunnelState.publicHost,
@@ -282,7 +229,10 @@ private fun PublicShareTab(
                 isPublic = true,
                 onCopy = onCopy,
                 warningBanner = {
-                    ShareSecurityWarning(warningContainer = warningContainer, onWarningContainer = onWarningContainer)
+                    MineServeWarningBanner(
+                        message = "Anyone with this public address can connect. Keep whitelist or online-mode enabled.",
+                        icon = Icons.Rounded.Warning
+                    )
                 }
             )
         }
@@ -296,7 +246,10 @@ private fun PublicShareTab(
                 isPublic = true,
                 onCopy = onCopy,
                 warningBanner = {
-                    ShareSecurityWarning(warningContainer = warningContainer, onWarningContainer = onWarningContainer)
+                    MineServeWarningBanner(
+                        message = "Anyone with this public address can connect. Keep whitelist or online-mode enabled.",
+                        icon = Icons.Rounded.Warning
+                    )
                 }
             )
         }
@@ -386,32 +339,6 @@ private fun PublicShareTab(
 }
 
 @Composable
-private fun ShareSecurityWarning(
-    warningContainer: androidx.compose.ui.graphics.Color,
-    onWarningContainer: androidx.compose.ui.graphics.Color
-) {
-    Surface(
-        shape = ShapeDefaults.Medium,
-        color = warningContainer,
-        contentColor = onWarningContainer,
-        border = null,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(Icons.Rounded.Warning, contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(
-                text = "Anyone with this public address can connect. Keep whitelist or online-mode enabled.",
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-    }
-}
-
-@Composable
 private fun ShareConnectionContent(
     server: MinecraftServer,
     host: String,
@@ -440,12 +367,21 @@ private fun ShareConnectionContent(
         )
     }
 
+    val qrMatrix = remember(bedrockDeepLink) { QrCodeUtils.encodeMatrix(bedrockDeepLink) }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        DesktopQrCodeCanvas(content = bedrockDeepLink)
+        if (qrMatrix != null) {
+            MineServeQrCode(
+                width = qrMatrix.width,
+                height = qrMatrix.height,
+                modules = qrMatrix.modules,
+                sizeDp = 184.dp
+            )
+        }
         Text(
             text = "Scan to add server in Minecraft Bedrock",
             style = MaterialTheme.typography.bodySmall,

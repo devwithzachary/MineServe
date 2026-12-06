@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeChangelogItem
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableMonoText
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableRow
@@ -213,20 +214,12 @@ internal fun DesktopAboutAndCreditsModal(viewModel: DesktopViewModel) {
                             containerColor = colorScheme.surfaceContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(release.version, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colorScheme.primary)
-                                MineServeTableMonoText(text = release.date, color = colorScheme.onSurfaceVariant)
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
-                            Spacer(modifier = Modifier.height(6.dp))
-                            release.highlights.forEach { bullet ->
-                                Text("- $bullet", style = MaterialTheme.typography.bodySmall, color = colorScheme.onSurface)
-                            }
+                            MineServeChangelogItem(
+                                version = release.version,
+                                date = release.date,
+                                highlights = release.highlights,
+                                initialExpanded = release.initialExpanded
+                            )
                         }
                     }
                 }

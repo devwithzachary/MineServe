@@ -71,9 +71,9 @@ import com.devwithzachary.mineserve.designsystem.components.MineServeSettingsGro
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableMonoText
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.designsystem.theme.ThemeMode
+import com.devwithzachary.mineserve.model.MineServeWhatsNewCatalog
 import com.devwithzachary.mineserve.system.SafeguardPreferences
 import com.devwithzachary.mineserve.ui.components.NotificationPermissionCard
-import com.devwithzachary.mineserve.ui.screens.whatsnew.CURRENT_WHATS_NEW_RELEASE
 import com.devwithzachary.mineserve.ui.theme.LayoutManager
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -384,7 +384,7 @@ fun AppSettingsScreen(
                 if (onOpenWhatsNew != null) {
                     HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
                     MineServePreferenceRow(
-                        title = "Review What's New in ${CURRENT_WHATS_NEW_RELEASE.displayVersion}",
+                        title = "Review What's New in ${MineServeWhatsNewCatalog.CURRENT_DISPLAY_VERSION}",
                         icon = Icons.Rounded.AutoAwesome,
                         onClick = onOpenWhatsNew
                     )

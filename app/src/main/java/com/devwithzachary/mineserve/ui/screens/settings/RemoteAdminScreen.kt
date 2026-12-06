@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,13 +69,14 @@ import com.devwithzachary.mineserve.auth.AuditLogEntry
 import com.devwithzachary.mineserve.auth.PanelUser
 import com.devwithzachary.mineserve.auth.UserRole
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeQrCode
 import com.devwithzachary.mineserve.designsystem.components.MineServeSettingsGroup
 import com.devwithzachary.mineserve.designsystem.components.NetworkAddressChip
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.model.MinecraftServer
-import com.devwithzachary.mineserve.ui.components.QrCodeHelper
 import com.devwithzachary.mineserve.ui.theme.LayoutManager
+import com.devwithzachary.mineserve.util.QrCodeUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,18 +109,8 @@ fun RemoteAdminScreen(
     var customBoreHostInput by remember(adminConfig.customBoreHost) { mutableStateOf(adminConfig.customBoreHost) }
     var customBorePortInput by remember(adminConfig.customBorePort) { mutableStateOf(adminConfig.customBorePort.toString()) }
 
-    val qrBitmap = remember(adminState.localUrl) {
-        val targetUrl = adminState.localUrl
-        if (!targetUrl.isNullOrBlank()) {
-            QrCodeHelper.generateQrBitmap(
-                content = targetUrl,
-                sizePx = 360,
-                darkColor = android.graphics.Color.WHITE,
-                lightColor = android.graphics.Color.TRANSPARENT
-            )
-        } else {
-            null
-        }
+    val qrMatrix = remember(adminState.localUrl) {
+        adminState.localUrl?.takeIf { it.isNotBlank() }?.let { QrCodeUtils.encodeMatrix(it) }
     }
 
     com.devwithzachary.mineserve.ui.components.MineServeSubScreenScaffold(
@@ -246,7 +235,7 @@ fun RemoteAdminScreen(
                             }
                         }
 
-                        if (qrBitmap != null) {
+                        if (qrMatrix != null) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -256,10 +245,11 @@ fun RemoteAdminScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Image(
-                                    bitmap = qrBitmap.asImageBitmap(),
-                                    contentDescription = "Web Admin QR Code",
-                                    modifier = Modifier.size(160.dp)
+                                MineServeQrCode(
+                                    width = qrMatrix.width,
+                                    height = qrMatrix.height,
+                                    modules = qrMatrix.modules,
+                                    sizeDp = 160.dp
                                 )
                                 Text(
                                     text = "Scan with your laptop or tablet camera to open instantly",

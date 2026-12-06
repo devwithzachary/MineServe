@@ -890,14 +890,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun shouldAutoShowWhatsNew(): Boolean {
         val currentMajor = UpdatePreferences.extractMajorReleaseKey(BuildConfig.VERSION_NAME)
-        val targetMajor = com.devwithzachary.mineserve.ui.screens.whatsnew.CURRENT_WHATS_NEW_RELEASE.majorVersion
+        val targetMajor = com.devwithzachary.mineserve.model.MineServeWhatsNewCatalog.CURRENT_MAJOR_VERSION
             .ifBlank { currentMajor }
         return updatePreferences.shouldAutoShowWhatsNew(targetMajor)
     }
 
     fun markWhatsNewSeen() {
         val currentMajor = UpdatePreferences.extractMajorReleaseKey(BuildConfig.VERSION_NAME)
-        val targetMajor = com.devwithzachary.mineserve.ui.screens.whatsnew.CURRENT_WHATS_NEW_RELEASE.majorVersion
+        val targetMajor = com.devwithzachary.mineserve.model.MineServeWhatsNewCatalog.CURRENT_MAJOR_VERSION
             .ifBlank { currentMajor }
         updatePreferences.lastSeenWhatsNewVersion = targetMajor
     }
