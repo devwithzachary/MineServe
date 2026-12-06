@@ -57,6 +57,50 @@ class ModrinthApiClient(
     companion object {
         private const val TAG = "ModrinthApiClient"
         private const val BASE_URL = "https://api.modrinth.com/v2"
+
+        fun compatibleLoaders(targetLoader: String): List<String> = when (targetLoader.lowercase()) {
+            "paper" -> listOf("paper", "spigot", "bukkit")
+            "purpur" -> listOf("purpur", "paper", "spigot", "bukkit")
+            "folia" -> listOf("folia", "paper", "spigot", "bukkit")
+            "bungeecord" -> listOf("bungeecord", "waterfall")
+            "velocity" -> listOf("velocity")
+            else -> listOf(targetLoader.lowercase())
+        }
+
+        fun selectBestVersion(
+            versions: List<ModrinthVersionInfo>,
+            loaderFilter: String?,
+            gameVersion: String?
+        ): ModrinthVersionInfo? {
+            if (versions.isEmpty()) return null
+            val targetLoader = loaderFilter?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            if (targetLoader != null) {
+                val compatible = compatibleLoaders(targetLoader)
+                if (!gameVersion.isNullOrBlank()) {
+                    versions.firstOrNull { ver ->
+                        ver.loaders.any { it.equals(targetLoader, ignoreCase = true) } &&
+                            ver.gameVersions.contains(gameVersion)
+                    }?.let { return it }
+
+                    versions.firstOrNull { ver ->
+                        ver.loaders.any { loader -> compatible.any { it.equals(loader, ignoreCase = true) } } &&
+                            ver.gameVersions.contains(gameVersion)
+                    }?.let { return it }
+                }
+
+                versions.firstOrNull { ver ->
+                    ver.loaders.any { it.equals(targetLoader, ignoreCase = true) }
+                }?.let { return it }
+
+                versions.firstOrNull { ver ->
+                    ver.loaders.any { loader -> compatible.any { it.equals(loader, ignoreCase = true) } }
+                }?.let { return it }
+            }
+            if (!gameVersion.isNullOrBlank()) {
+                versions.firstOrNull { it.gameVersions.contains(gameVersion) }?.let { return it }
+            }
+            return versions.firstOrNull()
+        }
     }
 
     suspend fun search(
@@ -221,27 +265,7 @@ class ModrinthApiClient(
 
             if (versionList.isEmpty()) return@withContext null
 
-            // Try finding version matching loader and gameVersion
-            val targetLoader = loaderFilter?.lowercase()
-            var matchedVersion: ModrinthVersionInfo? = null
-
-            if (targetLoader != null) {
-                matchedVersion = versionList.firstOrNull { ver ->
-                    val hasLoader = ver.loaders.any { it.equals(targetLoader, ignoreCase = true) }
-                    val hasGameVersion = gameVersion == null || ver.gameVersions.contains(gameVersion)
-                    hasLoader && hasGameVersion
-                }
-                if (matchedVersion == null) {
-                    matchedVersion = versionList.firstOrNull { ver ->
-                        ver.loaders.any { it.equals(targetLoader, ignoreCase = true) }
-                    }
-                }
-            }
-
-            // Fallback to first available version
-            if (matchedVersion == null) {
-                matchedVersion = versionList.firstOrNull()
-            }
+            val matchedVersion = selectBestVersion(versionList, loaderFilter, gameVersion)
 
             val file = matchedVersion?.files?.firstOrNull { it.primary } ?: matchedVersion?.files?.firstOrNull()
             if (file != null) {

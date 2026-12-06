@@ -817,6 +817,51 @@ class DesktopViewModel(
         }
     }
 
+    fun restoreCloudBackup(backupId: String, fileName: String) {
+        val sid = _selectedServerId.value ?: return
+        if (processManager.isServerRunning(sid)) {
+            showToast("Stop the server before restoring a backup.")
+            return
+        }
+        val safeName = File(fileName).name.ifBlank { "$backupId.zip" }
+        val targetFile = File(serverRepository.getBackupsDirectory(sid), safeName)
+        scope.launch {
+            showToast("Downloading $safeName from MineServe Cloud...")
+            cloudManager.downloadCloudBackup(backupId, targetFile).fold(
+                onSuccess = { downloaded ->
+                    _localBackups.value = serverRepository.listBackups(sid)
+                    serverRepository.restoreBackup(sid, downloaded.name).fold(
+                        onSuccess = { showToast("Restored cloud backup ${downloaded.name}") },
+                        onFailure = { err -> showToast("Restore failed: ${err.message}") }
+                    )
+                },
+                onFailure = { err -> showToast(err.message ?: "Cloud download failed") }
+            )
+        }
+    }
+
+    fun downloadCloudBackupToFile(backupId: String, fileName: String, destination: File) {
+        scope.launch {
+            showToast("Downloading $fileName from MineServe Cloud...")
+            cloudManager.downloadCloudBackup(backupId, destination).fold(
+                onSuccess = { saved -> showToast("Downloaded cloud backup to ${saved.name}") },
+                onFailure = { err -> showToast(err.message ?: "Cloud download failed") }
+            )
+        }
+    }
+
+    fun deleteCloudBackup(backupId: String, fileName: String) {
+        scope.launch {
+            cloudManager.deleteCloudBackup(backupId).fold(
+                onSuccess = {
+                    refreshCloudBackups()
+                    showToast("Deleted cloud snapshot $fileName")
+                },
+                onFailure = { err -> showToast(err.message ?: "Cloud delete failed") }
+            )
+        }
+    }
+
     // --- Plugins / Mods / Modrinth / .mrpack ---
 
     fun refreshInstalledPlugins(server: MinecraftServer) {
@@ -853,7 +898,7 @@ class DesktopViewModel(
         _modrinthBusy.value = true
         scope.launch {
             try {
-                _modrinthResults.value = modrinthApi.search(query, isMod = isMod, loaderFilter = srv.type.name.lowercase(), gameVersion = srv.version)
+                _modrinthResults.value = modrinthApi.search(query, isMod = isMod, loaderFilter = srv.type.modrinthLoader, gameVersion = srv.version)
             } finally {
                 _modrinthBusy.value = false
             }
@@ -871,7 +916,7 @@ class DesktopViewModel(
         _modrinthBusy.value = true
         scope.launch {
             try {
-                val resolved = modrinthApi.resolveDownloadUrl(projectId, isMod, srv.type.name.lowercase(), srv.version)
+                val resolved = modrinthApi.resolveDownloadUrl(projectId, isMod, srv.type.modrinthLoader, srv.version)
                 if (resolved == null) {
                     showToast("No compatible version found on Modrinth.")
                 } else {
@@ -1100,7 +1145,7 @@ class DesktopViewModel(
         val isMod = srv.type.supportsMods && !srv.type.supportsPlugins
         scope.launch {
             showToast("Downloading Squaremap from Modrinth...")
-            val resolved = modrinthApi.resolveDownloadUrl(WebMapPluginType.SQUAREMAP.modrinthSlug, isMod, srv.type.name.lowercase(), srv.version)
+            val resolved = modrinthApi.resolveDownloadUrl(WebMapPluginType.SQUAREMAP.modrinthSlug, isMod, srv.type.modrinthLoader, srv.version)
                 ?: modrinthApi.resolveDownloadUrl(WebMapPluginType.SQUAREMAP.modrinthSlug, isMod, null, null)
             if (resolved == null) {
                 showToast("Could not resolve Squaremap from Modrinth.")

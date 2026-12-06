@@ -81,7 +81,7 @@ internal class DesktopWebPluginHandlers(
             }
             sub == "search" && method == "GET" -> {
                 val query = queryParams["q"] ?: ""
-                val loaderFilter = server.type.name.lowercase()
+                val loaderFilter = server.type.modrinthLoader
                 val results = runCatching {
                     modrinthApi.search(query = query, isMod = isMod, loaderFilter = loaderFilter, gameVersion = server.version)
                 }.getOrDefault(emptyList())
@@ -136,7 +136,7 @@ internal class DesktopWebPluginHandlers(
             sub == "install" && method == "POST" -> {
                 val j = DesktopWebJsonUtils.parseJson(body)
                 val projectId = j.optString("projectId", "").ifBlank { j.optString("id", "") }.trim()
-                val loaderFilter = server.type.name.lowercase()
+                val loaderFilter = server.type.modrinthLoader
                 val fileInfo = runCatching {
                     modrinthApi.resolveDownloadUrl(projectId, isMod, loaderFilter, server.version)
                 }.getOrNull()

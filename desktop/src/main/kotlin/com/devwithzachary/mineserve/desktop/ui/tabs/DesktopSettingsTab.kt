@@ -74,6 +74,7 @@ import com.devwithzachary.mineserve.model.ProxyRoute
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.model.TunnelProvider
 import com.devwithzachary.mineserve.model.determineJavaVersion
+import com.devwithzachary.mineserve.net.portforward.PortForwardProtocol
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -122,6 +123,7 @@ fun DesktopSettingsTab(
     var cloudDomain by remember(server.id) { mutableStateOf(server.tunnelConfig.cloudDomain.ifBlank { "play.mineserve.app" }) }
     var playitSecret by remember(server.id) { mutableStateOf(server.tunnelConfig.playitSecret) }
     var pfAutoForward by remember(server.id) { mutableStateOf(server.portForwardConfig.autoForward) }
+    var pfProtocol by remember(server.id, server.portForwardConfig.protocol) { mutableStateOf(server.portForwardConfig.protocol) }
 
     var availableVersions by remember(server.type) { mutableStateOf<List<String>>(emptyList()) }
     var targetVersion by remember(server.id) { mutableStateOf(server.version) }
@@ -498,6 +500,28 @@ fun DesktopSettingsTab(
                     }
                 }
                 HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Forwarding Protocol",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PortForwardProtocol.entries.forEach { proto ->
+                            FilterChip(
+                                selected = pfProtocol == proto,
+                                onClick = { pfProtocol = proto },
+                                label = { Text(proto.name) },
+                                colors = chipColors,
+                                border = null
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
                 MineServePreferenceRow(
                     title = "Auto-Forward Port on Start",
                     checked = pfAutoForward,
@@ -515,7 +539,12 @@ fun DesktopSettingsTab(
                     }
                     Button(
                         onClick = {
-                            val updated = server.copy(portForwardConfig = server.portForwardConfig.copy(autoForward = pfAutoForward))
+                            val updated = server.copy(
+                                portForwardConfig = server.portForwardConfig.copy(
+                                    autoForward = pfAutoForward,
+                                    protocol = pfProtocol
+                                )
+                            )
                             viewModel.serverRepository.updateServer(updated)
                             viewModel.networkManager.startPortForward(updated)
                         },

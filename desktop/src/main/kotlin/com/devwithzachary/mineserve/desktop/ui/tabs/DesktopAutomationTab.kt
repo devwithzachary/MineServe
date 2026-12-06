@@ -52,11 +52,13 @@ import com.devwithzachary.mineserve.designsystem.components.MineServeTableMonoTe
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableRow
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
+import com.devwithzachary.mineserve.engine.CronExpression
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ScheduleFrequency
 import com.devwithzachary.mineserve.model.ScheduledTask
 import com.devwithzachary.mineserve.model.ScheduledTaskType
 import kotlinx.coroutines.launch
+import java.util.Calendar
 import java.util.UUID
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -77,7 +79,12 @@ fun DesktopAutomationTab(
     var newTaskType by remember { mutableStateOf(ScheduledTaskType.WORLD_BACKUP) }
     var newFrequency by remember { mutableStateOf(ScheduleFrequency.INTERVAL) }
     var newIntervalMin by remember { mutableStateOf("360") }
+    var newDailyHour by remember { mutableStateOf("04") }
+    var newDailyMinute by remember { mutableStateOf("00") }
+    var newDayInterval by remember { mutableStateOf("2") }
+    var newDaysOfWeek by remember { mutableStateOf(setOf(Calendar.SUNDAY)) }
     var newCronExpr by remember { mutableStateOf("0 */6 * * *") }
+    var newRetentionCount by remember { mutableStateOf("5") }
     var newCommand by remember { mutableStateOf("") }
 
     var discordEnabled by remember(server.id) { mutableStateOf(server.discordWebhookConfig.enabled) }
@@ -186,32 +193,79 @@ fun DesktopAutomationTab(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                FilterChip(
-                    selected = newFrequency == ScheduleFrequency.INTERVAL,
-                    onClick = { newFrequency = ScheduleFrequency.INTERVAL },
-                    label = { Text("Interval") },
-                    border = null
-                )
-                FilterChip(
-                    selected = newFrequency == ScheduleFrequency.CUSTOM_CRON,
-                    onClick = { newFrequency = ScheduleFrequency.CUSTOM_CRON },
-                    label = { Text("Cron") },
-                    border = null
-                )
-                if (newFrequency == ScheduleFrequency.CUSTOM_CRON) {
-                    OutlinedTextField(
-                        value = newCronExpr,
-                        onValueChange = { newCronExpr = it },
-                        label = { Text("Cron Expression") },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
-                        modifier = Modifier.width(180.dp)
+                ScheduleFrequency.entries.forEach { freq ->
+                    FilterChip(
+                        selected = newFrequency == freq,
+                        onClick = { newFrequency = freq },
+                        label = { Text(freq.displayName) },
+                        border = null
                     )
-                } else {
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                when (newFrequency) {
+                    ScheduleFrequency.INTERVAL -> {
+                        OutlinedTextField(
+                            value = newIntervalMin,
+                            onValueChange = { newIntervalMin = it },
+                            label = { Text("Every (min)") },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                            modifier = Modifier.width(130.dp)
+                        )
+                    }
+                    ScheduleFrequency.DAILY_TIME,
+                    ScheduleFrequency.EVERY_X_DAYS,
+                    ScheduleFrequency.WEEKLY_DAYS -> {
+                        if (newFrequency == ScheduleFrequency.EVERY_X_DAYS) {
+                            OutlinedTextField(
+                                value = newDayInterval,
+                                onValueChange = { newDayInterval = it },
+                                label = { Text("Every (days)") },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                                modifier = Modifier.width(120.dp)
+                            )
+                        }
+                        OutlinedTextField(
+                            value = newDailyHour,
+                            onValueChange = { newDailyHour = it },
+                            label = { Text("Hour (0-23)") },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                            modifier = Modifier.width(115.dp)
+                        )
+                        OutlinedTextField(
+                            value = newDailyMinute,
+                            onValueChange = { newDailyMinute = it },
+                            label = { Text("Minute (0-59)") },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                            modifier = Modifier.width(125.dp)
+                        )
+                    }
+                    ScheduleFrequency.CUSTOM_CRON -> {
+                        OutlinedTextField(
+                            value = newCronExpr,
+                            onValueChange = { newCronExpr = it },
+                            label = { Text("Cron Expression") },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                            modifier = Modifier.width(190.dp)
+                        )
+                    }
+                }
+                if (newTaskType == ScheduledTaskType.WORLD_BACKUP || newTaskType == ScheduledTaskType.FULL_BACKUP) {
                     OutlinedTextField(
-                        value = newIntervalMin,
-                        onValueChange = { newIntervalMin = it },
-                        label = { Text("Every (min)") },
+                        value = newRetentionCount,
+                        onValueChange = { newRetentionCount = it },
+                        label = { Text("Keep Backups") },
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.width(130.dp)
@@ -229,6 +283,11 @@ fun DesktopAutomationTab(
                 }
                 Button(
                     onClick = {
+                        val trimmedCron = newCronExpr.trim()
+                        if (newFrequency == ScheduleFrequency.CUSTOM_CRON && CronExpression.parse(trimmedCron) == null) {
+                            viewModel.showToast("Invalid cron expression. Expected 5 fields (e.g. 0 */6 * * *).")
+                            return@Button
+                        }
                         val task = ScheduledTask(
                             id = UUID.randomUUID().toString().take(8),
                             serverId = server.id,
@@ -236,9 +295,18 @@ fun DesktopAutomationTab(
                             enabled = true,
                             taskType = newTaskType,
                             frequency = newFrequency,
-                            intervalMinutes = newIntervalMin.toIntOrNull()?.coerceAtLeast(5) ?: 360,
-                            cronExpression = if (newFrequency == ScheduleFrequency.CUSTOM_CRON) newCronExpr.trim() else "",
-                            command = newCommand.trim()
+                            intervalMinutes = newIntervalMin.toIntOrNull()?.coerceAtLeast(1) ?: 360,
+                            dailyHour = newDailyHour.toIntOrNull()?.coerceIn(0, 23) ?: 4,
+                            dailyMinute = newDailyMinute.toIntOrNull()?.coerceIn(0, 59) ?: 0,
+                            dayInterval = if (newFrequency == ScheduleFrequency.EVERY_X_DAYS) {
+                                newDayInterval.toIntOrNull()?.coerceIn(1, 365) ?: 2
+                            } else 1,
+                            daysOfWeek = if (newFrequency == ScheduleFrequency.WEEKLY_DAYS) {
+                                newDaysOfWeek.sorted().ifEmpty { listOf(Calendar.SUNDAY) }
+                            } else emptyList(),
+                            cronExpression = if (newFrequency == ScheduleFrequency.CUSTOM_CRON) trimmedCron else "",
+                            command = newCommand.trim(),
+                            backupRetentionCount = newRetentionCount.toIntOrNull()?.coerceIn(1, 50) ?: 5
                         )
                         viewModel.serverRepository.updateServer(
                             server.copy(automationConfig = cfg.copy(scheduledTasks = cfg.scheduledTasks + task))
@@ -252,6 +320,37 @@ fun DesktopAutomationTab(
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Add Task")
+                }
+            }
+            if (newFrequency == ScheduleFrequency.WEEKLY_DAYS) {
+                Spacer(modifier = Modifier.height(6.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        Calendar.SUNDAY to "Sun",
+                        Calendar.MONDAY to "Mon",
+                        Calendar.TUESDAY to "Tue",
+                        Calendar.WEDNESDAY to "Wed",
+                        Calendar.THURSDAY to "Thu",
+                        Calendar.FRIDAY to "Fri",
+                        Calendar.SATURDAY to "Sat"
+                    ).forEach { (dayInt, dayLabel) ->
+                        val selected = dayInt in newDaysOfWeek
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                newDaysOfWeek = if (selected && newDaysOfWeek.size > 1) {
+                                    newDaysOfWeek - dayInt
+                                } else {
+                                    newDaysOfWeek + dayInt
+                                }
+                            },
+                            label = { Text(dayLabel) },
+                            border = null
+                        )
+                    }
                 }
             }
 

@@ -2,7 +2,9 @@ package com.devwithzachary.mineserve.desktop
 
 import java.io.File
 import java.lang.management.ManagementFactory
+import java.net.DatagramSocket
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.NetworkInterface
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -97,21 +99,71 @@ object DesktopHostTelemetry {
         }
     }
 
+    private val virtualInterfaceTokens = listOf(
+        "docker", "br-", "veth", "virbr", "cni", "flannel", "podman",
+        "tailscale", "wg", "utun", "vmnet", "vboxnet", "zt", "tun", "tap", "wsl", "vethernet"
+    )
+
+    internal fun isVirtualInterfaceName(name: String): Boolean {
+        val lower = name.lowercase()
+        return virtualInterfaceTokens.any { lower.contains(it) }
+    }
+
+    internal fun selectPreferredLanAddress(candidates: List<Pair<String, String>>): String? {
+        val valid = candidates.filter { (_, ip) ->
+            ip.isNotBlank() && !ip.startsWith("127.") && !ip.startsWith("169.254.") && ip != "0.0.0.0"
+        }
+        if (valid.isEmpty()) return null
+        val nonVirtual = valid.filterNot { (name, _) -> isVirtualInterfaceName(name) }
+        val pool = nonVirtual.ifEmpty { valid }
+        return pool.firstOrNull { (_, ip) -> ip.startsWith("192.168.") }?.second
+            ?: pool.firstOrNull { (_, ip) -> ip.startsWith("10.") }?.second
+            ?: pool.firstOrNull { (_, ip) -> isRfc1918ClassB(ip) }?.second
+            ?: pool.first().second
+    }
+
+    private fun isRfc1918ClassB(ip: String): Boolean {
+        if (!ip.startsWith("172.")) return false
+        val second = ip.substringAfter("172.").substringBefore('.').toIntOrNull() ?: return false
+        return second in 16..31
+    }
+
     fun getLocalIpAddress(): String? {
-        return try {
-            val interfaces = NetworkInterface.getNetworkInterfaces()?.toList() ?: return null
-            for (ni in interfaces) {
-                if (!ni.isUp || ni.isLoopback || ni.isVirtual) continue
-                for (addr in ni.inetAddresses.toList()) {
-                    if (addr is Inet4Address && !addr.isLoopbackAddress && !addr.isLinkLocalAddress) {
-                        return addr.hostAddress
+        val candidates = try {
+            val interfaces = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+            buildList {
+                for (ni in interfaces) {
+                    if (!ni.isUp || ni.isLoopback || ni.isVirtual) continue
+                    for (addr in ni.inetAddresses.toList()) {
+                        if (addr is Inet4Address && !addr.isLoopbackAddress && !addr.isLinkLocalAddress) {
+                            add((ni.name ?: "") to (addr.hostAddress ?: ""))
+                        }
                     }
                 }
             }
-            null
         } catch (_: Exception) {
-            null
+            emptyList()
         }
+
+        val routedIp = runCatching {
+            DatagramSocket().use { sock ->
+                sock.connect(InetAddress.getByName("1.1.1.1"), 53)
+                (sock.localAddress as? Inet4Address)?.hostAddress
+            }
+        }.getOrNull()
+
+        if (!routedIp.isNullOrBlank() &&
+            !routedIp.startsWith("127.") &&
+            !routedIp.startsWith("169.254.") &&
+            routedIp != "0.0.0.0"
+        ) {
+            val routedIface = candidates.firstOrNull { it.second == routedIp }?.first
+            if (routedIface == null || !isVirtualInterfaceName(routedIface)) {
+                return routedIp
+            }
+        }
+
+        return selectPreferredLanAddress(candidates)
     }
 
     fun getProcessRssMb(pid: Long): Long {

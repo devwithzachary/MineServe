@@ -122,14 +122,7 @@ fun PluginsTab(
         stringResource(R.string.plugins_installed_empty)
     }
 
-    val loaderFilter = when (server.type) {
-        ServerType.FABRIC -> "fabric"
-        ServerType.FORGE -> "forge"
-        ServerType.NEOFORGE -> "neoforge"
-        ServerType.VELOCITY -> "velocity"
-        ServerType.BUNGEECORD -> "bungeecord"
-        else -> null
-    }
+    val loaderFilter = server.type.modrinthLoader
 
     var searchQuery by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<PluginModEntry>>(emptyList()) }

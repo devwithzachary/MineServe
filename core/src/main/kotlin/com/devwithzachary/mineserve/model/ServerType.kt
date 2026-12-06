@@ -1,5 +1,6 @@
 package com.devwithzachary.mineserve.model
 
+import com.devwithzachary.mineserve.net.portforward.PortForwardProtocol
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -98,7 +99,27 @@ enum class ServerType(
         defaultJavaVersion = 21,
         supportsPlugins = true,
         supportsMods = true
-    )
+    );
+
+    val modrinthLoader: String?
+        get() = when (this) {
+            PAPER, BEDROCK_GEYSER, CUSTOM -> "paper"
+            PURPUR -> "purpur"
+            FOLIA -> "folia"
+            FABRIC -> "fabric"
+            FORGE -> "forge"
+            NEOFORGE -> "neoforge"
+            VELOCITY -> "velocity"
+            BUNGEECORD -> "bungeecord"
+            VANILLA, BEDROCK_BDS -> null
+        }
+
+    val defaultPortForwardProtocol: PortForwardProtocol
+        get() = when (this) {
+            BEDROCK_BDS -> PortForwardProtocol.UDP
+            BEDROCK_GEYSER -> PortForwardProtocol.BOTH
+            else -> PortForwardProtocol.TCP
+        }
 }
 
 @Serializable

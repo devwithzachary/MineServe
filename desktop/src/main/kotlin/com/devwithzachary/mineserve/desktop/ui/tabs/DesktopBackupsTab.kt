@@ -85,6 +85,8 @@ fun DesktopBackupsTab(
 
     var pendingRestore by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
+    var pendingCloudRestore by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var pendingCloudDelete by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     var cloudSyncEnabled by remember(server.id) { mutableStateOf(server.cloudBackupConfig.enabled) }
     var cloudProvider by remember(server.id) { mutableStateOf(server.cloudBackupConfig.provider) }
@@ -130,6 +132,45 @@ fun DesktopBackupsTab(
         ) {
             Text(
                 text = "Permanently delete local snapshot $fileName?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    pendingCloudRestore?.let { (backupId, fileName) ->
+        MineServeDialog(
+            onDismissRequest = { pendingCloudRestore = null },
+            title = "Restore Cloud Snapshot?",
+            confirmLabel = "Download & Restore",
+            icon = Icons.Rounded.Restore,
+            onConfirm = {
+                viewModel.restoreCloudBackup(backupId, fileName)
+                pendingCloudRestore = null
+            }
+        ) {
+            Text(
+                text = "Download $fileName from MineServe Cloud and overwrite matching world and server files? Make sure the server is stopped first.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    pendingCloudDelete?.let { (backupId, fileName) ->
+        MineServeDialog(
+            onDismissRequest = { pendingCloudDelete = null },
+            title = "Delete Cloud Snapshot?",
+            confirmLabel = "Delete",
+            isDestructive = true,
+            icon = Icons.Rounded.Delete,
+            onConfirm = {
+                viewModel.deleteCloudBackup(backupId, fileName)
+                pendingCloudDelete = null
+            }
+        ) {
+            Text(
+                text = "Permanently delete $fileName from MineServe Cloud storage?",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colorScheme.onSurfaceVariant
             )
@@ -404,6 +445,43 @@ fun DesktopBackupsTab(
                                             text = FileStorageUtils.formatBytes(size),
                                             color = colorScheme.onSurfaceVariant
                                         )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        FilledTonalButton(
+                                            onClick = { pendingCloudRestore = id to name },
+                                            shape = ShapeDefaults.Small,
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                            modifier = Modifier.height(30.dp)
+                                        ) {
+                                            Text("Restore", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                val dest = pickDesktopSaveFile("Save Cloud Backup .zip", name, ".zip")
+                                                if (dest != null) {
+                                                    viewModel.downloadCloudBackupToFile(id, name, dest)
+                                                }
+                                            },
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Download,
+                                                contentDescription = "Download cloud backup",
+                                                tint = colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { pendingCloudDelete = id to name },
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Delete,
+                                                contentDescription = "Delete cloud backup",
+                                                tint = colorScheme.error,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }

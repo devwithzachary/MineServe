@@ -31,22 +31,52 @@ function bindContentEvents() {
       }
     });
 
+    const updateTaskFormFields = () => {
+      const freq = $("task-freq")?.value || "INTERVAL";
+      const taskType = $("task-type")?.value || "WORLD_BACKUP";
+      const isTimeBased = freq === "DAILY_TIME" || freq === "EVERY_X_DAYS" || freq === "WEEKLY_DAYS";
+      $("task-interval")?.classList.toggle("hidden", freq !== "INTERVAL");
+      $("task-time")?.classList.toggle("hidden", !isTimeBased);
+      $("task-day-interval")?.classList.toggle("hidden", freq !== "EVERY_X_DAYS");
+      $("task-days-wrap")?.classList.toggle("hidden", freq !== "WEEKLY_DAYS");
+      $("task-cron")?.classList.toggle("hidden", freq !== "CUSTOM_CRON");
+      $("task-retention")?.classList.toggle("hidden", taskType !== "WORLD_BACKUP" && taskType !== "FULL_BACKUP");
+      $("task-cmd")?.classList.toggle("hidden", taskType !== "BROADCAST_MESSAGE" && taskType !== "CUSTOM_COMMAND");
+    };
+    $("task-freq")?.addEventListener("change", updateTaskFormFields);
+    $("task-type")?.addEventListener("change", updateTaskFormFields);
+    updateTaskFormFields();
+
     $("automation-task-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!state.selectedServerId) return;
+      const freq = $("task-freq").value;
+      const timeParts = ($("task-time")?.value || "04:00").split(":");
+      const dailyHour = parseInt(timeParts[0], 10);
+      const dailyMinute = parseInt(timeParts[1], 10);
+      const daysOfWeek = Array.from(document.querySelectorAll('input[name="task-dow"]:checked'))
+        .map((el) => parseInt(el.value, 10))
+        .filter((n) => !Number.isNaN(n));
       try {
         await apiFetch(`/api/servers/${state.selectedServerId}/automation/tasks/add`, {
           method: "POST",
           body: JSON.stringify({
             name: $("task-name").value.trim(),
             taskType: $("task-type").value,
-            frequency: $("task-freq").value,
+            frequency: freq,
             intervalMinutes: parseInt($("task-interval").value, 10) || 360,
+            dailyHour: Number.isNaN(dailyHour) ? 4 : dailyHour,
+            dailyMinute: Number.isNaN(dailyMinute) ? 0 : dailyMinute,
+            dayInterval: parseInt($("task-day-interval")?.value, 10) || 2,
+            daysOfWeek,
+            cronExpression: ($("task-cron")?.value || "").trim(),
+            backupRetentionCount: parseInt($("task-retention")?.value, 10) || 5,
             command: $("task-cmd").value.trim()
           })
         });
         $("task-name").value = "";
         $("task-cmd").value = "";
+        if ($("task-cron")) $("task-cron").value = "";
         showToast("Scheduled task added");
         loadAutomation();
       } catch (err) {

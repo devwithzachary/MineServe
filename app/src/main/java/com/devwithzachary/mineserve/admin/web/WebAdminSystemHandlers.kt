@@ -6,6 +6,7 @@ import com.devwithzachary.mineserve.diagnostics.LogFilterMode
 import com.devwithzachary.mineserve.engine.CrashLogAnalyzer
 import com.devwithzachary.mineserve.engine.ServerProcessManager
 import com.devwithzachary.mineserve.model.QuickFixType
+import com.devwithzachary.mineserve.engine.CronExpression
 import com.devwithzachary.mineserve.model.ScheduleFrequency
 import com.devwithzachary.mineserve.model.ScheduledTask
 import com.devwithzachary.mineserve.model.ScheduledTaskType
@@ -120,6 +121,19 @@ internal class WebAdminSystemHandlers(
                     .getOrDefault(ScheduledTaskType.WORLD_BACKUP)
                 val frequency = runCatching { ScheduleFrequency.valueOf(json.optString("frequency", "INTERVAL")) }
                     .getOrDefault(ScheduleFrequency.INTERVAL)
+                val cronExpr = json.optString("cronExpression", "").trim()
+                if (frequency == ScheduleFrequency.CUSTOM_CRON && CronExpression.parse(cronExpr) == null) {
+                    return webApiBadRequest("Invalid cron expression (expected 5 fields).")
+                }
+                val daysArr = json.optJSONArray("daysOfWeek")
+                val daysList = buildList {
+                    if (daysArr != null) {
+                        for (i in 0 until daysArr.length()) {
+                            val day = daysArr.optInt(i, -1)
+                            if (day in 1..7) add(day)
+                        }
+                    }
+                }.distinct()
                 val taskName = json.optString("name", taskType.displayName).trim().ifBlank { taskType.displayName }
                 val newTask = ScheduledTask(
                     id = UUID.randomUUID().toString().take(8),
@@ -131,7 +145,10 @@ internal class WebAdminSystemHandlers(
                     intervalMinutes = json.optInt("intervalMinutes", 360).coerceAtLeast(1),
                     dailyHour = json.optInt("dailyHour", 4).coerceIn(0, 23),
                     dailyMinute = json.optInt("dailyMinute", 0).coerceIn(0, 59),
-                    cronExpression = json.optString("cronExpression", ""),
+                    dayInterval = json.optInt("dayInterval", 1).coerceIn(1, 365),
+                    daysOfWeek = daysList,
+                    weekInterval = json.optInt("weekInterval", 1).coerceIn(1, 52),
+                    cronExpression = cronExpr,
                     command = json.optString("command", ""),
                     backupRetentionCount = json.optInt("backupRetentionCount", 5).coerceIn(1, 50)
                 )

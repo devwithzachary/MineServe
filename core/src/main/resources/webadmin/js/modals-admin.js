@@ -46,7 +46,7 @@ async function openCreateModal() {
       const data = await apiFetch("/api/software/types");
       state.softwareTypes = data.types || [];
       $("create-type").innerHTML = state.softwareTypes.map((t) =>
-        `<option value="${escapeHtml(t.name)}">${escapeHtml(t.displayName)}</option>`
+        `<option value="${escapeHtml(t.name)}"${t.unsupportedOnHost ? " disabled" : ""}>${escapeHtml(t.displayName)}${t.unsupportedOnHost ? " (Unavailable on this host)" : ""}</option>`
       ).join("");
     } catch (e) {
       $("create-error").textContent = e.message;

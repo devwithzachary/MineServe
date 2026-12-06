@@ -57,6 +57,12 @@ internal class DesktopWebProvisioningHandlers(
     fun handleSoftwareTypes(out: OutputStream) {
         val arr = JSONArray()
         ServerType.entries.filter { it != ServerType.CUSTOM }.forEach { t ->
+            val unsupportedOnHost = DesktopPlatform.isMacOs && t == ServerType.BEDROCK_BDS
+            val unsupportedReason = if (unsupportedOnHost) {
+                "Unavailable on macOS (no native Mojang binary). Use Paper + Geyser instead."
+            } else {
+                ""
+            }
             arr.put(
                 JSONObject()
                     .put("name", t.name)
@@ -65,6 +71,8 @@ internal class DesktopWebProvisioningHandlers(
                     .put("supportsPlugins", t.supportsPlugins)
                     .put("supportsMods", t.supportsMods)
                     .put("defaultJavaVersion", t.defaultJavaVersion)
+                    .put("unsupportedOnHost", unsupportedOnHost)
+                    .put("unsupportedReason", unsupportedReason)
             )
         }
         DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("types", arr))
@@ -95,6 +103,15 @@ internal class DesktopWebProvisioningHandlers(
         val eula = j.optBoolean("eulaAccepted", false)
         if (name.isBlank() || version.isBlank() || !eula) {
             DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Name, version, and EULA acceptance are required."))
+            return
+        }
+        if (DesktopPlatform.isMacOs && type == ServerType.BEDROCK_BDS) {
+            DesktopWebJsonUtils.sendJson(
+                out,
+                400,
+                "Bad Request",
+                JSONObject().put("error", "Mojang does not publish a native macOS Bedrock Dedicated Server binary. Use Paper + GeyserMC instead.")
+            )
             return
         }
 
