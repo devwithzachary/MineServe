@@ -11,7 +11,7 @@ This roadmap outlines what has shipped so far and what is planned next for **Min
 | **v1.0.0 - v1.8.1** | Rootless Android host, web admin, RBAC, MineServe Cloud, Linux beta | Aug - Nov 2026 | **Shipped** |
 | **v1.9.0** | Stable Linux, macOS and Windows betas, Material Design 3 redesign | Nov 2026 | **Shipped** |
 | **v1.9.1** | Desktop and WebUI feature parity, Google Play Cloud billing, Windows upgrade & zip import fixes | Dec 2026 | **Shipped** |
-| **v2.0.0** | Stable KMP release, new icon, port checks, Pro UDP relays, upload checks | Dec 2026 | **Target Milestone** |
+| **v2.0.0** | Stable KMP release, new icon, port checks, Pro UDP relays, upload checks | Dec 2026 | **In Beta (v2.0.0-BETA)** |
 | **v2.1.0** | Server presets, plugin/mod updater, datapacks/schematics, CurseForge & Hangar | 2027 | **Planned** |
 | **v2.2.0** | Remote Fleet control, 1-click R2 resource packs, S3-compatible backups | 2027 | **Planned** |
 | **v2.3.0** | Two-way Discord bot control, autonomous lag watchdog & region repair | 2027 | **Planned** |

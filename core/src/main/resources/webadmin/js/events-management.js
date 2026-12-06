@@ -380,7 +380,7 @@ function bindManagementEvents() {
       try {
         const data = await apiFetch("/api/about");
         cachedAboutData = data;
-        if ($("about-version-badge")) $("about-version-badge").textContent = `v${data.version || "1.9.1"}`;
+        if ($("about-version-badge")) $("about-version-badge").textContent = `v${data.version || "2.0.0-BETA"}`;
         if ($("about-platform-badge")) $("about-platform-badge").textContent = String(data.platform || "linux").toUpperCase();
 
         const links = data.links || {};

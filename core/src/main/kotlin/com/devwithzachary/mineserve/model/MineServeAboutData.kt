@@ -69,8 +69,8 @@ object MineServeAboutData {
      * Unified release version shared across Android, Linux Desktop, and Web Remote Admin.
      * Always kept in lockstep with `versionName` in `app/build.gradle.kts`.
      */
-    const val APP_VERSION = "1.9.1"
-    const val VERSION_CODE = 19
+    const val APP_VERSION = "2.0.0-BETA"
+    const val VERSION_CODE = 20
 
     const val WEBSITE_URL = "https://mineserve.app"
     const val GITHUB_REPO_URL = "https://github.com/devwithzachary/MineServe"
@@ -270,9 +270,48 @@ object MineServeAboutData {
 
     val FULL_CHANGELOG_HISTORY: List<PlatformReleaseChangelog> = listOf(
         PlatformReleaseChangelog(
+            version = "v2.0.0-BETA",
+            date = "December 6, 2026",
+            initialExpanded = true,
+            highlights = listOf(
+                PlatformChangelogHighlight(
+                    text = "Added persistent Headless Mode in desktop and web admin settings, live switching from desktop to headless without stopping running servers, a --gui override alongside --headless, and copyable background service setups for Linux, macOS, and Windows.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added pre-flight port conflict checks before starting a server across Android, desktop, and the web admin panel, offering a quick port change when a port is already in use.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added Bedrock Dedicated Server and Paper + Geyser UDP relay support for MineServe Cloud Pro with simultaneous Java TCP and Bedrock UDP tunneling, plus dual Java and Bedrock ports in the Share Server dialog.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added upload validation for mods, plugins, and modpacks across Android, desktop, and the web admin panel to warn on mismatched server loaders, client-only mods, resource or shader packs, and datapacks.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added full cloud backup restore, download, and delete controls, all five scheduled task frequency modes, backup retention settings, and router port forwarding protocol selection on desktop and the web admin panel.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Disabled native Bedrock Dedicated Server creation on macOS hosts where no macOS server binary is published, with guidance to use Paper + Geyser cross-play.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Fixed the World Import & Export and Chunk Pruner sections disappearing on the desktop World & Map tab.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Fixed the web admin login form clearing the password field without signing in, desktop LAN IP detection picking virtual adapter addresses, and Modrinth plugin searches on Paper + Geyser servers.",
+                    platform = ChangelogPlatform.ALL
+                )
+            )
+        ),
+        PlatformReleaseChangelog(
             version = "v1.9.1",
             date = "December 3, 2026",
-            initialExpanded = true,
+            initialExpanded = false,
             highlights = listOf(
                 PlatformChangelogHighlight(
                     text = "Added offline editing for Whitelist, Operators, Banned Players, and Banned IPs on desktop and the web admin panel, plus Ban IP support on desktop.",

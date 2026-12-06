@@ -1,0 +1,8 @@
+What's New:
+- Added pre-flight port conflict checks before starting a server with a quick port change option.
+- Added Bedrock and Geyser UDP relays for MineServe Cloud Pro, plus dual Java and Bedrock ports in Share Server.
+- Added mod, plugin, and modpack upload validation for wrong loaders and client-only files.
+- Added persistent Headless Mode on desktop.
+
+What's Fixed:
+- Fixed desktop World Import & Export, web admin login, LAN IP detection, and Modrinth searches.

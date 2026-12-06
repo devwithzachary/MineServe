@@ -22,74 +22,63 @@ data class SharedWhatsNewRelease(
  * Android, Linux Desktop, and the Web Remote Admin UI.
  */
 object MineServeWhatsNewCatalog {
-    const val CURRENT_MAJOR_VERSION = "1.9"
-    const val CURRENT_DISPLAY_VERSION = "v1.9"
+    const val CURRENT_MAJOR_VERSION = "2.0"
+    const val CURRENT_DISPLAY_VERSION = "v2.0"
 
-    private val ALL_FEATURES_1_9 = listOf(
+    private val ALL_FEATURES_2_0 = listOf(
         SharedWhatsNewFeature(
-            badge = "New Platforms",
-            title = "macOS and Windows Desktop Betas",
-            summary = "MineServe now runs natively on macOS (Apple Silicon and Intel) and Windows x64 in addition to Linux and Android, with the desktop app, menu bar or system tray controls, automatic Java setup, and headless web admin mode.",
+            badge = "Cloud Pro",
+            title = "Bedrock & Geyser UDP Tunnels",
+            summary = "MineServe Cloud Pro now relays Bedrock Dedicated Server and Paper + Geyser UDP traffic alongside Java TCP tunnels, and the Share Server dialog displays both Java and Bedrock ports for cross-play servers.",
             stepsToFind = listOf(
-                "macOS: Open MineServe.app from the .dmg installer, or run mineserve --headless from Terminal.",
-                "Windows: Install via the .msi or .exe installer, or run mineserve.bat --headless from the portable .zip."
+                "Open a Bedrock or Paper + Geyser server, sign in to MineServe Cloud Pro, and start your Cloud tunnel.",
+                "Click Share in the server header to copy or scan separate Java and Bedrock connection addresses."
             ),
-            iconKey = "desktop",
+            iconKey = "cloud",
             platform = ChangelogPlatform.ALL
         ),
         SharedWhatsNewFeature(
-            badge = "Desktop Parity",
-            title = "Desktop Automation, Crash Quick-Fixes and Full Parity",
-            summary = "Desktop hosts (Linux, macOS, and Windows) now support scheduled backups and restarts, idle sleep with auto-wake on ping, automatic tunnels and port forwarding, Discord event alerts, WebDAV backup sync, chunk pre-generation, automatic GeyserMC setup, crash log quick-fixes, and Velocity or BungeeCord proxy routing.",
+            badge = "Startup Safety",
+            title = "Pre-Flight Port Conflict Checks",
+            summary = "MineServe now checks for port conflicts with other active servers or host processes before launching a server across Android, desktop, and the web admin panel, offering a free port switch right in the warning dialog.",
             stepsToFind = listOf(
-                "Open a server's Management tab on Desktop to configure Automation schedules, Discord webhooks, or Proxy Routing.",
-                "Visit World & Map to pre-generate chunks, Backups to test or sync WebDAV, or Console after a crash for one-click fixes."
+                "Click Start on any server whose port is already in use to see which server or process holds the port.",
+                "Choose Switch to Free Port to update server.properties and start cleanly, or override and start anyway."
             ),
-            iconKey = "desktop",
+            iconKey = "security",
             platform = ChangelogPlatform.ALL
         ),
         SharedWhatsNewFeature(
-            badge = "Material Design 3",
-            title = "Material Design 3 Redesign",
-            summary = "MineServe now has a unified Material Design 3 look across Android, desktop, and the web admin panel, with dark and light themes plus an optional Android 12+ Material You dynamic color toggle.",
+            badge = "Content Safety",
+            title = "Mod, Plugin & Modpack Upload Checks",
+            summary = "Uploaded .jar, .zip, and .mrpack files are now checked across Android, desktop, and the web admin panel to warn on mismatched server loaders, client-only mods, resource or shader packs, and datapacks before installing.",
             stepsToFind = listOf(
-                "Open App Settings -> Appearance to switch between Dark, Light, or System themes.",
-                "On Android 12+, enable Use Wallpaper Dynamic Colors in App Settings to match your device wallpaper."
-            ),
-            iconKey = "palette",
-            platform = ChangelogPlatform.ALL
-        ),
-        SharedWhatsNewFeature(
-            badge = "Desktop & WebUI",
-            title = "Unified 6-Tab Workspace and Offline-Ready Web Admin",
-            summary = "Desktop and the headless web panel now share a consistent navigation sidebar, six server tabs (Console, Performance, Players, Content, World & Map, and Management), locally bundled fonts for offline LAN access, and built-in dialogs.",
-            stepsToFind = listOf(
-                "Select any server in the Desktop app or Web Remote Admin to explore the unified 6-tab workspace.",
-                "Open App Settings in the WebUI to switch themes or manage Java Runtimes and Host Diagnostics."
-            ),
-            iconKey = "web",
-            platform = ChangelogPlatform.ALL
-        ),
-        SharedWhatsNewFeature(
-            badge = "Server Creation",
-            title = "Simpler 2-Step Server Creation",
-            summary = "Creating a new server now follows the same two-step flow across every platform: pick your Minecraft version and server software in Step 1, then configure your server name, port, MOTD, RAM, and EULA in Step 2.",
-            stepsToFind = listOf(
-                "Click + Create Server on Android, Desktop, or the Web Remote Admin sidebar.",
-                "Pick your Minecraft version and software type in Step 1, then click Next to configure your server."
+                "Open a server's Content tab and upload a mod, plugin, or modpack file.",
+                "Review any loader or client-only warning before confirming installation."
             ),
             iconKey = "mods",
             platform = ChangelogPlatform.ALL
         ),
         SharedWhatsNewFeature(
-            badge = "Team & Host Control",
-            title = "Audit Log CSV Export, Server-Scoped Users and Custom Paths",
-            summary = "Export your panel audit log to CSV on Android, desktop, and the web panel, restrict desktop user accounts to specific servers, and choose custom folders for server data and Java runtimes from App Settings.",
+            badge = "Always-On Hosting",
+            title = "Persistent Headless Mode & Service Setup",
+            summary = "Desktop hosts now support a persistent Headless Mode toggle, live switching from the desktop window to headless mode without stopping running servers, --headless and --gui CLI flags, and copyable background service configs for Linux, macOS, and Windows.",
             stepsToFind = listOf(
-                "Open Users & Audit (or Panel Users & Roles on Android) and click Export CSV.",
-                "On Desktop or Desktop WebUI, open App Settings -> Appearance & Host to change Server Data or Java Runtimes directories."
+                "Open App Settings -> Appearance & Host on Desktop or in the Web Admin panel to toggle Headless Mode.",
+                "Use Switch to Headless Now to close the window while keeping servers and the web panel running, or copy the OS service setup."
             ),
-            iconKey = "security",
+            iconKey = "desktop",
+            platform = ChangelogPlatform.ALL
+        ),
+        SharedWhatsNewFeature(
+            badge = "Desktop & WebUI",
+            title = "Cloud Backups, Full Schedules & Port Protocols",
+            summary = "Desktop and the web admin panel now include cloud backup restore, download, and delete controls, all five scheduled task modes (interval, daily, every X days, weekly, and custom cron), backup retention limits, and TCP, UDP, or Both router port forwarding selection.",
+            stepsToFind = listOf(
+                "Open Management -> Backups to manage Cloud Backups or set backup retention, or Management -> Automation for all five schedule types.",
+                "Open Management -> Network on Desktop to choose TCP, UDP, or Both for UPnP or NAT-PMP port forwarding."
+            ),
+            iconKey = "web",
             platform = ChangelogPlatform.ALL
         )
     )
@@ -98,9 +87,9 @@ object MineServeWhatsNewCatalog {
         return SharedWhatsNewRelease(
             majorVersion = CURRENT_MAJOR_VERSION,
             displayVersion = CURRENT_DISPLAY_VERSION,
-            headline = "What's New in MineServe 1.9",
+            headline = "What's New in MineServe 2.0",
             subtitle = "Here are the main additions in this update and where to find them.",
-            features = ALL_FEATURES_1_9.filter { it.platform.matches(platform) }
+            features = ALL_FEATURES_2_0.filter { it.platform.matches(platform) }
         )
     }
 }
