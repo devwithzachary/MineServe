@@ -59,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MetricTelemetryTile
+import com.devwithzachary.mineserve.designsystem.components.MineServePortConflictDialog
 import com.devwithzachary.mineserve.designsystem.components.NetworkAddressChip
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
@@ -90,6 +91,7 @@ fun DesktopServerHeader(
     val extended = LocalMineServeColors.current
     val tunnelState by viewModel.tunnelState.collectAsState()
     val portForwardState by viewModel.portForwardState.collectAsState()
+    val pendingPortConflict by viewModel.pendingPortConflict.collectAsState()
     val isRunning = status == ServerStatus.RUNNING || status == ServerStatus.STARTING
     var showShareDialog by remember(server.id) { mutableStateOf(false) }
     var localIp by remember { mutableStateOf("127.0.0.1") }
@@ -196,7 +198,7 @@ fun DesktopServerHeader(
                     }
 
                     Button(
-                        onClick = { viewModel.processManager.startServer(server) },
+                        onClick = { viewModel.requestStartServer(server) },
                         enabled = !isRunning && status != ServerStatus.STOPPING,
                         shape = ShapeDefaults.Medium,
                         colors = ButtonDefaults.buttonColors(
@@ -605,5 +607,18 @@ fun DesktopServerHeader(
                 )
             }
         }
+    }
+
+    pendingPortConflict?.takeIf { it.serverId == server.id }?.let { conflict ->
+        MineServePortConflictDialog(
+            serverName = conflict.serverName,
+            currentPort = conflict.port,
+            protocolLabel = conflict.protocolLabel,
+            conflictMessage = conflict.message,
+            suggestedPort = conflict.suggestedPort,
+            onDismiss = { viewModel.dismissPortConflict() },
+            onChangePortAndStart = { newPort -> viewModel.changePortAndStart(conflict.serverId, newPort) },
+            onStartAnyway = { viewModel.forceStartFromPortConflict(conflict.serverId) }
+        )
     }
 }

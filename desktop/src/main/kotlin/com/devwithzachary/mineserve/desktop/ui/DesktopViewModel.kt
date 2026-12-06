@@ -30,6 +30,8 @@ import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.PluginModEntry
 import com.devwithzachary.mineserve.model.ServerPlayerLists
 import com.devwithzachary.mineserve.model.WebMapPluginType
+import com.devwithzachary.mineserve.net.PortConflictCheckResult
+import com.devwithzachary.mineserve.net.PreFlightPortChecker
 import com.devwithzachary.mineserve.repository.ConsoleMacroStore
 import com.devwithzachary.mineserve.repository.PlayerListStore
 import com.devwithzachary.mineserve.util.FileStorageUtils
@@ -114,7 +116,8 @@ class DesktopViewModel(
     val networkManager: DesktopNetworkManager,
     val cloudManager: DesktopCloudManager,
     val userRepository: UserRepository,
-    val webServer: DesktopWebServer
+    val webServer: DesktopWebServer,
+    private val onSwitchToHeadlessNow: (() -> Unit)? = null
 ) {
     val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val modrinthApi = ModrinthApiClient()
@@ -159,6 +162,12 @@ class DesktopViewModel(
     private val _webAdminRunning = MutableStateFlow(webServer.isRunning)
     val webAdminRunning: StateFlow<Boolean> = _webAdminRunning.asStateFlow()
 
+    private val _headlessModeEnabled = MutableStateFlow(DesktopDiagnosticsManager.isHeadlessModeEnabled(paths))
+    val headlessModeEnabled: StateFlow<Boolean> = _headlessModeEnabled.asStateFlow()
+
+    val canSwitchToHeadlessNow: Boolean
+        get() = onSwitchToHeadlessNow != null
+
     private val _serversDirPath = MutableStateFlow(paths.serversDir.absolutePath)
     val serversDirPath: StateFlow<String> = _serversDirPath.asStateFlow()
 
@@ -167,6 +176,9 @@ class DesktopViewModel(
 
     private val _toastMessage = MutableStateFlow<String?>(null)
     val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
+
+    private val _pendingPortConflict = MutableStateFlow<PortConflictCheckResult?>(null)
+    val pendingPortConflict: StateFlow<PortConflictCheckResult?> = _pendingPortConflict.asStateFlow()
 
     // File Manager State
     private val _currentFilePath = MutableStateFlow("")
@@ -411,6 +423,43 @@ class DesktopViewModel(
         setUiScale(_uiScale.value + delta)
     }
 
+    fun syncHeadlessModeFromExternal(enabled: Boolean) {
+        _headlessModeEnabled.value = enabled
+    }
+
+    fun refreshWebAdminState() {
+        _webAdminRunning.value = webServer.isRunning
+    }
+
+    fun setHeadlessModeEnabled(enabled: Boolean) {
+        DesktopDiagnosticsManager.setHeadlessModeEnabled(paths, enabled)
+        _headlessModeEnabled.value = enabled
+        if (enabled && !webServer.isRunning) {
+            webServer.start()
+            _webAdminRunning.value = webServer.isRunning
+        }
+        showToast(
+            if (enabled) {
+                "Headless Mode enabled for future launches (Web Admin active)"
+            } else {
+                "Headless Mode disabled; desktop GUI will open on launch"
+            }
+        )
+    }
+
+    fun switchToHeadlessNow() {
+        if (!webServer.isRunning) {
+            val started = webServer.start()
+            _webAdminRunning.value = webServer.isRunning
+            if (!started) {
+                showToast("Failed to start Web Remote Admin on port ${webServer.actualPort}")
+                return
+            }
+        }
+        _activeModal.value = DesktopModal.NONE
+        onSwitchToHeadlessNow?.invoke()
+    }
+
     fun setWebAdminEnabled(enabled: Boolean) {
         if (enabled) {
             val ok = webServer.start()
@@ -419,7 +468,61 @@ class DesktopViewModel(
         } else {
             webServer.stop()
             _webAdminRunning.value = webServer.isRunning
-            showToast("Web Remote Admin stopped")
+            val wasHeadless = _headlessModeEnabled.value
+            if (wasHeadless) {
+                DesktopDiagnosticsManager.setHeadlessModeEnabled(paths, false)
+                _headlessModeEnabled.value = false
+            }
+            showToast(
+                if (wasHeadless) {
+                    "Web Remote Admin stopped (Headless Mode disabled)"
+                } else {
+                    "Web Remote Admin stopped"
+                }
+            )
+        }
+    }
+
+    fun requestStartServer(server: MinecraftServer) {
+        scope.launch(Dispatchers.IO) {
+            val fresh = serverRepository.getServer(server.id) ?: server
+            val result = PreFlightPortChecker.check(
+                server = fresh,
+                allServers = serverRepository.servers.value,
+                statuses = processManager.serverStatuses.value
+            )
+            if (result.hasConflict) {
+                _pendingPortConflict.value = result
+            } else {
+                processManager.startServer(fresh)
+            }
+        }
+    }
+
+    fun dismissPortConflict() {
+        _pendingPortConflict.value = null
+    }
+
+    fun forceStartFromPortConflict(serverId: String) {
+        _pendingPortConflict.value = null
+        val fresh = serverRepository.getServer(serverId) ?: return
+        processManager.startServer(fresh)
+    }
+
+    fun changePortAndStart(serverId: String, newPort: Int) {
+        if (newPort !in 1..65535) {
+            showToast("Port must be between 1 and 65535")
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            val fresh = serverRepository.getServer(serverId) ?: return@launch
+            val updated = fresh.copy(port = newPort)
+            serverRepository.updateServer(updated)
+            val props = serverRepository.loadServerProperties(serverId)
+            serverRepository.saveServerProperties(serverId, props.copy(serverPort = newPort))
+            _pendingPortConflict.value = null
+            showToast("Updated port to $newPort")
+            requestStartServer(updated)
         }
     }
 

@@ -242,7 +242,10 @@ async function apiFetch(url, options = {}) {
     throw new Error(data.error || "Session expired");
   }
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const err = new Error(data.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
   }
   return data;
 }
@@ -418,6 +421,7 @@ function applyUserPermissionsUi() {
   });
   const isDesktop = !!(state.systemInfo && (state.systemInfo.isDesktopHost || ["linux", "macos", "windows"].includes(state.systemInfo.platform)));
   $("host-dirs-group")?.classList.toggle("hidden", !isDesktop || !canManageHost);
+  $("host-headless-group")?.classList.toggle("hidden", !isDesktop || !canManageHost);
   $("safeguards-card")?.classList.toggle("hidden", isDesktop || !canManageHost);
   $("open-users-modal-btn")?.classList.toggle("hidden", !canManageUsers && !canViewAudit);
   $("btn-start")?.classList.toggle("hidden", !canControl);

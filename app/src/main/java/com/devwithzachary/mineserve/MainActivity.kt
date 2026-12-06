@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import com.devwithzachary.mineserve.core.CoreLog
 import com.devwithzachary.mineserve.core.Logger
+import com.devwithzachary.mineserve.designsystem.components.MineServePortConflictDialog
 import com.devwithzachary.mineserve.model.ServerProperties
 import com.devwithzachary.mineserve.model.ServerStatus
 import com.devwithzachary.mineserve.ui.MainViewModel
@@ -160,6 +161,7 @@ fun MineServeApp(viewModel: MainViewModel) {
     val webAdminConfig by viewModel.webAdminConfig.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val useDynamicColor by viewModel.useDynamicColor.collectAsStateWithLifecycle()
+    val pendingPortConflict by viewModel.pendingPortConflict.collectAsStateWithLifecycle()
 
     val backStack = remember {
         if (!viewModel.rootfsManager.isInstalled()) {
@@ -237,7 +239,7 @@ fun MineServeApp(viewModel: MainViewModel) {
                                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }
                         }
-                        viewModel.startServer(server)
+                        viewModel.requestStartServer(server)
                     },
                     onStopServer = { serverId ->
                         viewModel.stopServer(serverId)
@@ -314,7 +316,7 @@ fun MineServeApp(viewModel: MainViewModel) {
                                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 }
                             }
-                            viewModel.startServer(server)
+                            viewModel.requestStartServer(server)
                         },
                         onStopServer = { viewModel.stopServer(server.id) },
                         onToggleTunnel = { viewModel.toggleTunnel(server) },
@@ -612,5 +614,18 @@ fun MineServeApp(viewModel: MainViewModel) {
                 }
             )
         }
+    }
+
+    pendingPortConflict?.let { conflict ->
+        MineServePortConflictDialog(
+            serverName = conflict.serverName,
+            currentPort = conflict.port,
+            protocolLabel = conflict.protocolLabel,
+            conflictMessage = conflict.message,
+            suggestedPort = conflict.suggestedPort,
+            onDismiss = { viewModel.dismissPortConflict() },
+            onChangePortAndStart = { newPort -> viewModel.changePortAndStart(conflict.serverId, newPort) },
+            onStartAnyway = { viewModel.forceStartFromPortConflict(conflict.serverId) }
+        )
     }
 }

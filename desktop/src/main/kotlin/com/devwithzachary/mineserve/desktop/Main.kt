@@ -33,10 +33,13 @@ import java.awt.image.BufferedImage
 import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import javax.swing.SwingUtilities
 
 data class CliOptions(
     val headless: Boolean = false,
+    val forceGui: Boolean = false,
     val verbose: Boolean = false,
     val port: Int = 8080,
     val bindHost: String = "0.0.0.0",
@@ -49,6 +52,7 @@ data class CliOptions(
 
 fun parseCliArgs(args: Array<String>): CliOptions {
     var headless = false
+    var forceGui = false
     var verbose = false
     var port = 8080
     var bindHost = "0.0.0.0"
@@ -61,7 +65,14 @@ fun parseCliArgs(args: Array<String>): CliOptions {
     var i = 0
     while (i < args.size) {
         when (val arg = args[i]) {
-            "--headless" -> headless = true
+            "--headless" -> {
+                headless = true
+                forceGui = false
+            }
+            "--gui" -> {
+                forceGui = true
+                headless = false
+            }
             "--verbose", "-v" -> verbose = true
             "--port", "-p" -> {
                 port = args.getOrNull(++i)?.toIntOrNull()?.coerceIn(1, 65535) ?: port
@@ -113,6 +124,7 @@ fun parseCliArgs(args: Array<String>): CliOptions {
 
     return CliOptions(
         headless = headless,
+        forceGui = forceGui,
         verbose = verbose,
         port = port,
         bindHost = bindHost,
@@ -122,6 +134,26 @@ fun parseCliArgs(args: Array<String>): CliOptions {
         printService = printService,
         showHelp = showHelp
     )
+}
+
+fun resolveHeadlessMode(
+    options: CliOptions,
+    persistedHeadless: Boolean,
+    environmentHeadless: Boolean
+): Boolean {
+    if (environmentHeadless) return true
+    return when {
+        options.headless -> true
+        options.forceGui -> false
+        else -> persistedHeadless
+    }
+}
+
+private fun awaitHeadlessShutdown() {
+    println("  Press Ctrl+C to gracefully stop all servers and exit.")
+    val shutdownLatch = CountDownLatch(1)
+    Runtime.getRuntime().addShutdownHook(Thread { shutdownLatch.countDown() })
+    shutdownLatch.await()
 }
 
 private fun generateInitialPassword(length: Int = 14): String {
@@ -140,6 +172,7 @@ private fun printUsage() {
 
         Options:
           --headless                Run in headless daemon mode (Web Admin panel only, no GUI window)
+          --gui                     Force Desktop GUI window even if Headless Mode is enabled in settings
           --verbose, -v             Print detailed HTTP, tunnel, and Minecraft server logs
           --port, -p <port>         Web Admin HTTP port (default: 8080)
           --bind, -b <host>         Bind address (default: 0.0.0.0)
@@ -190,6 +223,18 @@ fun main(args: Array<String>) {
     }
 
     val paths = DesktopDataPaths(options.dataDir)
+    val persistedHeadless = DesktopDiagnosticsManager.isHeadlessModeEnabled(paths)
+    val requestedHeadless = options.headless || (!options.forceGui && persistedHeadless)
+    if (requestedHeadless) {
+        System.setProperty("java.awt.headless", "true")
+        System.setProperty("apple.awt.UIElement", "true")
+    }
+    val envHeadless = if (requestedHeadless) false else GraphicsEnvironment.isHeadless()
+    val runHeadless = resolveHeadlessMode(options, persistedHeadless, envHeadless)
+    if (options.forceGui && envHeadless) {
+        System.err.println("Graphical display unavailable; falling back to Headless Mode.")
+    }
+
     val userRepository = UserRepository(paths.rootDir)
 
     if (options.resetAdmin) {
@@ -253,6 +298,10 @@ fun main(args: Array<String>) {
         }
     }
 
+    val switchToHeadless = AtomicBoolean(false)
+    val detachGuiRef = AtomicReference<(() -> Unit)?>(null)
+    val viewModelRef = AtomicReference<DesktopViewModel?>(null)
+
     val webServer = DesktopWebServer(
         bindHost = options.bindHost,
         port = options.port,
@@ -264,7 +313,10 @@ fun main(args: Array<String>) {
         networkManager = networkManager,
         cloudManager = cloudManager,
         userRepository = userRepository,
-        verbose = options.verbose
+        verbose = options.verbose,
+        initialRunningHeadless = runHeadless,
+        onHeadlessModeChanged = { enabled -> viewModelRef.get()?.syncHeadlessModeFromExternal(enabled) },
+        onSwitchToHeadlessNow = { detachGuiRef.get()?.invoke() }
     )
 
     if (!webServer.start()) {
@@ -273,7 +325,6 @@ fun main(args: Array<String>) {
     }
     networkManager.webAdminPortProvider = { webServer.actualPort }
 
-    val runHeadless = options.headless || GraphicsEnvironment.isHeadless()
     val lanIp = DesktopHostTelemetry.getLocalIpAddress() ?: "127.0.0.1"
     val mem = DesktopHostTelemetry.getMemoryInfo()
     println("")
@@ -282,6 +333,9 @@ fun main(args: Array<String>) {
     println("  Data Dir:  ${paths.rootDir.absolutePath}")
     println("  Local URL: http://127.0.0.1:${webServer.actualPort}")
     println("  LAN URL:   http://$lanIp:${webServer.actualPort}")
+    if (runHeadless) {
+        println("  Reopen GUI: Launch with --gui or turn off Headless Mode in Web Admin -> App Settings.")
+    }
     val webFw = DesktopFirewallChecker.checkInboundPort(webServer.actualPort, isUdp = false)
     if (webFw.isActive && !webFw.isPortConfirmedOpen && webFw.fixCommand != null) {
         println("  [Firewall Warning] ${webFw.firewallName} is active. To access the Web UI from another device on LAN, run:")
@@ -289,8 +343,10 @@ fun main(args: Array<String>) {
     }
     println("")
 
-    val trayRef = java.util.concurrent.atomic.AtomicReference<DesktopSystemTrayManager?>(null)
-    val shutdownHook = Thread {
+    val trayRef = AtomicReference<DesktopSystemTrayManager?>(null)
+    val shutdownStarted = AtomicBoolean(false)
+    fun shutdownEngine() {
+        if (!shutdownStarted.compareAndSet(false, true)) return
         println("\n[MineServe] Shutting down gracefully...")
         schedulerManager.stop()
         trayRef.getAndSet(null)?.stop()
@@ -298,13 +354,11 @@ fun main(args: Array<String>) {
         processManager.stopAllServersBlocking()
         webServer.stop()
     }
+    val shutdownHook = Thread { shutdownEngine() }
     Runtime.getRuntime().addShutdownHook(shutdownHook)
 
     if (runHeadless) {
-        println("  Press Ctrl+C to gracefully stop all servers and exit.")
-        val shutdownLatch = CountDownLatch(1)
-        Runtime.getRuntime().addShutdownHook(Thread { shutdownLatch.countDown() })
-        shutdownLatch.await()
+        awaitHeadlessShutdown()
         return
     }
 
@@ -317,18 +371,38 @@ fun main(args: Array<String>) {
         networkManager = networkManager,
         cloudManager = cloudManager,
         userRepository = userRepository,
-        webServer = webServer
+        webServer = webServer,
+        onSwitchToHeadlessNow = { detachGuiRef.get()?.invoke() }
     )
+    viewModelRef.set(viewModel)
 
     val logoBufferedImage = loadAppLogoBufferedImage()
     val appIconPainter: Painter = logoBufferedImage?.let { BitmapPainter(it.toComposeImageBitmap()) } ?: FallbackAppIconPainter
 
-    application {
+    application(exitProcessOnExit = false) {
         var isWindowVisible by remember { mutableStateOf(true) }
         var composeWindowRef by remember { mutableStateOf<ComposeWindow?>(null) }
         val windowState = rememberWindowState(width = 1600.dp, height = 1000.dp)
         val statuses by processManager.serverStatuses.collectAsState()
         val runningCount = statuses.values.count { it == ServerStatus.RUNNING || it == ServerStatus.STARTING }
+        val headlessPrefEnabled by viewModel.headlessModeEnabled.collectAsState()
+
+        fun detachToHeadless() {
+            if (!webServer.isRunning) {
+                if (!webServer.start()) return
+                viewModel.refreshWebAdminState()
+            }
+            switchToHeadless.set(true)
+            trayRef.getAndSet(null)?.stop()
+            SwingUtilities.invokeLater { exitApplication() }
+        }
+
+        DisposableEffect(Unit) {
+            detachGuiRef.set { detachToHeadless() }
+            onDispose {
+                detachGuiRef.set(null)
+            }
+        }
 
         fun bringWindowToFrontOnWayland() {
             SwingUtilities.invokeLater {
@@ -387,11 +461,7 @@ fun main(args: Array<String>) {
                 onOpenWebAdmin = { viewModel.openUrlInBrowser("http://127.0.0.1:${webServer.actualPort}") },
                 onQuitApp = {
                     Thread({
-                        schedulerManager.stop()
-                        networkManager.stopAll()
-                        processManager.stopAllServersBlocking()
-                        webServer.stop()
-                        trayRef.getAndSet(null)?.stop()
+                        shutdownEngine()
                         exitApplication()
                     }, "mineserve-quit").start()
                 }
@@ -406,16 +476,14 @@ fun main(args: Array<String>) {
 
         Window(
             onCloseRequest = {
-                if (runningCount > 0 && trayRef.get()?.isActive == true) {
+                if ((runningCount > 0 || headlessPrefEnabled) && trayRef.get()?.isActive == true) {
                     isWindowVisible = false
                     println("[MineServe] Window hidden to system tray ($runningCount server(s) running). Left-click or right-click the tray icon to restore.")
+                } else if (headlessPrefEnabled) {
+                    detachToHeadless()
                 } else {
                     Thread({
-                        schedulerManager.stop()
-                        networkManager.stopAll()
-                        processManager.stopAllServersBlocking()
-                        webServer.stop()
-                        trayRef.getAndSet(null)?.stop()
+                        shutdownEngine()
                         exitApplication()
                     }, "mineserve-close").start()
                 }
@@ -435,5 +503,15 @@ fun main(args: Array<String>) {
             }
             MineServeDesktopApp(viewModel = viewModel)
         }
+    }
+
+    if (switchToHeadless.get()) {
+        webServer.runningHeadless = true
+        println("")
+        println("[MineServe] Desktop GUI closed. Continuing in Headless Mode.")
+        println("  Local URL: http://127.0.0.1:${webServer.actualPort}")
+        println("  LAN URL:   http://$lanIp:${webServer.actualPort}")
+        println("  Reopen GUI: Launch with --gui or turn off Headless Mode in Web Admin -> App Settings.")
+        awaitHeadlessShutdown()
     }
 }

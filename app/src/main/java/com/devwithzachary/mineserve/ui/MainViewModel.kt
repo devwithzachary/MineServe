@@ -32,6 +32,8 @@ import com.devwithzachary.mineserve.model.ServerPlayerLists
 import com.devwithzachary.mineserve.model.ServerProperties
 import com.devwithzachary.mineserve.model.ServerStatus
 import com.devwithzachary.mineserve.model.ServerType
+import com.devwithzachary.mineserve.net.PortConflictCheckResult
+import com.devwithzachary.mineserve.net.PreFlightPortChecker
 import com.devwithzachary.mineserve.repository.BackupRepository
 import com.devwithzachary.mineserve.repository.PluginRepository
 import com.devwithzachary.mineserve.repository.ServerRepository
@@ -129,6 +131,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _javaInstallError = MutableStateFlow<String?>(null)
     val javaInstallError: StateFlow<String?> = _javaInstallError.asStateFlow()
+
+    private val _pendingPortConflict = MutableStateFlow<PortConflictCheckResult?>(null)
+    val pendingPortConflict: StateFlow<PortConflictCheckResult?> = _pendingPortConflict.asStateFlow()
 
     private val _storageUsedMb = MutableStateFlow(0L)
     val storageUsedMb: StateFlow<Long> = _storageUsedMb.asStateFlow()
@@ -261,6 +266,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val serverDir = serverRepository.getServerDirectory(freshServer.id)
         MineServeForegroundService.start(getApplication())
         processManager.startServer(freshServer, serverDir)
+    }
+
+    fun requestStartServer(server: MinecraftServer) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val freshServer = servers.value.firstOrNull { it.id == server.id } ?: server
+            val result = PreFlightPortChecker.check(
+                server = freshServer,
+                allServers = servers.value,
+                statuses = serverStatuses.value
+            )
+            if (result.hasConflict) {
+                _pendingPortConflict.value = result
+            } else {
+                startServer(freshServer)
+            }
+        }
+    }
+
+    fun dismissPortConflict() {
+        _pendingPortConflict.value = null
+    }
+
+    fun forceStartFromPortConflict(serverId: String) {
+        _pendingPortConflict.value = null
+        val freshServer = servers.value.firstOrNull { it.id == serverId } ?: return
+        startServer(freshServer)
+    }
+
+    fun changePortAndStart(serverId: String, newPort: Int) {
+        if (newPort !in 1..65535) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val freshServer = servers.value.firstOrNull { it.id == serverId } ?: return@launch
+            val updated = freshServer.copy(port = newPort)
+            serverRepository.updateServer(updated)
+            val props = serverRepository.loadServerProperties(serverId)
+            serverRepository.saveServerProperties(serverId, props.copy(serverPort = newPort))
+            refreshData()
+            loadServerDetails(serverId)
+            _pendingPortConflict.value = null
+            requestStartServer(updated)
+        }
     }
 
     fun stopServer(serverId: String) {

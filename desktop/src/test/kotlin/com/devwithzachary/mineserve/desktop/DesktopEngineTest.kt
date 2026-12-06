@@ -642,4 +642,208 @@ class DesktopEngineTest {
             tempRoot.deleteRecursively()
         }
     }
+
+    @Test
+    fun `headless CLI flags, resolution matrix, persistence, and cross-platform service helpers work`() {
+        val headlessOnly = parseCliArgs(arrayOf("--headless"))
+        assertTrue(headlessOnly.headless)
+        assertFalse(headlessOnly.forceGui)
+
+        val guiOnly = parseCliArgs(arrayOf("--gui"))
+        assertFalse(guiOnly.headless)
+        assertTrue(guiOnly.forceGui)
+
+        val guiOverridesHeadless = parseCliArgs(arrayOf("--headless", "--gui"))
+        assertFalse(guiOverridesHeadless.headless)
+        assertTrue(guiOverridesHeadless.forceGui)
+
+        val headlessOverridesGui = parseCliArgs(arrayOf("--gui", "--headless"))
+        assertTrue(headlessOverridesGui.headless)
+        assertFalse(headlessOverridesGui.forceGui)
+
+        assertTrue(resolveHeadlessMode(headlessOnly, persistedHeadless = false, environmentHeadless = false))
+        assertFalse(resolveHeadlessMode(guiOnly, persistedHeadless = true, environmentHeadless = false))
+        assertTrue(resolveHeadlessMode(CliOptions(), persistedHeadless = true, environmentHeadless = false))
+        assertFalse(resolveHeadlessMode(CliOptions(), persistedHeadless = false, environmentHeadless = false))
+        assertTrue(resolveHeadlessMode(guiOnly, persistedHeadless = false, environmentHeadless = true))
+
+        val tempRoot = Files.createTempDirectory("mineserve-headless-prefs-test").toFile()
+        try {
+            val paths = DesktopDataPaths(tempRoot)
+            assertFalse(DesktopDiagnosticsManager.isHeadlessModeEnabled(paths))
+            DesktopDiagnosticsManager.setHeadlessModeEnabled(paths, true)
+            assertTrue(DesktopDiagnosticsManager.isHeadlessModeEnabled(paths))
+            DesktopDiagnosticsManager.setHeadlessModeEnabled(paths, false)
+            assertFalse(DesktopDiagnosticsManager.isHeadlessModeEnabled(paths))
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+
+        val sampleDir = File("/srv/mineserve")
+        assertTrue(SystemdServiceInstaller.cliCommandForOs(DesktopOs.LINUX, sampleDir, 8080, "0.0.0.0").contains("mineserve --headless"))
+        assertTrue(SystemdServiceInstaller.cliCommandForOs(DesktopOs.MACOS, sampleDir, 8080, "0.0.0.0").contains("MineServe.app/Contents/MacOS/MineServe --headless"))
+        assertTrue(SystemdServiceInstaller.cliCommandForOs(DesktopOs.WINDOWS, sampleDir, 8080, "0.0.0.0").contains("MineServe.exe\" --headless"))
+
+        assertEquals("mineserve --gui", SystemdServiceInstaller.guiCommandForOs(DesktopOs.LINUX))
+        assertTrue(SystemdServiceInstaller.guiCommandForOs(DesktopOs.MACOS).endsWith("--gui"))
+        assertTrue(SystemdServiceInstaller.guiCommandForOs(DesktopOs.WINDOWS).endsWith("--gui"))
+
+        assertTrue(SystemdServiceInstaller.serviceInstallHintForOs(DesktopOs.LINUX).contains("systemctl"))
+        assertTrue(SystemdServiceInstaller.serviceInstallHintForOs(DesktopOs.MACOS).contains("launchctl"))
+        assertTrue(SystemdServiceInstaller.serviceInstallHintForOs(DesktopOs.WINDOWS).contains("Task Scheduler"))
+    }
+
+    @Test
+    fun `web server host headless endpoint persists preference and triggers live switch`() {
+        val tempRoot = Files.createTempDirectory("mineserve-headless-web-test").toFile()
+        val paths = DesktopDataPaths(tempRoot)
+        val userRepo = UserRepository(paths.rootDir)
+        userRepo.ensureDefaultOwner("admin", "secret123")
+        val serverRepo = DesktopServerRepository(paths)
+        val javaMgr = PortableJavaManager(paths)
+        val softwareMgr = DesktopServerSoftwareManager(serverRepo, javaMgr)
+        val procMgr = DesktopProcessManager(serverRepo, javaMgr)
+        val cloudMgr = DesktopCloudManager(paths)
+        val netMgr = DesktopNetworkManager(paths, cloudManager = cloudMgr)
+
+        val changedValues = mutableListOf<Boolean>()
+        val switchLatch = java.util.concurrent.CountDownLatch(1)
+
+        val web = DesktopWebServer(
+            bindHost = "127.0.0.1",
+            port = 0,
+            paths = paths,
+            serverRepository = serverRepo,
+            processManager = procMgr,
+            softwareManager = softwareMgr,
+            javaManager = javaMgr,
+            networkManager = netMgr,
+            cloudManager = cloudMgr,
+            userRepository = userRepo,
+            initialRunningHeadless = false,
+            onHeadlessModeChanged = { changedValues.add(it) },
+            onSwitchToHeadlessNow = { switchLatch.countDown() }
+        )
+
+        try {
+            assertTrue(web.start())
+            val baseUrl = "http://127.0.0.1:${web.actualPort}"
+
+            val loginConn = (URL("$baseUrl/api/login").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                outputStream.write("""{"username":"admin","password":"secret123"}""".toByteArray())
+            }
+            assertEquals(200, loginConn.responseCode)
+            val token = JSONObject(loginConn.inputStream.bufferedReader().readText()).getString("token")
+
+            val getConn = (URL("$baseUrl/api/host/headless").openConnection() as HttpURLConnection).apply {
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            assertEquals(200, getConn.responseCode)
+            val getJson = JSONObject(getConn.inputStream.bufferedReader().readText())
+            assertFalse(getJson.getBoolean("runningHeadless"))
+            assertFalse(getJson.getBoolean("headlessModeEnabled"))
+            assertTrue(getJson.getBoolean("canSwitchNow"))
+            assertTrue(getJson.getString("cliHeadlessCommand").contains("--headless"))
+            assertTrue(getJson.getString("cliGuiCommand").contains("--gui"))
+
+            val postToggleConn = (URL("$baseUrl/api/host/headless").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "application/json")
+                outputStream.write("""{"headlessModeEnabled":true,"switchNow":true}""".toByteArray())
+            }
+            assertEquals(200, postToggleConn.responseCode)
+            val postJson = JSONObject(postToggleConn.inputStream.bufferedReader().readText())
+            assertTrue(postJson.getBoolean("success"))
+            assertTrue(postJson.getBoolean("headlessModeEnabled"))
+            assertTrue(postJson.getBoolean("switchingNow"))
+            assertTrue(DesktopDiagnosticsManager.isHeadlessModeEnabled(paths))
+            assertEquals(listOf(true), changedValues)
+            assertTrue(switchLatch.await(3, java.util.concurrent.TimeUnit.SECONDS))
+        } finally {
+            web.stop()
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `web server start endpoint returns 409 on port conflict and updates port when newPort is supplied`() {
+        val tempRoot = Files.createTempDirectory("mineserve-port-conflict-web-test").toFile()
+        val paths = DesktopDataPaths(tempRoot)
+        val userRepo = UserRepository(paths.rootDir)
+        userRepo.ensureDefaultOwner("admin", "secret123")
+        val serverRepo = DesktopServerRepository(paths)
+        val javaMgr = PortableJavaManager(paths)
+        val softwareMgr = DesktopServerSoftwareManager(serverRepo, javaMgr)
+        val procMgr = DesktopProcessManager(serverRepo, javaMgr)
+        val cloudMgr = DesktopCloudManager(paths)
+        val netMgr = DesktopNetworkManager(paths, cloudManager = cloudMgr)
+
+        val web = DesktopWebServer(
+            bindHost = "127.0.0.1",
+            port = 0,
+            paths = paths,
+            serverRepository = serverRepo,
+            processManager = procMgr,
+            softwareManager = softwareMgr,
+            javaManager = javaMgr,
+            networkManager = netMgr,
+            cloudManager = cloudMgr,
+            userRepository = userRepo
+        )
+
+        java.net.ServerSocket(0).use { busySocket ->
+            val occupiedPort = busySocket.localPort
+            val srv = serverRepo.createServer("PortTest", ServerType.PAPER, "1.21.4", occupiedPort, 2048, "MOTD")
+            try {
+                assertTrue(web.start())
+                val baseUrl = "http://127.0.0.1:${web.actualPort}"
+
+                val loginConn = (URL("$baseUrl/api/login").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                    outputStream.write("""{"username":"admin","password":"secret123"}""".toByteArray())
+                }
+                assertEquals(200, loginConn.responseCode)
+                val token = JSONObject(loginConn.inputStream.bufferedReader().readText()).getString("token")
+
+                val conflictConn = (URL("$baseUrl/api/servers/${srv.id}/start").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Content-Type", "application/json")
+                    outputStream.write("{}".toByteArray())
+                }
+                assertEquals(409, conflictConn.responseCode)
+                val conflictJson = JSONObject(conflictConn.errorStream.bufferedReader().readText())
+                assertTrue(conflictJson.getBoolean("portConflict"))
+                assertEquals(occupiedPort, conflictJson.getInt("port"))
+                val suggestedPort = conflictJson.getInt("suggestedPort")
+                assertTrue(suggestedPort in 1..65535 && suggestedPort != occupiedPort)
+
+                val changeConn = (URL("$baseUrl/api/servers/${srv.id}/start").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Content-Type", "application/json")
+                    outputStream.write("""{"newPort":$suggestedPort}""".toByteArray())
+                }
+                assertEquals(200, changeConn.responseCode)
+                val changeJson = JSONObject(changeConn.inputStream.bufferedReader().readText())
+                assertTrue(changeJson.getBoolean("success"))
+                assertEquals(suggestedPort, changeJson.getInt("port"))
+                assertEquals(suggestedPort, serverRepo.getServer(srv.id)!!.port)
+                assertEquals(suggestedPort, serverRepo.loadServerProperties(srv.id).serverPort)
+            } finally {
+                procMgr.stopAllServersBlocking()
+                web.stop()
+                tempRoot.deleteRecursively()
+            }
+        }
+    }
 }

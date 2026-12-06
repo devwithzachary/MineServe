@@ -6,6 +6,7 @@ import com.devwithzachary.mineserve.model.ConsoleMacro
 import com.devwithzachary.mineserve.model.MineServeAboutData
 import com.devwithzachary.mineserve.model.MineServeWhatsNewCatalog
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.net.PortConflictCheckResult
 import com.devwithzachary.mineserve.util.QrCodeUtils
 import java.util.UUID
 import kotlinx.serialization.json.Json
@@ -296,6 +297,21 @@ object WebAdminPayloadBuilders {
             put("port", server.port)
             put("lan", lanJson)
             put("public", publicJson)
+        }.toString()
+    }
+
+    fun buildPortConflictJson(result: PortConflictCheckResult): String {
+        return buildJsonObject {
+            put("error", result.message)
+            put("portConflict", true)
+            put("serverId", result.serverId)
+            put("serverName", result.serverName)
+            put("port", result.port)
+            put("protocol", result.protocolLabel)
+            put("kind", result.kind.name)
+            put("conflictingServerName", result.conflictingServerName ?: "")
+            put("conflictingServerStatus", result.conflictingServerStatus?.name ?: "")
+            put("suggestedPort", result.suggestedPort)
         }.toString()
     }
 }

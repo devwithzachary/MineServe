@@ -8,6 +8,8 @@ import com.devwithzachary.mineserve.auth.WebAuthSession
 import com.devwithzachary.mineserve.auth.WebSessionManager
 import com.devwithzachary.mineserve.core.CoreLog
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.net.PreFlightPortChecker
+import com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders
 import com.devwithzachary.mineserve.net.http.WebHttpUtils
 import java.io.BufferedInputStream
 import java.io.File
@@ -27,7 +29,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class DesktopWebServer(
-    private val bindHost: String,
+    val bindHost: String,
     private val port: Int,
     private val paths: DesktopDataPaths,
     private val serverRepository: DesktopServerRepository,
@@ -37,7 +39,10 @@ class DesktopWebServer(
     private val networkManager: DesktopNetworkManager,
     private val cloudManager: DesktopCloudManager,
     private val userRepository: UserRepository,
-    private val verbose: Boolean = false
+    private val verbose: Boolean = false,
+    initialRunningHeadless: Boolean = false,
+    private val onHeadlessModeChanged: ((Boolean) -> Unit)? = null,
+    private val onSwitchToHeadlessNow: (() -> Unit)? = null
 ) {
     companion object {
         private const val TAG = "DesktopWebServer"
@@ -48,6 +53,7 @@ class DesktopWebServer(
     private var scope: CoroutineScope? = null
     @Volatile var isRunning: Boolean = false
         private set
+    @Volatile var runningHeadless: Boolean = initialRunningHeadless
 
     val actualPort: Int
         get() = serverSocket?.localPort ?: port
@@ -63,7 +69,8 @@ class DesktopWebServer(
         javaManager = javaManager,
         cloudManager = cloudManager,
         userRepository = userRepository,
-        scopeProvider = { scope }
+        scopeProvider = { scope },
+        runningHeadlessProvider = { runningHeadless }
     )
 
     private val extHandlers = DesktopWebExtendedHandlers(
@@ -254,6 +261,26 @@ class DesktopWebServer(
             if (path == "/api/host/directories" && method == "POST") {
                 if (!requirePerm(out, currentUser, Permission.MANAGE_HOST)) return
                 coreHandlers.handleUpdateHostDirectories(out, body, currentUser, effectiveIp)
+                return
+            }
+            if (path == "/api/host/headless" && method == "GET") {
+                if (!requirePerm(out, currentUser, Permission.MANAGE_HOST)) return
+                coreHandlers.handleGetHostHeadless(out, runningHeadless, bindHost, actualPort, onSwitchToHeadlessNow != null)
+                return
+            }
+            if (path == "/api/host/headless" && method == "POST") {
+                if (!requirePerm(out, currentUser, Permission.MANAGE_HOST)) return
+                coreHandlers.handleUpdateHostHeadless(
+                    out = out,
+                    body = body,
+                    runningHeadless = runningHeadless,
+                    bindHost = bindHost,
+                    webPort = actualPort,
+                    currentUser = currentUser,
+                    effectiveIp = effectiveIp,
+                    onHeadlessModeChanged = onHeadlessModeChanged,
+                    onSwitchToHeadlessNow = onSwitchToHeadlessNow
+                )
                 return
             }
             if (path == "/api/about" && method == "GET") {
@@ -798,9 +825,40 @@ class DesktopWebServer(
                     return
                 }
                 if (!requirePerm(out, currentUser, Permission.SERVER_CONTROL, serverId)) return
-                processManager.startServer(server)
-                userRepository.recordAudit(currentUser, "SERVER_START", server.name, "Started server", effectiveIp)
-                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
+                val j = DesktopWebJsonUtils.parseJson(body)
+                val force = j.optBoolean("force", false)
+                val requestedPort = if (j.has("newPort")) j.optInt("newPort", -1) else null
+
+                var targetServer = server
+                if (requestedPort != null) {
+                    if (!requirePerm(out, currentUser, Permission.SERVER_SETTINGS_WRITE, serverId)) return
+                    if (requestedPort !in 1..65535) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Port must be between 1 and 65535"))
+                        return
+                    }
+                    targetServer = server.copy(port = requestedPort)
+                    serverRepository.updateServer(targetServer)
+                    val props = serverRepository.loadServerProperties(server.id)
+                    serverRepository.saveServerProperties(server.id, props.copy(serverPort = requestedPort))
+                    userRepository.recordAudit(currentUser, "SETTINGS_SAVE", targetServer.name, "Updated port to $requestedPort", effectiveIp)
+                }
+
+                if (!force) {
+                    val conflict = PreFlightPortChecker.check(
+                        server = targetServer,
+                        allServers = serverRepository.servers.value,
+                        statuses = processManager.serverStatuses.value
+                    )
+                    if (conflict.hasConflict) {
+                        val payload = WebAdminPayloadBuilders.buildPortConflictJson(conflict)
+                        WebHttpUtils.sendResponse(out, 409, "Conflict", "application/json; charset=utf-8", payload.toByteArray(Charsets.UTF_8))
+                        return
+                    }
+                }
+
+                processManager.startServer(targetServer)
+                userRepository.recordAudit(currentUser, "SERVER_START", targetServer.name, "Started server", effectiveIp)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("port", targetServer.port))
             }
             "stop" -> {
                 if (method != "POST") {

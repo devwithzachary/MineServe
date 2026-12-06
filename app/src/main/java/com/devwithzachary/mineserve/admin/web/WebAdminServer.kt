@@ -11,6 +11,8 @@ import com.devwithzachary.mineserve.engine.ServerProcessManager
 import com.devwithzachary.mineserve.engine.ServerSoftwareManager
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.TunnelProvider
+import com.devwithzachary.mineserve.net.PreFlightPortChecker
+import com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders
 import com.devwithzachary.mineserve.net.http.WebHttpUtils
 import com.devwithzachary.mineserve.net.portforward.PortForwardManager
 import com.devwithzachary.mineserve.net.portforward.PortForwardState
@@ -849,10 +851,42 @@ class WebAdminServer(
                 // POST /api/servers/{id}/start
                 if (action == "start" && method == "POST") {
                     if (!requirePerm(out, currentUser, Permission.SERVER_CONTROL, serverId)) return true
-                    val serverDir = serverRepository.getServerDirectory(server.id)
-                    processManager.startServer(server, serverDir)
-                    userRepository.recordAudit(currentUser, "SERVER_START", server.name, "Started server", effectiveIp)
-                    val resp = JSONObject().put("success", true).put("message", "Server start requested")
+                    val j = if (body.isBlank()) JSONObject() else runCatching { JSONObject(body) }.getOrDefault(JSONObject())
+                    val force = j.optBoolean("force", false)
+                    val requestedPort = if (j.has("newPort")) j.optInt("newPort", -1) else null
+
+                    var targetServer = server
+                    if (requestedPort != null) {
+                        if (!requirePerm(out, currentUser, Permission.SERVER_SETTINGS_WRITE, serverId)) return true
+                        if (requestedPort !in 1..65535) {
+                            val err = JSONObject().put("error", "Port must be between 1 and 65535")
+                            sendResponse(out, 400, "Bad Request", "application/json", err.toString().toByteArray(Charsets.UTF_8))
+                            return true
+                        }
+                        targetServer = server.copy(port = requestedPort)
+                        serverRepository.updateServer(targetServer)
+                        val props = serverRepository.loadServerProperties(server.id)
+                        serverRepository.saveServerProperties(server.id, props.copy(serverPort = requestedPort))
+                        userRepository.recordAudit(currentUser, "SETTINGS_SAVE", targetServer.name, "Updated port to $requestedPort", effectiveIp)
+                    }
+
+                    if (!force) {
+                        val conflict = PreFlightPortChecker.check(
+                            server = targetServer,
+                            allServers = serverRepository.servers.value,
+                            statuses = processManager.serverStatuses.value
+                        )
+                        if (conflict.hasConflict) {
+                            val payload = WebAdminPayloadBuilders.buildPortConflictJson(conflict)
+                            sendResponse(out, 409, "Conflict", "application/json", payload.toByteArray(Charsets.UTF_8))
+                            return true
+                        }
+                    }
+
+                    val serverDir = serverRepository.getServerDirectory(targetServer.id)
+                    processManager.startServer(targetServer, serverDir)
+                    userRepository.recordAudit(currentUser, "SERVER_START", targetServer.name, "Started server", effectiveIp)
+                    val resp = JSONObject().put("success", true).put("port", targetServer.port).put("message", "Server start requested")
                     sendResponse(out, 200, "OK", "application/json", resp.toString().toByteArray(Charsets.UTF_8))
                     return true
                 }

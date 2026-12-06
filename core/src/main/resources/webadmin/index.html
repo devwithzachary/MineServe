@@ -1301,6 +1301,24 @@
             </div>
           </div>
 
+          <div id="host-headless-group" class="m3-settings-group hidden">
+            <h4 class="m3-settings-group-title">Headless Mode (Always-On)</h4>
+            <div class="m3-card">
+              <div id="host-headless-status" class="player-sub" style="margin-bottom:10px;">Loading headless mode settings...</div>
+              <label class="checkbox-label" style="margin-bottom:10px;">
+                <input type="checkbox" id="host-headless-toggle">
+                <span>Start in Headless Mode (skip desktop GUI on launch)</span>
+              </label>
+              <div id="host-headless-cli" class="mono" style="font-size:12px;background:var(--md-sys-color-surface-container-lowest);padding:10px 12px;border-radius:10px;margin-bottom:10px;word-break:break-all;"></div>
+              <p id="host-headless-hint" class="player-sub" style="margin:0 0 10px;"></p>
+              <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="host-headless-switch-btn" class="btn btn-secondary btn-sm hidden">Switch to Headless Now</button>
+                <button type="button" id="host-headless-copy-cli-btn" class="btn btn-secondary btn-sm">Copy --headless CLI</button>
+                <button type="button" id="host-headless-copy-svc-btn" class="btn btn-primary btn-sm">Copy Service Config</button>
+              </div>
+            </div>
+          </div>
+
           <div id="safeguards-card" class="m3-settings-group">
             <h4 class="m3-settings-group-title">Battery &amp; Thermal Safeguards</h4>
             <div class="m3-card">

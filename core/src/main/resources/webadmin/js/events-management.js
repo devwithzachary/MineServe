@@ -119,6 +119,81 @@ function bindManagementEvents() {
       saveHostDirectories("", "");
     });
 
+    let hostHeadlessData = null;
+
+    const renderHostHeadless = (data) => {
+      hostHeadlessData = data;
+      if ($("host-headless-toggle")) $("host-headless-toggle").checked = !!data.headlessModeEnabled;
+      if ($("host-headless-status")) {
+        $("host-headless-status").textContent = data.runningHeadless
+          ? `Currently running in Headless Mode on ${data.platformName || "Desktop"} (port ${data.webPort}).`
+          : `Currently running with Desktop GUI + Web Admin on ${data.platformName || "Desktop"} (port ${data.webPort}).`;
+      }
+      if ($("host-headless-cli")) {
+        $("host-headless-cli").textContent = `Headless: ${data.cliHeadlessCommand || "mineserve --headless"}\nForce GUI: ${data.cliGuiCommand || "mineserve --gui"}`;
+        $("host-headless-cli").style.whiteSpace = "pre-wrap";
+      }
+      if ($("host-headless-hint")) {
+        $("host-headless-hint").textContent = data.serviceInstallHint || "";
+      }
+      $("host-headless-switch-btn")?.classList.toggle("hidden", !data.canSwitchNow);
+    };
+
+    const loadHostHeadless = async () => {
+      try {
+        const data = await apiFetch("/api/host/headless");
+        renderHostHeadless(data);
+      } catch (err) { console.warn("WebUI background request failed", err); }
+    };
+
+    $("host-headless-toggle")?.addEventListener("change", async (e) => {
+      const enabled = !!e.target.checked;
+      try {
+        const data = await apiFetch("/api/host/headless", {
+          method: "POST",
+          body: JSON.stringify({ headlessModeEnabled: enabled })
+        });
+        renderHostHeadless(data);
+        showToast(enabled ? "Headless Mode enabled for future launches" : "Headless Mode disabled; desktop GUI will open on launch");
+      } catch (err) {
+        e.target.checked = !enabled;
+        showToast(err.message, "error");
+      }
+    });
+
+    $("host-headless-switch-btn")?.addEventListener("click", async () => {
+      const ok = await showConfirmDialog({
+        title: "Switch to Headless Mode Now?",
+        message: "The desktop window will close while all running servers and this Web Admin panel stay online. You can reopen the GUI later with --gui or by turning Headless Mode off here.",
+        confirmText: "Switch to Headless"
+      });
+      if (!ok) return;
+      try {
+        const data = await apiFetch("/api/host/headless", {
+          method: "POST",
+          body: JSON.stringify({ switchNow: true })
+        });
+        renderHostHeadless({ ...data, runningHeadless: true, canSwitchNow: false });
+        showToast("Desktop window closed; continuing in Headless Mode");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    $("host-headless-copy-cli-btn")?.addEventListener("click", () => {
+      const cmd = hostHeadlessData?.cliHeadlessCommand || "mineserve --headless";
+      copyText(cmd, "Copied --headless CLI command");
+    });
+
+    $("host-headless-copy-svc-btn")?.addEventListener("click", () => {
+      const cfg = hostHeadlessData?.serviceConfig || "";
+      if (!cfg) {
+        showToast("Service config not loaded yet", "error");
+        return;
+      }
+      copyText(cfg, "Copied background service config");
+    });
+
     const openHostToolsModal = () => {
       applyUserPermissionsUi();
       switchHostTab("appearance");
@@ -137,7 +212,10 @@ function bindManagementEvents() {
       }
       if (hasPerm("MANAGE_HOST")) {
         const isDesktop = !!(state.systemInfo && (state.systemInfo.isDesktopHost || ["linux", "macos", "windows"].includes(state.systemInfo.platform)));
-        if (isDesktop) loadHostDirectories();
+        if (isDesktop) {
+          loadHostDirectories();
+          loadHostHeadless();
+        }
         loadHostTools();
         loadJavaRuntimes();
         loadWhatsNewData(false);

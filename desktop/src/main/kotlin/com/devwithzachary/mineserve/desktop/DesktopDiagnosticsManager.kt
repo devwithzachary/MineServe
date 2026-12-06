@@ -239,4 +239,12 @@ object DesktopDiagnosticsManager {
     fun setIgnoredUpdateTag(paths: DesktopDataPaths, tag: String) {
         writeDesktopUiJson(paths) { it.put("ignoredUpdateTag", tag) }
     }
+
+    fun isHeadlessModeEnabled(paths: DesktopDataPaths): Boolean {
+        return readDesktopUiJson(paths).optBoolean("headlessMode", false)
+    }
+
+    fun setHeadlessModeEnabled(paths: DesktopDataPaths, enabled: Boolean) {
+        writeDesktopUiJson(paths) { it.put("headlessMode", enabled) }
+    }
 }
