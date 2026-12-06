@@ -20,7 +20,10 @@ data class DesktopCloudTunnelAllocation(
     val relayPort: Int,
     val region: String,
     val clientToken: String,
-    val panelHostname: String = ""
+    val panelHostname: String = "",
+    val protocol: String = "tcp",
+    val udpRelayPort: Int? = null,
+    val udpControlPort: Int = 7836
 )
 
 class DesktopCloudManager(
@@ -43,6 +46,7 @@ class DesktopCloudManager(
     }
 
     val isLinked: Boolean get() = !authToken.isNullOrBlank()
+    val tier: String get() = cachedProfile?.optString("tier", "FREE") ?: "FREE"
 
     private fun loadFromDisk() = synchronized(lock) {
         try {
@@ -237,7 +241,10 @@ class DesktopCloudManager(
                         relayPort = j.optInt("relayPort", 0),
                         region = j.optString("region", region),
                         clientToken = j.optString("clientToken", ""),
-                        panelHostname = j.optString("panelHostname", "").ifBlank { hostname.replace(".play.", ".panel.") }
+                        panelHostname = j.optString("panelHostname", "").ifBlank { hostname.replace(".play.", ".panel.") },
+                        protocol = j.optString("protocol", protocol),
+                        udpRelayPort = if (j.has("udpRelayPort") && !j.isNull("udpRelayPort")) j.optInt("udpRelayPort", 0).takeIf { it > 0 } else null,
+                        udpControlPort = j.optInt("udpControlPort", 7836).takeIf { it in 1..65535 } ?: 7836
                     )
                 )
             }

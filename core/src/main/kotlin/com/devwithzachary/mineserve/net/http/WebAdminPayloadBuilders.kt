@@ -6,6 +6,7 @@ import com.devwithzachary.mineserve.model.ConsoleMacro
 import com.devwithzachary.mineserve.model.MineServeAboutData
 import com.devwithzachary.mineserve.model.MineServeWhatsNewCatalog
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.net.PortConflictCheckResult
 import com.devwithzachary.mineserve.util.QrCodeUtils
 import java.util.UUID
@@ -30,7 +31,9 @@ data class WebSharePublicInfo(
     val address: String = "",
     val panelUrl: String = "",
     val claimUrl: String = "",
-    val message: String = ""
+    val message: String = "",
+    val bedrockPort: Int = 0,
+    val bedrockAvailable: Boolean = true
 )
 
 /**
@@ -225,12 +228,16 @@ object WebAdminPayloadBuilders {
     fun buildServerShareJson(
         server: MinecraftServer,
         localIp: String,
-        publicInfo: WebSharePublicInfo
+        publicInfo: WebSharePublicInfo,
+        localBedrockPort: Int = if (server.type == ServerType.BEDROCK_GEYSER) 19132 else server.port
     ): String {
         val lanAvailable = localIp.isNotBlank()
+        val isCrossPlay = server.type == ServerType.BEDROCK_GEYSER
+        val isBedrockOnly = server.type == ServerType.BEDROCK_BDS
+        val effectiveLanBedrockPort = if (lanAvailable) localBedrockPort else 0
         val lanAddress = if (lanAvailable) "$localIp:${server.port}" else ""
         val lanBedrockLink = if (lanAvailable) {
-            QrCodeUtils.buildBedrockDeepLink(server.name, localIp, server.port)
+            QrCodeUtils.buildBedrockDeepLink(server.name, localIp, effectiveLanBedrockPort)
         } else {
             ""
         }
@@ -241,7 +248,11 @@ object WebAdminPayloadBuilders {
                 version = server.version,
                 host = localIp,
                 port = server.port,
-                isPublic = false
+                isPublic = false,
+                displayAddress = lanAddress,
+                bedrockPort = effectiveLanBedrockPort,
+                includeJava = !isBedrockOnly,
+                includeBedrock = true
             )
         } else {
             ""
@@ -250,14 +261,22 @@ object WebAdminPayloadBuilders {
             put("available", lanAvailable)
             put("host", localIp)
             put("port", if (lanAvailable) server.port else 0)
+            put("javaPort", if (lanAvailable && !isBedrockOnly) server.port else 0)
+            put("bedrockPort", effectiveLanBedrockPort)
+            put("bedrockAvailable", lanAvailable)
             put("address", lanAddress)
             put("bedrockLink", lanBedrockLink)
             put("inviteText", lanInvite)
             put("qrSvg", if (lanAvailable) QrCodeUtils.generateSvg(lanBedrockLink) else "")
         }
 
-        val publicBedrockLink = if (publicInfo.available && publicInfo.host.isNotBlank() && publicInfo.port > 0) {
-            QrCodeUtils.buildBedrockDeepLink(server.name, publicInfo.host, publicInfo.port)
+        val effectivePublicBedrockPort = when {
+            !publicInfo.available || !publicInfo.bedrockAvailable -> 0
+            publicInfo.bedrockPort > 0 -> publicInfo.bedrockPort
+            else -> publicInfo.port
+        }
+        val publicBedrockLink = if (publicInfo.available && publicInfo.bedrockAvailable && publicInfo.host.isNotBlank() && effectivePublicBedrockPort > 0) {
+            QrCodeUtils.buildBedrockDeepLink(server.name, publicInfo.host, effectivePublicBedrockPort)
         } else {
             ""
         }
@@ -270,7 +289,10 @@ object WebAdminPayloadBuilders {
                 port = publicInfo.port,
                 isPublic = true,
                 methodLabel = publicInfo.method,
-                displayAddress = publicInfo.address.ifBlank { "${publicInfo.host}:${publicInfo.port}" }
+                displayAddress = publicInfo.address.ifBlank { "${publicInfo.host}:${publicInfo.port}" },
+                bedrockPort = if (effectivePublicBedrockPort > 0) effectivePublicBedrockPort else publicInfo.port,
+                includeJava = !isBedrockOnly,
+                includeBedrock = publicInfo.bedrockAvailable && effectivePublicBedrockPort > 0
             )
         } else {
             ""
@@ -281,6 +303,9 @@ object WebAdminPayloadBuilders {
             put("method", publicInfo.method)
             put("host", publicInfo.host)
             put("port", publicInfo.port)
+            put("javaPort", if (!isBedrockOnly) publicInfo.port else 0)
+            put("bedrockPort", effectivePublicBedrockPort)
+            put("bedrockAvailable", publicInfo.bedrockAvailable && effectivePublicBedrockPort > 0)
             put("address", publicInfo.address)
             put("panelUrl", publicInfo.panelUrl)
             put("claimUrl", publicInfo.claimUrl)
@@ -295,6 +320,8 @@ object WebAdminPayloadBuilders {
             put("serverType", server.type.displayName)
             put("version", server.version)
             put("port", server.port)
+            put("isCrossPlay", isCrossPlay)
+            put("isBedrockOnly", isBedrockOnly)
             put("lan", lanJson)
             put("public", publicJson)
         }.toString()

@@ -52,6 +52,8 @@ import com.devwithzachary.mineserve.designsystem.components.MineServeQrCode
 import com.devwithzachary.mineserve.designsystem.components.NetworkAddressChip
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.model.ServerType
+import com.devwithzachary.mineserve.model.TunnelProvider
 import com.devwithzachary.mineserve.tunnel.TunnelState
 import com.devwithzachary.mineserve.util.QrCodeUtils
 
@@ -62,11 +64,14 @@ fun ServerShareDialog(
     tunnelState: TunnelState,
     localIp: String,
     onDismiss: () -> Unit,
-    onEnableTunnel: () -> Unit
+    onEnableTunnel: () -> Unit,
+    localBedrockPort: Int = if (server.type == ServerType.BEDROCK_GEYSER) 19132 else server.port
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalMineServeColors.current
+    val isCrossPlay = server.type == ServerType.BEDROCK_GEYSER
+    val isBedrockOnly = server.type == ServerType.BEDROCK_BDS
     var selectedTab by remember { mutableIntStateOf(if (tunnelState is TunnelState.Connected) 0 else 1) }
 
     ModalBottomSheet(
@@ -169,8 +174,12 @@ fun ServerShareDialog(
                             val host = tunnelState.publicHost
                             val port = tunnelState.publicPort
                             val fullAddress = tunnelState.fullAddress
-                            val bedrockDeepLink = QrCodeUtils.buildBedrockDeepLink(server.name, host, port)
-                            val qrMatrix = remember(bedrockDeepLink) { QrCodeUtils.encodeMatrix(bedrockDeepLink) }
+                            val isCloudCrossPlayWithoutUdp = isCrossPlay &&
+                                server.tunnelConfig.provider == TunnelProvider.MINESERVE_CLOUD &&
+                                tunnelState.bedrockPort == null
+                            val bedrockPort = tunnelState.bedrockPort ?: if (isCloudCrossPlayWithoutUdp) null else port
+                            val bedrockDeepLink = bedrockPort?.let { QrCodeUtils.buildBedrockDeepLink(server.name, host, it) }
+                            val qrMatrix = remember(bedrockDeepLink) { bedrockDeepLink?.let { QrCodeUtils.encodeMatrix(it) } }
 
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -186,13 +195,30 @@ fun ServerShareDialog(
                                     )
                                 }
 
-                                NetworkAddressChip(
-                                    address = fullAddress,
-                                    isPublicTunnel = true,
-                                    onCopied = {
-                                        Toast.makeText(context, "Copied $it", Toast.LENGTH_SHORT).show()
-                                    }
-                                )
+                                if (!isBedrockOnly) {
+                                    NetworkAddressChip(
+                                        address = if (isCrossPlay) "Java: $fullAddress" else fullAddress,
+                                        isPublicTunnel = true,
+                                        onCopied = {
+                                            Toast.makeText(context, "Copied $fullAddress", Toast.LENGTH_SHORT).show()
+                                        }
+                                    )
+                                }
+                                if (bedrockPort != null && (isCrossPlay || isBedrockOnly)) {
+                                    NetworkAddressChip(
+                                        address = "Bedrock: $host:$bedrockPort",
+                                        isPublicTunnel = true,
+                                        onCopied = {
+                                            Toast.makeText(context, "Copied $host:$bedrockPort", Toast.LENGTH_SHORT).show()
+                                        }
+                                    )
+                                } else if (isCloudCrossPlayWithoutUdp) {
+                                    Text(
+                                        text = "Bedrock UDP relay over MineServe Cloud requires MineServe Pro.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorScheme.onSurfaceVariant
+                                    )
+                                }
 
                                 TunnelSecurityWarningCard()
 
@@ -200,27 +226,29 @@ fun ServerShareDialog(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Button(
-                                        onClick = {
-                                            runCatching {
-                                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(bedrockDeepLink)).apply {
-                                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    if (bedrockDeepLink != null) {
+                                        Button(
+                                            onClick = {
+                                                runCatching {
+                                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(bedrockDeepLink)).apply {
+                                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                    }
+                                                    context.startActivity(intent)
+                                                }.onFailure {
+                                                    Toast.makeText(context, "Minecraft Bedrock is not installed", Toast.LENGTH_SHORT).show()
                                                 }
-                                                context.startActivity(intent)
-                                            }.onFailure {
-                                                Toast.makeText(context, "Minecraft Bedrock is not installed", Toast.LENGTH_SHORT).show()
-                                            }
-                                        },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = colorScheme.primary,
-                                            contentColor = colorScheme.onPrimary
-                                        ),
-                                        shape = ShapeDefaults.Medium,
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Join Bedrock")
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = colorScheme.primary,
+                                                contentColor = colorScheme.onPrimary
+                                            ),
+                                            shape = ShapeDefaults.Medium,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("Join Bedrock")
+                                        }
                                     }
 
                                     FilledTonalButton(
@@ -233,7 +261,10 @@ fun ServerShareDialog(
                                                 port = port,
                                                 isPublic = true,
                                                 methodLabel = server.tunnelConfig.provider.shortLabel,
-                                                displayAddress = fullAddress
+                                                displayAddress = fullAddress,
+                                                bedrockPort = bedrockPort ?: port,
+                                                includeJava = !isBedrockOnly,
+                                                includeBedrock = bedrockPort != null
                                             )
                                             val sendIntent = Intent().apply {
                                                 action = Intent.ACTION_SEND
@@ -347,7 +378,8 @@ fun ServerShareDialog(
                     val host = localIp
                     val port = server.port
                     val fullAddress = "$host:$port"
-                    val bedrockDeepLink = QrCodeUtils.buildBedrockDeepLink(server.name, host, port)
+                    val bedrockPort = localBedrockPort
+                    val bedrockDeepLink = QrCodeUtils.buildBedrockDeepLink(server.name, host, bedrockPort)
                     val qrMatrix = remember(bedrockDeepLink) { QrCodeUtils.encodeMatrix(bedrockDeepLink) }
 
                     Column(
@@ -364,13 +396,24 @@ fun ServerShareDialog(
                             )
                         }
 
-                        NetworkAddressChip(
-                            address = fullAddress,
-                            isPublicTunnel = false,
-                            onCopied = {
-                                Toast.makeText(context, "Copied $it", Toast.LENGTH_SHORT).show()
-                            }
-                        )
+                        if (!isBedrockOnly) {
+                            NetworkAddressChip(
+                                address = if (isCrossPlay) "Java: $fullAddress" else fullAddress,
+                                isPublicTunnel = false,
+                                onCopied = {
+                                    Toast.makeText(context, "Copied $fullAddress", Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
+                        if (isCrossPlay || isBedrockOnly) {
+                            NetworkAddressChip(
+                                address = "Bedrock: $host:$bedrockPort",
+                                isPublicTunnel = false,
+                                onCopied = {
+                                    Toast.makeText(context, "Copied $host:$bedrockPort", Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -408,7 +451,10 @@ fun ServerShareDialog(
                                         host = host,
                                         port = port,
                                         isPublic = false,
-                                        displayAddress = fullAddress
+                                        displayAddress = fullAddress,
+                                        bedrockPort = bedrockPort,
+                                        includeJava = !isBedrockOnly,
+                                        includeBedrock = true
                                     )
                                     val sendIntent = Intent().apply {
                                         action = Intent.ACTION_SEND

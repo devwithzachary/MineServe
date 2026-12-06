@@ -16,7 +16,8 @@ sealed class TunnelState {
         val fullAddress: String,
         val provider: TunnelProvider,
         val assignedAt: Long = System.currentTimeMillis(),
-        val activeConnections: Int = 0
+        val activeConnections: Int = 0,
+        val bedrockPort: Int? = null
     ) : TunnelState()
 
     data class Error(

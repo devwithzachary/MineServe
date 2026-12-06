@@ -11,6 +11,7 @@ import com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders
 import com.devwithzachary.mineserve.net.http.WebHttpUtils
 import com.devwithzachary.mineserve.net.http.WebSharePublicInfo
 import com.devwithzachary.mineserve.net.portforward.PortForwardProtocol
+import com.devwithzachary.mineserve.net.tunnel.CloudTunnelProtocolHelper
 import java.io.File
 import java.io.OutputStream
 import org.json.JSONArray
@@ -334,23 +335,37 @@ internal class DesktopWebNetworkHandlers(
         val providerLabel = server.tunnelConfig.provider.shortLabel
         val tState = networkManager.getTunnelState(server.id)
         val pfState = networkManager.getPortForwardState(server.id)
+        val isCrossPlay = server.type == ServerType.BEDROCK_GEYSER
+        val localBedrockPort = CloudTunnelProtocolHelper.resolveLocalBedrockPort(
+            server,
+            serverRepository.getServerDirectory(server.id)
+        )
         val publicInfo = when {
-            tState is DesktopTunnelState.Connected -> WebSharePublicInfo(
-                available = true,
-                status = "connected",
-                method = providerLabel,
-                host = tState.publicHost,
-                port = tState.publicPort,
-                address = tState.fullAddress,
-                panelUrl = tState.panelUrl ?: ""
-            )
+            tState is DesktopTunnelState.Connected -> {
+                val cloudCrossPlayWithoutUdp = isCrossPlay &&
+                    server.tunnelConfig.provider == TunnelProvider.MINESERVE_CLOUD &&
+                    tState.bedrockPort == null
+                WebSharePublicInfo(
+                    available = true,
+                    status = "connected",
+                    method = providerLabel,
+                    host = tState.publicHost,
+                    port = tState.publicPort,
+                    address = tState.fullAddress,
+                    panelUrl = tState.panelUrl ?: "",
+                    bedrockPort = tState.bedrockPort ?: if (cloudCrossPlayWithoutUdp) 0 else tState.publicPort,
+                    bedrockAvailable = !cloudCrossPlayWithoutUdp
+                )
+            }
             pfState is DesktopPortForwardState.Mapped -> WebSharePublicInfo(
                 available = true,
                 status = "mapped",
                 method = "UPnP / NAT-PMP",
                 host = pfState.externalIp,
                 port = pfState.externalPort,
-                address = pfState.directAddress
+                address = pfState.directAddress,
+                bedrockPort = pfState.externalPort,
+                bedrockAvailable = true
             )
             else -> WebSharePublicInfo(
                 available = false,
@@ -368,7 +383,7 @@ internal class DesktopWebNetworkHandlers(
                 }
             )
         }
-        val payload = WebAdminPayloadBuilders.buildServerShareJson(server, localIp, publicInfo)
+        val payload = WebAdminPayloadBuilders.buildServerShareJson(server, localIp, publicInfo, localBedrockPort)
         WebHttpUtils.sendResponse(
             out,
             200,

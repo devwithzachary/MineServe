@@ -72,6 +72,7 @@ import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerMetrics
 import com.devwithzachary.mineserve.model.ServerStatus
 import com.devwithzachary.mineserve.model.ServerType
+import com.devwithzachary.mineserve.net.tunnel.CloudTunnelProtocolHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -460,6 +461,12 @@ fun DesktopServerHeader(
             }
 
             if (showShareDialog) {
+                val localBedrockPort = remember(server.id, server.port, server.type) {
+                    CloudTunnelProtocolHelper.resolveLocalBedrockPort(
+                        server,
+                        viewModel.serverRepository.getServerDirectory(server.id)
+                    )
+                }
                 DesktopServerShareDialog(
                     server = server,
                     localIp = localIp,
@@ -468,7 +475,8 @@ fun DesktopServerHeader(
                     onCopy = { text, message -> viewModel.copyToClipboard(text, message) },
                     onOpenUrl = { url -> viewModel.openUrlInBrowser(url) },
                     onEnableTunnel = { viewModel.networkManager.startTunnel(server) },
-                    onDismiss = { showShareDialog = false }
+                    onDismiss = { showShareDialog = false },
+                    localBedrockPort = localBedrockPort
                 )
             }
 

@@ -56,6 +56,8 @@ import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFam
 import com.devwithzachary.mineserve.desktop.DesktopPortForwardState
 import com.devwithzachary.mineserve.desktop.DesktopTunnelState
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.model.ServerType
+import com.devwithzachary.mineserve.model.TunnelProvider
 import com.devwithzachary.mineserve.util.QrCodeUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,7 +70,8 @@ fun DesktopServerShareDialog(
     onCopy: (String, String) -> Unit,
     onOpenUrl: (String) -> Unit,
     onEnableTunnel: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    localBedrockPort: Int = if (server.type == ServerType.BEDROCK_GEYSER) 19132 else server.port
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalMineServeColors.current
@@ -188,6 +191,8 @@ fun DesktopServerShareDialog(
                         server = server,
                         host = localIp,
                         port = server.port,
+                        bedrockPort = localBedrockPort,
+                        bedrockAvailable = true,
                         displayAddress = "$localIp:${server.port}",
                         methodLabel = "Local Network (LAN)",
                         isPublic = false,
@@ -220,17 +225,28 @@ private fun PublicShareTab(
     when {
         tunnelState is DesktopTunnelState.Connected -> {
             val providerLabel = server.tunnelConfig.provider.shortLabel
+            val isCrossPlay = server.type == ServerType.BEDROCK_GEYSER
+            val isCloudCrossPlayWithoutUdp = isCrossPlay &&
+                server.tunnelConfig.provider == TunnelProvider.MINESERVE_CLOUD &&
+                tunnelState.bedrockPort == null
+            val effectiveBedrockPort = tunnelState.bedrockPort ?: if (isCloudCrossPlayWithoutUdp) 0 else tunnelState.publicPort
             ShareConnectionContent(
                 server = server,
                 host = tunnelState.publicHost,
                 port = tunnelState.publicPort,
+                bedrockPort = effectiveBedrockPort,
+                bedrockAvailable = !isCloudCrossPlayWithoutUdp && effectiveBedrockPort > 0,
                 displayAddress = tunnelState.fullAddress,
                 methodLabel = providerLabel,
                 isPublic = true,
                 onCopy = onCopy,
                 warningBanner = {
                     MineServeWarningBanner(
-                        message = "Anyone with this public address can connect. Keep whitelist or online-mode enabled.",
+                        message = if (isCloudCrossPlayWithoutUdp) {
+                            "Anyone with this public address can join Java Edition. Bedrock UDP relay over MineServe Cloud requires MineServe Pro."
+                        } else {
+                            "Anyone with this public address can connect. Keep whitelist or online-mode enabled."
+                        },
                         icon = Icons.Rounded.Warning
                     )
                 }
@@ -241,6 +257,8 @@ private fun PublicShareTab(
                 server = server,
                 host = portForwardState.externalIp,
                 port = portForwardState.externalPort,
+                bedrockPort = portForwardState.externalPort,
+                bedrockAvailable = true,
                 displayAddress = portForwardState.directAddress,
                 methodLabel = "UPnP / NAT-PMP",
                 isPublic = true,
@@ -343,6 +361,8 @@ private fun ShareConnectionContent(
     server: MinecraftServer,
     host: String,
     port: Int,
+    bedrockPort: Int,
+    bedrockAvailable: Boolean,
     displayAddress: String,
     methodLabel: String,
     isPublic: Boolean,
@@ -351,10 +371,15 @@ private fun ShareConnectionContent(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val monoFont = LocalMineServeMonoFontFamily.current
-    val bedrockDeepLink = remember(server.name, host, port) {
-        QrCodeUtils.buildBedrockDeepLink(server.name, host, port)
+    val isBedrockOnly = server.type == ServerType.BEDROCK_BDS
+    val bedrockDeepLink = remember(server.name, host, bedrockPort, bedrockAvailable) {
+        if (bedrockAvailable && bedrockPort > 0) {
+            QrCodeUtils.buildBedrockDeepLink(server.name, host, bedrockPort)
+        } else {
+            ""
+        }
     }
-    val inviteText = remember(server.name, server.type, server.version, host, port, isPublic, methodLabel, displayAddress) {
+    val inviteText = remember(server.name, server.type, server.version, host, port, bedrockPort, bedrockAvailable, isPublic, methodLabel, displayAddress) {
         QrCodeUtils.buildInviteText(
             serverName = server.name,
             serverType = server.type.displayName,
@@ -363,11 +388,16 @@ private fun ShareConnectionContent(
             port = port,
             isPublic = isPublic,
             methodLabel = methodLabel,
-            displayAddress = displayAddress
+            displayAddress = displayAddress,
+            bedrockPort = if (bedrockPort > 0) bedrockPort else port,
+            includeJava = !isBedrockOnly,
+            includeBedrock = bedrockAvailable && bedrockPort > 0
         )
     }
 
-    val qrMatrix = remember(bedrockDeepLink) { QrCodeUtils.encodeMatrix(bedrockDeepLink) }
+    val qrMatrix = remember(bedrockDeepLink) {
+        if (bedrockDeepLink.isNotBlank()) QrCodeUtils.encodeMatrix(bedrockDeepLink) else null
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -381,18 +411,27 @@ private fun ShareConnectionContent(
                 modules = qrMatrix.modules,
                 sizeDp = 184.dp
             )
+            Text(
+                text = "Scan to add server in Minecraft Bedrock",
+                style = MaterialTheme.typography.bodySmall,
+                color = colorScheme.onSurfaceVariant
+            )
         }
-        Text(
-            text = "Scan to add server in Minecraft Bedrock",
-            style = MaterialTheme.typography.bodySmall,
-            color = colorScheme.onSurfaceVariant
-        )
 
-        NetworkAddressChip(
-            address = displayAddress,
-            isPublicTunnel = isPublic,
-            onCopied = { onCopy(it, "Copied address: $it") }
-        )
+        if (!isBedrockOnly) {
+            NetworkAddressChip(
+                address = displayAddress,
+                isPublicTunnel = isPublic,
+                onCopied = { onCopy(it, "Copied address: $it") }
+            )
+        }
+        if (bedrockAvailable && bedrockPort > 0 && (isBedrockOnly || server.type == ServerType.BEDROCK_GEYSER)) {
+            NetworkAddressChip(
+                address = "Bedrock: $host:$bedrockPort",
+                isPublicTunnel = isPublic,
+                onCopied = { onCopy("$host:$bedrockPort", "Copied Bedrock address: $host:$bedrockPort") }
+            )
+        }
 
         warningBanner?.invoke()
 
@@ -406,11 +445,17 @@ private fun ShareConnectionContent(
                 modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ShareInfoRow(label = "Java Edition", value = displayAddress, monoFont = monoFont)
-                HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
-                ShareInfoRow(label = "Bedrock Host / Port", value = "$host / $port", monoFont = monoFont)
-                HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
-                ShareInfoRow(label = "Bedrock 1-Tap Link", value = bedrockDeepLink, monoFont = monoFont)
+                if (!isBedrockOnly) {
+                    ShareInfoRow(label = "Java Edition", value = displayAddress, monoFont = monoFont)
+                }
+                if (bedrockAvailable && bedrockPort > 0) {
+                    if (!isBedrockOnly) {
+                        HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    }
+                    ShareInfoRow(label = "Bedrock Host / Port", value = "$host / $bedrockPort", monoFont = monoFont)
+                    HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    ShareInfoRow(label = "Bedrock 1-Tap Link", value = bedrockDeepLink, monoFont = monoFont)
+                }
             }
         }
 
@@ -432,14 +477,16 @@ private fun ShareConnectionContent(
                 Text("Copy Invite", fontWeight = FontWeight.SemiBold)
             }
 
-            FilledTonalButton(
-                onClick = { onCopy(bedrockDeepLink, "Copied Bedrock deep link") },
-                shape = ShapeDefaults.Medium,
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Bedrock Link")
+            if (bedrockAvailable && bedrockDeepLink.isNotBlank()) {
+                FilledTonalButton(
+                    onClick = { onCopy(bedrockDeepLink, "Copied Bedrock deep link") },
+                    shape = ShapeDefaults.Medium,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Bedrock Link")
+                }
             }
         }
     }

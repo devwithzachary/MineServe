@@ -7,12 +7,14 @@ import com.devwithzachary.mineserve.engine.ServerProcessManager
 import com.devwithzachary.mineserve.model.DiscordWebhookConfig
 import com.devwithzachary.mineserve.net.discord.DiscordWebhookClient
 import com.devwithzachary.mineserve.model.ProxyRoute
+import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.model.TunnelProvider
 import com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders
 import com.devwithzachary.mineserve.net.http.WebSharePublicInfo
 import com.devwithzachary.mineserve.net.portforward.PortForwardManager
 import com.devwithzachary.mineserve.net.portforward.PortForwardProtocol
 import com.devwithzachary.mineserve.net.portforward.PortForwardState
+import com.devwithzachary.mineserve.net.tunnel.CloudTunnelProtocolHelper
 import com.devwithzachary.mineserve.repository.ServerRepository
 import com.devwithzachary.mineserve.tunnel.TunnelManager
 import com.devwithzachary.mineserve.tunnel.TunnelState
@@ -92,22 +94,36 @@ internal class WebAdminNetworkHandlers(
         val providerLabel = server.tunnelConfig.provider.shortLabel
         val tState = tunnelManager.getTunnelState(serverId)
         val pfState = portForwardManager.getState(serverId)
+        val isCrossPlay = server.type == ServerType.BEDROCK_GEYSER
+        val localBedrockPort = CloudTunnelProtocolHelper.resolveLocalBedrockPort(
+            server,
+            serverRepository.getServerDirectory(server.id)
+        )
         val publicInfo = when {
-            tState is TunnelState.Connected -> WebSharePublicInfo(
-                available = true,
-                status = "connected",
-                method = providerLabel,
-                host = tState.publicHost,
-                port = tState.publicPort,
-                address = tState.fullAddress
-            )
+            tState is TunnelState.Connected -> {
+                val cloudCrossPlayWithoutUdp = isCrossPlay &&
+                    server.tunnelConfig.provider == TunnelProvider.MINESERVE_CLOUD &&
+                    tState.bedrockPort == null
+                WebSharePublicInfo(
+                    available = true,
+                    status = "connected",
+                    method = providerLabel,
+                    host = tState.publicHost,
+                    port = tState.publicPort,
+                    address = tState.fullAddress,
+                    bedrockPort = tState.bedrockPort ?: if (cloudCrossPlayWithoutUdp) 0 else tState.publicPort,
+                    bedrockAvailable = !cloudCrossPlayWithoutUdp
+                )
+            }
             pfState is PortForwardState.Mapped -> WebSharePublicInfo(
                 available = true,
                 status = "mapped",
                 method = "UPnP / NAT-PMP",
                 host = pfState.externalIp,
                 port = pfState.externalPort,
-                address = pfState.directAddress
+                address = pfState.directAddress,
+                bedrockPort = pfState.externalPort,
+                bedrockAvailable = true
             )
             else -> WebSharePublicInfo(
                 available = false,
@@ -125,7 +141,8 @@ internal class WebAdminNetworkHandlers(
                 }
             )
         }
-        return webApiOk(JSONObject(WebAdminPayloadBuilders.buildServerShareJson(server, localIp, publicInfo)))
+        val payload = WebAdminPayloadBuilders.buildServerShareJson(server, localIp, publicInfo, localBedrockPort)
+        return webApiOk(JSONObject(payload))
     }
 
     suspend fun handleTunnelAction(serverId: String, body: String): WebApiResult {

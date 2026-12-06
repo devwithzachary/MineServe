@@ -1834,20 +1834,20 @@
       </div>
 
       <div class="share-info-card">
-        <div class="share-info-row">
+        <div id="share-java-row" class="share-info-row">
           <div>
             <span class="share-info-label">Java Edition</span>
             <code id="share-java-addr" class="mono share-info-val"></code>
           </div>
           <button type="button" id="share-copy-java-btn" class="btn btn-ghost btn-sm">Copy</button>
         </div>
-        <div class="share-info-row">
+        <div id="share-bedrock-row" class="share-info-row">
           <div>
             <span class="share-info-label">Bedrock Host / Port</span>
             <code id="share-bedrock-host-port" class="mono share-info-val"></code>
           </div>
         </div>
-        <div class="share-info-row">
+        <div id="share-bedrock-link-row" class="share-info-row">
           <div style="min-width:0;flex:1;">
             <span class="share-info-label">Bedrock 1-Tap Link</span>
             <code id="share-bedrock-link" class="mono share-info-val share-info-val--truncate"></code>
@@ -1855,6 +1855,8 @@
           <button type="button" id="share-copy-bedrock-btn" class="btn btn-ghost btn-sm">Copy</button>
         </div>
       </div>
+
+      <p id="share-bedrock-note" class="player-sub hidden" style="margin:8px 0 0;text-align:center;">Bedrock UDP relay over MineServe Cloud requires MineServe Pro.</p>
 
       <div class="share-actions">
         <a id="share-open-bedrock-btn" class="btn btn-primary btn-sm" href="#">Open in Bedrock</a>

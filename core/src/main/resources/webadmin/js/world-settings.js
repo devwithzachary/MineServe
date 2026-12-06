@@ -516,19 +516,26 @@ function renderShareModal() {
   $("share-public-warning").classList.toggle("hidden", !isPublic);
 
   const qrBox = $("share-qr-box");
-  const qrSvg = typeof endpoint.qrSvg === "string" ? endpoint.qrSvg.trim() : "";
+  const bedrockAvailable = endpoint.bedrockAvailable !== false && (endpoint.bedrockPort || endpoint.port) > 0;
+  const bedrockPort = endpoint.bedrockPort || endpoint.port || "";
+  const qrSvg = bedrockAvailable && typeof endpoint.qrSvg === "string" ? endpoint.qrSvg.trim() : "";
   if (qrSvg.startsWith("<svg ") && qrSvg.endsWith("</svg>")) {
     qrBox.innerHTML = qrSvg;
   } else {
-    qrBox.textContent = "QR unavailable";
+    qrBox.textContent = bedrockAvailable ? "QR unavailable" : "Bedrock relay requires Pro";
   }
 
+  $("share-java-row")?.classList.toggle("hidden", !!data.isBedrockOnly);
+  $("share-bedrock-row")?.classList.toggle("hidden", !bedrockAvailable);
+  $("share-bedrock-link-row")?.classList.toggle("hidden", !bedrockAvailable);
+  $("share-bedrock-note")?.classList.toggle("hidden", bedrockAvailable || !data.isCrossPlay);
+
   $("share-java-addr").textContent = endpoint.address || "";
-  $("share-bedrock-host-port").textContent = `${endpoint.host || ""} / ${endpoint.port || ""}`;
-  $("share-bedrock-link").textContent = endpoint.bedrockLink || "";
+  $("share-bedrock-host-port").textContent = bedrockAvailable ? `${endpoint.host || ""} / ${bedrockPort}` : "";
+  $("share-bedrock-link").textContent = bedrockAvailable ? (endpoint.bedrockLink || "") : "";
 
   const openBtn = $("share-open-bedrock-btn");
-  if (endpoint.bedrockLink && endpoint.bedrockLink.startsWith("minecraft://")) {
+  if (bedrockAvailable && endpoint.bedrockLink && endpoint.bedrockLink.startsWith("minecraft://")) {
     openBtn.href = endpoint.bedrockLink;
     openBtn.classList.remove("hidden");
   } else {
