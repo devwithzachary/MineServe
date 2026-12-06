@@ -235,8 +235,9 @@ class WebAdminServer(
                         }
                         isPluginJarUpload -> {
                             val fname = queryParams["name"] ?: ""
+                            val force = queryParams["force"]?.equals("true", ignoreCase = true) == true
                             userRepository.recordAudit(uploadUser, "PLUGIN_UPLOAD", serverId.orEmpty(), fname, effectiveIp)
-                            extHandlers.handleUploadPluginJar(serverId.orEmpty(), fname, tempFile)
+                            extHandlers.handleUploadPluginJar(serverId.orEmpty(), fname, tempFile, force)
                         }
                         isFileUpload -> {
                             val dirPath = queryParams["path"] ?: ""
@@ -262,9 +263,12 @@ class WebAdminServer(
                             }
                         }
                         else -> {
-                            keepTempForAsync = true
+                            val fname = queryParams["name"] ?: "modpack.mrpack"
+                            val force = queryParams["force"]?.equals("true", ignoreCase = true) == true
                             userRepository.recordAudit(uploadUser, "MODPACK_IMPORT", serverId.orEmpty(), "Uploaded .mrpack modpack", effectiveIp)
-                            extHandlers.handleStartModpackImport(serverId.orEmpty(), tempFile)
+                            val modpackRes = extHandlers.handleStartModpackImport(serverId.orEmpty(), tempFile, fname, force)
+                            keepTempForAsync = modpackRes.statusCode == 200
+                            modpackRes
                         }
                     }
                     sendApiResult(out, result)

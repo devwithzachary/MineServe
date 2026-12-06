@@ -346,6 +346,32 @@ function bindContentEvents() {
       }
     });
 
+    const uploadPluginJarFile = async (file, force = false) => {
+      const qs = `name=${encodeURIComponent(file.name)}${force ? "&force=true" : ""}`;
+      const res = await fetch(`/api/servers/${state.selectedServerId}/plugins/upload?${qs}`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data && data.validationWarning) {
+        if (!data.allowOverride) {
+          throw new Error(data.error || "Incompatible file cannot be uploaded.");
+        }
+        const ok = await showConfirmDialog({
+          title: data.hasBlockingError ? "Incompatible File Detected" : "Content Upload Warning",
+          message: data.error || "This file may not be compatible with the selected server.",
+          confirmText: "Upload Anyway",
+          destructive: !!data.hasBlockingError
+        });
+        if (!ok) return null;
+        return uploadPluginJarFile(file, true);
+      }
+      if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+      return data;
+    };
+
     $("plugin-upload-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!state.selectedServerId) return;
@@ -356,14 +382,8 @@ function bindContentEvents() {
       btn.disabled = true;
       btn.textContent = "Uploading...";
       try {
-        const res = await fetch(`/api/servers/${state.selectedServerId}/plugins/upload?name=${encodeURIComponent(file.name)}`, {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/octet-stream" },
-          body: file
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+        const data = await uploadPluginJarFile(file, false);
+        if (!data) return;
         const targetFolder = data.folder ? ` to ${data.folder}/` : "";
         showToast(`Uploaded ${data.fileName || file.name}${targetFolder}`);
         input.value = "";
@@ -375,6 +395,32 @@ function bindContentEvents() {
         btn.textContent = "Upload .jar";
       }
     });
+
+    const uploadModpackFile = async (serverId, file, force = false) => {
+      const qs = `name=${encodeURIComponent(file.name)}${force ? "&force=true" : ""}`;
+      const res = await fetch(`/api/servers/${serverId}/modpack/import?${qs}`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file
+      });
+      const startData = await res.json().catch(() => ({}));
+      if (res.status === 409 && startData && startData.validationWarning) {
+        if (!startData.allowOverride) {
+          throw new Error(startData.error || "Incompatible modpack cannot be imported.");
+        }
+        const ok = await showConfirmDialog({
+          title: startData.hasBlockingError ? "Incompatible Modpack Detected" : "Modpack Import Warning",
+          message: startData.error || "This modpack may not match the selected server.",
+          confirmText: "Import Anyway",
+          destructive: !!startData.hasBlockingError
+        });
+        if (!ok) return null;
+        return uploadModpackFile(serverId, file, true);
+      }
+      if (!res.ok) throw new Error(startData.error || `Import failed (${res.status})`);
+      return startData;
+    };
 
     $("modpack-import-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -389,14 +435,13 @@ function bindContentEvents() {
       statusEl.textContent = "Uploading .mrpack archive...";
       try {
         const serverId = state.selectedServerId;
-        const res = await fetch(`/api/servers/${serverId}/modpack/import`, {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/octet-stream" },
-          body: file
-        });
-        const startData = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(startData.error || `Import failed (${res.status})`);
+        const startData = await uploadModpackFile(serverId, file, false);
+        if (!startData) {
+          statusEl.textContent = "";
+          btn.disabled = false;
+          btn.textContent = "Import .mrpack";
+          return;
+        }
         if (!startData.jobId) throw new Error(startData.error || "Modpack import is not available for this server.");
 
         const jobId = startData.jobId;

@@ -34,6 +34,8 @@ import com.devwithzachary.mineserve.net.PortConflictCheckResult
 import com.devwithzachary.mineserve.net.PreFlightPortChecker
 import com.devwithzachary.mineserve.repository.ConsoleMacroStore
 import com.devwithzachary.mineserve.repository.PlayerListStore
+import com.devwithzachary.mineserve.util.ContentUploadValidator
+import com.devwithzachary.mineserve.util.ContentValidationResult
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import com.devwithzachary.mineserve.util.ServerModFilter
 import com.devwithzachary.mineserve.util.WorldArchiveImporter
@@ -105,6 +107,14 @@ data class DesktopDimensionSummary(
     val sizeBytes: Long,
     val regionCount: Int,
     val estimatedChunks: Int
+)
+
+data class PendingDesktopContentUpload(
+    val serverId: String,
+    val serverLabel: String,
+    val file: File,
+    val isModpack: Boolean,
+    val validation: ContentValidationResult
 )
 
 class DesktopViewModel(
@@ -179,6 +189,9 @@ class DesktopViewModel(
 
     private val _pendingPortConflict = MutableStateFlow<PortConflictCheckResult?>(null)
     val pendingPortConflict: StateFlow<PortConflictCheckResult?> = _pendingPortConflict.asStateFlow()
+
+    private val _pendingContentUpload = MutableStateFlow<PendingDesktopContentUpload?>(null)
+    val pendingContentUpload: StateFlow<PendingDesktopContentUpload?> = _pendingContentUpload.asStateFlow()
 
     // File Manager State
     private val _currentFilePath = MutableStateFlow("")
@@ -1033,6 +1046,82 @@ class DesktopViewModel(
                 _modrinthBusy.value = false
             }
         }
+    }
+
+    fun requestImportPluginOrModFile(server: MinecraftServer, file: File) {
+        scope.launch(Dispatchers.IO) {
+            val validation = ContentUploadValidator.validatePluginOrModUpload(
+                file = file,
+                originalFileName = file.name,
+                serverType = server.type,
+                serverVersion = server.version
+            )
+            if (validation.hasIssues) {
+                _pendingContentUpload.value = PendingDesktopContentUpload(
+                    serverId = server.id,
+                    serverLabel = "${server.name} (${server.type.displayName} ${server.version})",
+                    file = file,
+                    isModpack = false,
+                    validation = validation
+                )
+            } else {
+                installPluginOrModFile(server, file)
+            }
+        }
+    }
+
+    fun requestImportMrpackFile(file: File) {
+        val srv = getSelectedServer() ?: return
+        if (processManager.isServerRunning(srv.id)) {
+            showToast("Stop the server before importing a .mrpack modpack.")
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            val validation = ContentUploadValidator.validateModpackUpload(
+                file = file,
+                originalFileName = file.name,
+                serverType = srv.type,
+                serverVersion = srv.version
+            )
+            if (validation.hasIssues) {
+                _pendingContentUpload.value = PendingDesktopContentUpload(
+                    serverId = srv.id,
+                    serverLabel = "${srv.name} (${srv.type.displayName} ${srv.version})",
+                    file = file,
+                    isModpack = true,
+                    validation = validation
+                )
+            } else {
+                importMrpackFile(file)
+            }
+        }
+    }
+
+    fun dismissPendingContentUpload() {
+        _pendingContentUpload.value = null
+    }
+
+    fun confirmPendingContentUpload() {
+        val pending = _pendingContentUpload.value ?: return
+        _pendingContentUpload.value = null
+        if (!pending.validation.allowOverride) return
+        if (pending.isModpack) {
+            importMrpackFile(pending.file)
+        } else {
+            val srv = serverRepository.getServer(pending.serverId) ?: return
+            scope.launch(Dispatchers.IO) {
+                installPluginOrModFile(srv, pending.file)
+            }
+        }
+    }
+
+    private fun installPluginOrModFile(server: MinecraftServer, jar: File) {
+        val isModServer = server.type.supportsMods && !server.type.supportsPlugins
+        val folder = if (isModServer) "mods" else "plugins"
+        val destDir = File(serverRepository.getServerDirectory(server.id), folder).apply { mkdirs() }
+        jar.copyTo(File(destDir, jar.name), overwrite = true)
+        refreshInstalledPlugins(server)
+        showToast("Imported ${jar.name}")
     }
 
     fun importMrpackFile(mrpackFile: File) {

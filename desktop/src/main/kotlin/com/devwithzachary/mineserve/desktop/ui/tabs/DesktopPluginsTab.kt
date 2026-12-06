@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.api.ModrinthProjectDetails
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeContentValidationDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
@@ -84,6 +85,7 @@ fun DesktopPluginsTab(
     val opBusy by viewModel.operationBusy.collectAsState()
     val opProgress by viewModel.operationProgress.collectAsState()
     val opStatus by viewModel.operationStatus.collectAsState()
+    val pendingContentUpload by viewModel.pendingContentUpload.collectAsState()
 
     var installedFilter by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
@@ -131,6 +133,18 @@ fun DesktopPluginsTab(
                 selectedProject = null
                 selectedDetails = null
             }
+        )
+    }
+
+    pendingContentUpload?.takeIf { it.serverId == server.id }?.let { pending ->
+        MineServeContentValidationDialog(
+            fileName = pending.validation.fileName,
+            serverLabel = pending.serverLabel,
+            isError = pending.validation.hasBlockingError,
+            issues = pending.validation.issues.map { "${it.title}: ${it.message}" },
+            allowOverride = pending.validation.allowOverride,
+            onDismiss = { viewModel.dismissPendingContentUpload() },
+            onConfirmOverride = { viewModel.confirmPendingContentUpload() }
         )
     }
 
@@ -187,11 +201,7 @@ fun DesktopPluginsTab(
                         onClick = {
                             val jar = pickDesktopFile("Select $label .jar", ".jar")
                             if (jar != null) {
-                                val folder = if (isModServer) "mods" else "plugins"
-                                val destDir = File(viewModel.serverRepository.getServerDirectory(server.id), folder).apply { mkdirs() }
-                                jar.copyTo(File(destDir, jar.name), overwrite = true)
-                                viewModel.refreshInstalledPlugins(server)
-                                viewModel.showToast("Imported ${jar.name}")
+                                viewModel.requestImportPluginOrModFile(server, jar)
                             }
                         },
                         shape = ShapeDefaults.Small,
@@ -207,7 +217,7 @@ fun DesktopPluginsTab(
                             onClick = {
                                 val mrpack = pickDesktopFile("Select Modrinth .mrpack Modpack", ".mrpack")
                                 if (mrpack != null) {
-                                    viewModel.importMrpackFile(mrpack)
+                                    viewModel.requestImportMrpackFile(mrpack)
                                 }
                             },
                             enabled = !opBusy,

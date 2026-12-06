@@ -56,6 +56,61 @@ class PluginRepository {
         list.sortedBy { it.name }
     }
 
+    suspend fun stageUriToTempFile(
+        uri: Uri,
+        cacheDir: File,
+        contentResolver: ContentResolver
+    ): Pair<File, String>? = withContext(Dispatchers.IO) {
+        try {
+            var fileName = "imported.jar"
+            contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex >= 0) {
+                        fileName = cursor.getString(nameIndex) ?: "imported.jar"
+                    }
+                }
+            }
+            val safeName = File(fileName).name.ifBlank { "imported.jar" }
+            val staged = File.createTempFile("staged_addon_", ".bin", cacheDir)
+            val copied = contentResolver.openInputStream(uri)?.use { input ->
+                staged.outputStream().use { output -> input.copyTo(output) }
+                true
+            } ?: false
+            if (!copied) {
+                staged.delete()
+                return@withContext null
+            }
+            staged to safeName
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed staging URI for validation", e)
+            null
+        }
+    }
+
+    suspend fun installStagedJar(
+        serverDir: File,
+        stagedFile: File,
+        fileName: String,
+        isMod: Boolean
+    ): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val targetDir = if (isMod) File(serverDir, "mods") else File(serverDir, "plugins")
+            if (!targetDir.exists()) targetDir.mkdirs()
+            val normalizedName = if (fileName.endsWith(".jar", ignoreCase = true) || fileName.endsWith(".zip", ignoreCase = true)) {
+                fileName
+            } else {
+                "$fileName.jar"
+            }
+            val destFile = File(targetDir, normalizedName)
+            stagedFile.copyTo(destFile, overwrite = true)
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed installing staged JAR", e)
+            false
+        }
+    }
+
     suspend fun importJarFromUri(
         serverDir: File,
         uri: Uri,

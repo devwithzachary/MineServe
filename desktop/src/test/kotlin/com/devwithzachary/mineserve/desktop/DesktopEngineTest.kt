@@ -846,4 +846,80 @@ class DesktopEngineTest {
             }
         }
     }
+
+    @Test
+    fun `web server plugin upload returns 409 on loader mismatch and allows override with force=true`() {
+        val tempRoot = Files.createTempDirectory("mineserve-plugin-validate-web-test").toFile()
+        val paths = DesktopDataPaths(tempRoot)
+        val userRepo = UserRepository(paths.rootDir)
+        userRepo.ensureDefaultOwner("admin", "secret123")
+        val serverRepo = DesktopServerRepository(paths)
+        val javaMgr = PortableJavaManager(paths)
+        val softwareMgr = DesktopServerSoftwareManager(serverRepo, javaMgr)
+        val procMgr = DesktopProcessManager(serverRepo, javaMgr)
+        val cloudMgr = DesktopCloudManager(paths)
+        val netMgr = DesktopNetworkManager(paths, cloudManager = cloudMgr)
+
+        val web = DesktopWebServer(
+            bindHost = "127.0.0.1",
+            port = 0,
+            paths = paths,
+            serverRepository = serverRepo,
+            processManager = procMgr,
+            softwareManager = softwareMgr,
+            javaManager = javaMgr,
+            networkManager = netMgr,
+            cloudManager = cloudMgr,
+            userRepository = userRepo
+        )
+
+        val paperSrv = serverRepo.createServer("PaperTest", ServerType.PAPER, "1.21.4", 25565, 2048, "MOTD")
+        val fabricJarBytes = java.io.ByteArrayOutputStream().also { baos ->
+            java.util.zip.ZipOutputStream(baos).use { zos ->
+                zos.putNextEntry(java.util.zip.ZipEntry("fabric.mod.json"))
+                zos.write("""{"schemaVersion":1,"id":"wrong_loader"}""".toByteArray())
+                zos.closeEntry()
+            }
+        }.toByteArray()
+
+        try {
+            assertTrue(web.start())
+            val baseUrl = "http://127.0.0.1:${web.actualPort}"
+
+            val loginConn = (URL("$baseUrl/api/login").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                outputStream.write("""{"username":"admin","password":"secret123"}""".toByteArray())
+            }
+            assertEquals(200, loginConn.responseCode)
+            val token = JSONObject(loginConn.inputStream.bufferedReader().readText()).getString("token")
+
+            val mismatchConn = (URL("$baseUrl/api/servers/${paperSrv.id}/plugins/upload?name=fabric-mod.jar").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "application/octet-stream")
+                outputStream.write(fabricJarBytes)
+            }
+            assertEquals(409, mismatchConn.responseCode)
+            val mismatchJson = JSONObject(mismatchConn.errorStream.bufferedReader().readText())
+            assertTrue(mismatchJson.getBoolean("validationWarning"))
+            assertTrue(mismatchJson.getBoolean("hasBlockingError"))
+            assertTrue(mismatchJson.getBoolean("allowOverride"))
+
+            val forceConn = (URL("$baseUrl/api/servers/${paperSrv.id}/plugins/upload?name=fabric-mod.jar&force=true").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "application/octet-stream")
+                outputStream.write(fabricJarBytes)
+            }
+            assertEquals(200, forceConn.responseCode)
+            assertTrue(File(serverRepo.getServerDirectory(paperSrv.id), "plugins/fabric-mod.jar").isFile)
+        } finally {
+            web.stop()
+            tempRoot.deleteRecursively()
+        }
+    }
 }

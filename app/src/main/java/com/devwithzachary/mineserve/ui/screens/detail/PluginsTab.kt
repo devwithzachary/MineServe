@@ -61,6 +61,7 @@ import coil.request.ImageRequest
 import com.devwithzachary.mineserve.R
 import com.devwithzachary.mineserve.api.ModrinthApiClient
 import com.devwithzachary.mineserve.api.ModrinthProjectDetails
+import com.devwithzachary.mineserve.util.ContentUploadValidator
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
@@ -178,14 +179,25 @@ fun PluginsTab(
         val meta = pendingModpackIndex!!
         val uri = pendingModpackUri!!
         val serverModsCount = meta.files.count { it.isServerCompatible }
+        val modpackValidation = remember(meta, server.type, server.version) {
+            ContentUploadValidator.validateModpackMetadata(
+                dependencies = meta.dependencies,
+                serverCompatibleFileCount = serverModsCount,
+                totalFileCount = meta.files.size,
+                packName = meta.name,
+                serverType = server.type,
+                serverVersion = server.version
+            )
+        }
 
         MineServeDialog(
             onDismissRequest = {
                 pendingModpackIndex = null
                 pendingModpackUri = null
             },
-            title = "Install Modpack?",
-            confirmLabel = "Install Modpack",
+            title = if (modpackValidation.hasBlockingError) "Incompatible Modpack" else "Install Modpack?",
+            confirmLabel = if (modpackValidation.hasIssues) "Install Anyway" else "Install Modpack",
+            isDestructive = modpackValidation.hasBlockingError,
             onConfirm = {
                 if (onImportModpack != null) {
                     isInstallingModpack = true
@@ -241,6 +253,16 @@ fun PluginsTab(
                         style = MaterialTheme.typography.bodySmall,
                         color = if (targetMc == server.version) MaterialTheme.colorScheme.primary else extColors.warning
                     )
+                }
+                if (modpackValidation.hasIssues) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    modpackValidation.issues.forEach { issue ->
+                        Text(
+                            text = "${issue.title}: ${issue.message}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (modpackValidation.hasBlockingError) MaterialTheme.colorScheme.error else extColors.warning
+                        )
+                    }
                 }
             }
         }

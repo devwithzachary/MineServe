@@ -4,6 +4,9 @@ import com.devwithzachary.mineserve.api.ModrinthApiClient
 import com.devwithzachary.mineserve.auth.PanelUser
 import com.devwithzachary.mineserve.auth.UserRepository
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders
+import com.devwithzachary.mineserve.net.http.WebHttpUtils
+import com.devwithzachary.mineserve.util.ContentUploadValidator
 import java.io.File
 import java.io.OutputStream
 import org.json.JSONArray
@@ -168,9 +171,27 @@ internal class DesktopWebPluginHandlers(
             return
         }
         val safeName = File(queryParams["name"] ?: "").name.trim()
+        val force = queryParams["force"]?.equals("true", ignoreCase = true) == true
         if (safeName.isBlank() || !safeName.endsWith(".jar", ignoreCase = true)) {
             DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Only .jar files are supported."))
             return
+        }
+        val validation = ContentUploadValidator.validatePluginOrModUpload(
+            file = tmpFile,
+            originalFileName = safeName,
+            serverType = srv.type,
+            serverVersion = srv.version
+        )
+        if (validation.hasIssues) {
+            if (!force) {
+                val payload = WebAdminPayloadBuilders.buildContentValidationJson(validation)
+                WebHttpUtils.sendResponse(out, 409, "Conflict", "application/json; charset=utf-8", payload.toByteArray(Charsets.UTF_8))
+                return
+            }
+            if (!validation.allowOverride) {
+                DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", validation.summaryMessage))
+                return
+            }
         }
         val folder = if (srv.type.supportsMods && !srv.type.supportsPlugins) "mods" else "plugins"
         val dest = File(File(serverRepository.getServerDirectory(srv.id), folder).apply { mkdirs() }, safeName)

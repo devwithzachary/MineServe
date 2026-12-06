@@ -8,6 +8,7 @@ import com.devwithzachary.mineserve.model.MineServeWhatsNewCatalog
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.net.PortConflictCheckResult
+import com.devwithzachary.mineserve.util.ContentValidationResult
 import com.devwithzachary.mineserve.util.QrCodeUtils
 import java.util.UUID
 import kotlinx.serialization.json.Json
@@ -339,6 +340,37 @@ object WebAdminPayloadBuilders {
             put("conflictingServerName", result.conflictingServerName ?: "")
             put("conflictingServerStatus", result.conflictingServerStatus?.name ?: "")
             put("suggestedPort", result.suggestedPort)
+        }.toString()
+    }
+
+    fun buildContentValidationJson(result: ContentValidationResult): String {
+        return buildJsonObject {
+            put("error", result.summaryMessage)
+            put("validationWarning", true)
+            put("hasBlockingError", result.hasBlockingError)
+            put("allowOverride", result.allowOverride)
+            put("fileName", result.fileName)
+            put(
+                "detectedKinds",
+                buildJsonArray {
+                    result.detectedKinds.forEach { add(kotlinx.serialization.json.JsonPrimitive(it.label)) }
+                }
+            )
+            put(
+                "issues",
+                buildJsonArray {
+                    result.issues.forEach { issue ->
+                        add(
+                            buildJsonObject {
+                                put("code", issue.code)
+                                put("severity", issue.severity.name)
+                                put("title", issue.title)
+                                put("message", issue.message)
+                            }
+                        )
+                    }
+                }
+            )
         }.toString()
     }
 }

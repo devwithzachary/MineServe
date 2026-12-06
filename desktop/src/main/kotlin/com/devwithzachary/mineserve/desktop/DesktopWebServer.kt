@@ -582,8 +582,7 @@ class DesktopWebServer(
                 isFileUpload -> coreHandlers.handleFileUpload(out, serverId.orEmpty(), queryParams, tmp, user, effectiveIp)
                 isPluginUpload -> extHandlers.handlePluginUpload(out, serverId.orEmpty(), queryParams, tmp, user, effectiveIp)
                 isModpackUpload -> {
-                    keepTempForAsync = true
-                    coreHandlers.handleStartModpackImport(out, serverId.orEmpty(), tmp, user, effectiveIp)
+                    keepTempForAsync = coreHandlers.handleStartModpackImport(out, serverId.orEmpty(), queryParams, tmp, user, effectiveIp)
                 }
                 isWorldImportUpload -> extHandlers.handleWorldImport(out, serverId.orEmpty(), queryParams, tmp, user, effectiveIp)
             }

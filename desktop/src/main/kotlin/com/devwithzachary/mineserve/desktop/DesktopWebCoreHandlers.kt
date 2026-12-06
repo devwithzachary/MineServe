@@ -334,8 +334,8 @@ internal class DesktopWebCoreHandlers(
         provisioning.handleUpgradeServer(out, server, body, currentUser, effectiveIp)
     fun handleImportServerZip(out: OutputStream, queryParams: Map<String, String>, zipFile: File, user: PanelUser, effectiveIp: String) =
         provisioning.handleImportServerZip(out, queryParams, zipFile, user, effectiveIp)
-    fun handleStartModpackImport(out: OutputStream, serverId: String, mrpackFile: File, user: PanelUser, effectiveIp: String) =
-        provisioning.handleStartModpackImport(out, serverId, mrpackFile, user, effectiveIp)
+    fun handleStartModpackImport(out: OutputStream, serverId: String, queryParams: Map<String, String>, mrpackFile: File, user: PanelUser, effectiveIp: String): Boolean =
+        provisioning.handleStartModpackImport(out, serverId, queryParams, mrpackFile, user, effectiveIp)
     fun handleGetModpackJob(out: OutputStream, serverId: String, jobId: String) =
         provisioning.handleGetModpackJob(out, serverId, jobId)
 

@@ -5,6 +5,9 @@ import com.devwithzachary.mineserve.auth.UserRepository
 import com.devwithzachary.mineserve.core.CoreLog
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerType
+import com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders
+import com.devwithzachary.mineserve.net.http.WebHttpUtils
+import com.devwithzachary.mineserve.util.ContentUploadValidator
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import com.devwithzachary.mineserve.util.ServerArchiveImporter
 import com.devwithzachary.mineserve.util.ServerModFilter
@@ -256,25 +259,47 @@ internal class DesktopWebProvisioningHandlers(
     fun handleStartModpackImport(
         out: OutputStream,
         serverId: String,
+        queryParams: Map<String, String>,
         mrpackFile: File,
         user: PanelUser,
         effectiveIp: String
-    ) {
+    ): Boolean {
         val srv = serverRepository.getServer(serverId)
         if (srv == null) {
             mrpackFile.delete()
             DesktopWebJsonUtils.sendJson(out, 404, "Not Found", JSONObject().put("error", "Server not found"))
-            return
+            return false
         }
         if (processManager.isServerRunning(serverId)) {
             mrpackFile.delete()
             DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Stop the server before importing a modpack."))
-            return
+            return false
         }
         if (!srv.type.supportsMods && !srv.type.supportsPlugins) {
             mrpackFile.delete()
             DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "This server software does not support modpacks."))
-            return
+            return false
+        }
+        val force = queryParams["force"]?.equals("true", ignoreCase = true) == true
+        val safeName = File(queryParams["name"] ?: "modpack.mrpack").name.ifBlank { "modpack.mrpack" }
+        val validation = ContentUploadValidator.validateModpackUpload(
+            file = mrpackFile,
+            originalFileName = safeName,
+            serverType = srv.type,
+            serverVersion = srv.version
+        )
+        if (validation.hasIssues) {
+            if (!force) {
+                mrpackFile.delete()
+                val payload = WebAdminPayloadBuilders.buildContentValidationJson(validation)
+                WebHttpUtils.sendResponse(out, 409, "Conflict", "application/json; charset=utf-8", payload.toByteArray(Charsets.UTF_8))
+                return false
+            }
+            if (!validation.allowOverride) {
+                mrpackFile.delete()
+                DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", validation.summaryMessage))
+                return false
+            }
         }
 
         val jobId = UUID.randomUUID().toString()
@@ -368,6 +393,7 @@ internal class DesktopWebProvisioningHandlers(
         }
 
         DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("jobId", jobId))
+        return true
     }
 
     fun handleGetModpackJob(out: OutputStream, serverId: String, jobId: String) {
