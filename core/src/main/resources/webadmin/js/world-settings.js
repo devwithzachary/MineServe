@@ -515,14 +515,21 @@ function renderShareModal() {
   activeBox.classList.remove("hidden");
   $("share-public-warning").classList.toggle("hidden", !isPublic);
 
+  const qrWrap = $("share-qr-wrap");
   const qrBox = $("share-qr-box");
-  const bedrockAvailable = endpoint.bedrockAvailable !== false && (endpoint.bedrockPort || endpoint.port) > 0;
-  const bedrockPort = endpoint.bedrockPort || endpoint.port || "";
+  const supportsBedrock = data.supportsBedrock === true || !!data.isBedrockOnly || !!data.isCrossPlay;
+  const bedrockAvailable = supportsBedrock && endpoint.bedrockAvailable !== false && (endpoint.bedrockPort || 0) > 0;
+  const bedrockPort = bedrockAvailable ? (endpoint.bedrockPort || endpoint.port || "") : "";
   const qrSvg = bedrockAvailable && typeof endpoint.qrSvg === "string" ? endpoint.qrSvg.trim() : "";
   if (qrSvg.startsWith("<svg ") && qrSvg.endsWith("</svg>")) {
+    qrWrap?.classList.remove("hidden");
     qrBox.innerHTML = qrSvg;
+  } else if (data.isCrossPlay && !bedrockAvailable) {
+    qrWrap?.classList.remove("hidden");
+    qrBox.textContent = "Bedrock relay requires Pro";
   } else {
-    qrBox.textContent = bedrockAvailable ? "QR unavailable" : "Bedrock relay requires Pro";
+    qrWrap?.classList.add("hidden");
+    qrBox.innerHTML = "";
   }
 
   $("share-java-row")?.classList.toggle("hidden", !!data.isBedrockOnly);

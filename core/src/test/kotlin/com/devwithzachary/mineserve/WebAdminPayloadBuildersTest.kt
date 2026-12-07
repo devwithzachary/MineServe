@@ -153,15 +153,20 @@ class WebAdminPayloadBuildersTest {
         )
         val obj = Json.parseToJsonElement(json).jsonObject
         assertEquals("Survival SMP", obj["serverName"]!!.jsonPrimitive.content)
+        assertFalse(obj["supportsBedrock"]!!.jsonPrimitive.boolean)
         val lan = obj["lan"]!!.jsonObject
         assertTrue(lan["available"]!!.jsonPrimitive.boolean)
         assertEquals("192.168.1.50:25565", lan["address"]!!.jsonPrimitive.content)
-        assertTrue(lan["qrSvg"]!!.jsonPrimitive.content.startsWith("<svg"))
+        assertFalse(lan["bedrockAvailable"]!!.jsonPrimitive.boolean)
+        assertEquals(0, lan["bedrockPort"]!!.jsonPrimitive.int)
+        assertEquals("", lan["qrSvg"]!!.jsonPrimitive.content)
+        assertFalse(lan["inviteText"]!!.jsonPrimitive.content.contains("Bedrock Address"))
 
         val pub = obj["public"]!!.jsonObject
         assertTrue(pub["available"]!!.jsonPrimitive.boolean)
         assertEquals("https://smp.panel.mineserve.app", pub["panelUrl"]!!.jsonPrimitive.content)
         assertEquals(25565, pub["port"]!!.jsonPrimitive.int)
-        assertTrue(pub["qrSvg"]!!.jsonPrimitive.content.startsWith("<svg"))
+        assertFalse(pub["bedrockAvailable"]!!.jsonPrimitive.boolean)
+        assertEquals("", pub["qrSvg"]!!.jsonPrimitive.content)
     }
 }

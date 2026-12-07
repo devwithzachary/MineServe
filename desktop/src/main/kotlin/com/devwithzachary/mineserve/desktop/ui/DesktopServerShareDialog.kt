@@ -71,10 +71,17 @@ fun DesktopServerShareDialog(
     onOpenUrl: (String) -> Unit,
     onEnableTunnel: () -> Unit,
     onDismiss: () -> Unit,
-    localBedrockPort: Int = if (server.type == ServerType.BEDROCK_GEYSER) 19132 else server.port
+    localBedrockPort: Int = when (server.type) {
+        ServerType.BEDROCK_BDS -> server.port
+        ServerType.BEDROCK_GEYSER -> 19132
+        else -> 0
+    }
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalMineServeColors.current
+    val supportsBedrock = server.type == ServerType.BEDROCK_BDS ||
+        server.type == ServerType.BEDROCK_GEYSER ||
+        localBedrockPort > 0
     val hasPublic = tunnelState is DesktopTunnelState.Connected || portForwardState is DesktopPortForwardState.Mapped
     var selectedTab by remember(server.id) { mutableIntStateOf(if (hasPublic) 0 else 1) }
 
@@ -180,6 +187,7 @@ fun DesktopServerShareDialog(
                 when (selectedTab) {
                     0 -> PublicShareTab(
                         server = server,
+                        supportsBedrock = supportsBedrock,
                         tunnelState = tunnelState,
                         portForwardState = portForwardState,
                         onCopy = onCopy,
@@ -191,8 +199,8 @@ fun DesktopServerShareDialog(
                         server = server,
                         host = localIp,
                         port = server.port,
-                        bedrockPort = localBedrockPort,
-                        bedrockAvailable = true,
+                        bedrockPort = if (supportsBedrock) localBedrockPort else 0,
+                        bedrockAvailable = supportsBedrock && localBedrockPort > 0,
                         displayAddress = "$localIp:${server.port}",
                         methodLabel = "Local Network (LAN)",
                         isPublic = false,
@@ -214,6 +222,7 @@ fun DesktopServerShareDialog(
 @Composable
 private fun PublicShareTab(
     server: MinecraftServer,
+    supportsBedrock: Boolean,
     tunnelState: DesktopTunnelState,
     portForwardState: DesktopPortForwardState,
     onCopy: (String, String) -> Unit,
@@ -229,13 +238,17 @@ private fun PublicShareTab(
             val isCloudCrossPlayWithoutUdp = isCrossPlay &&
                 server.tunnelConfig.provider == TunnelProvider.MINESERVE_CLOUD &&
                 tunnelState.bedrockPort == null
-            val effectiveBedrockPort = tunnelState.bedrockPort ?: if (isCloudCrossPlayWithoutUdp) 0 else tunnelState.publicPort
+            val effectiveBedrockPort = if (!supportsBedrock) {
+                0
+            } else {
+                tunnelState.bedrockPort ?: if (isCloudCrossPlayWithoutUdp) 0 else tunnelState.publicPort
+            }
             ShareConnectionContent(
                 server = server,
                 host = tunnelState.publicHost,
                 port = tunnelState.publicPort,
                 bedrockPort = effectiveBedrockPort,
-                bedrockAvailable = !isCloudCrossPlayWithoutUdp && effectiveBedrockPort > 0,
+                bedrockAvailable = supportsBedrock && !isCloudCrossPlayWithoutUdp && effectiveBedrockPort > 0,
                 displayAddress = tunnelState.fullAddress,
                 methodLabel = providerLabel,
                 isPublic = true,
@@ -257,8 +270,8 @@ private fun PublicShareTab(
                 server = server,
                 host = portForwardState.externalIp,
                 port = portForwardState.externalPort,
-                bedrockPort = portForwardState.externalPort,
-                bedrockAvailable = true,
+                bedrockPort = if (supportsBedrock) portForwardState.externalPort else 0,
+                bedrockAvailable = supportsBedrock,
                 displayAddress = portForwardState.directAddress,
                 methodLabel = "UPnP / NAT-PMP",
                 isPublic = true,

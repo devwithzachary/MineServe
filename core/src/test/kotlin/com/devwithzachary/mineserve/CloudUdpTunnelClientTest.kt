@@ -278,4 +278,27 @@ class CloudUdpTunnelClientTest {
         assertTrue(plusInvite.contains("Java Edition Address:"))
         assertFalse(plusInvite.contains("Bedrock Address:"))
     }
+
+    @Test
+    fun `hasBedrockSupport and resolveLocalBedrockPort require Geyser on Java servers`() {
+        val tempDir = Files.createTempDirectory("mineserve-geyser-detect").toFile()
+        try {
+            val paper = MinecraftServer(
+                id = "srv-paper",
+                name = "PaperOnly",
+                type = ServerType.PAPER,
+                version = "1.21.4",
+                port = 25565
+            )
+            assertFalse(CloudTunnelProtocolHelper.hasBedrockSupport(paper, tempDir))
+            assertEquals(0, CloudTunnelProtocolHelper.resolveLocalBedrockPort(paper, tempDir))
+
+            val pluginsDir = java.io.File(tempDir, "plugins").apply { mkdirs() }
+            java.io.File(pluginsDir, "Geyser-Spigot.jar").writeText("jar")
+            assertTrue(CloudTunnelProtocolHelper.hasBedrockSupport(paper, tempDir))
+            assertEquals(19132, CloudTunnelProtocolHelper.resolveLocalBedrockPort(paper, tempDir))
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
 }

@@ -139,6 +139,14 @@ object CloudUdpProtocol {
 }
 
 object CloudTunnelProtocolHelper {
+    private val GEYSER_CONFIG_PATHS = listOf(
+        "plugins/Geyser-Spigot/config.yml",
+        "plugins/Geyser-Velocity/config.yml",
+        "plugins/Geyser-BungeeCord/config.yml",
+        "config/Geyser-Fabric/config.yml",
+        "config/Geyser-NeoForge/config.yml"
+    )
+
     fun resolveCloudProtocol(serverType: ServerType, isProTier: Boolean): String {
         return when (serverType) {
             ServerType.BEDROCK_BDS -> "udp"
@@ -147,11 +155,33 @@ object CloudTunnelProtocolHelper {
         }
     }
 
+    fun hasBedrockSupport(server: MinecraftServer, serverDir: File?): Boolean {
+        if (server.type == ServerType.BEDROCK_BDS || server.type == ServerType.BEDROCK_GEYSER) {
+            return true
+        }
+        if (serverDir == null || !serverDir.isDirectory) return false
+        if (GEYSER_CONFIG_PATHS.any { File(serverDir, it).isFile }) return true
+
+        val addonDirs = listOf(File(serverDir, "plugins"), File(serverDir, "mods"))
+        return addonDirs.any { dir ->
+            dir.isDirectory && (dir.listFiles()?.any { file ->
+                file.isFile &&
+                    !file.name.endsWith(".disabled", ignoreCase = true) &&
+                    file.name.endsWith(".jar", ignoreCase = true) &&
+                    file.name.contains("geyser", ignoreCase = true)
+            } == true)
+        }
+    }
+
     fun resolveLocalBedrockPort(server: MinecraftServer, serverDir: File?): Int {
         if (server.type == ServerType.BEDROCK_BDS) return server.port
-        if (server.type != ServerType.BEDROCK_GEYSER || serverDir == null) return server.port
-        val geyserConfig = File(serverDir, "plugins/Geyser-Spigot/config.yml")
-        if (!geyserConfig.isFile) return 19132
+        if (!hasBedrockSupport(server, serverDir)) return 0
+        if (serverDir == null) return 19132
+
+        val geyserConfig = GEYSER_CONFIG_PATHS
+            .map { File(serverDir, it) }
+            .firstOrNull { it.isFile }
+            ?: return 19132
 
         var inBedrockBlock = false
         var cloneRemote = false

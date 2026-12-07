@@ -258,12 +258,19 @@ fun ServerDetailScreen(
     }
 
     if (showShareDialog) {
+        val localBedrockPort = remember(server.id, server.type, server.port, plugins.size) {
+            com.devwithzachary.mineserve.net.tunnel.CloudTunnelProtocolHelper.resolveLocalBedrockPort(
+                server,
+                java.io.File(com.devwithzachary.mineserve.engine.PRootEngine(context).serversDir, server.id)
+            )
+        }
         ServerShareDialog(
             server = server,
             tunnelState = tunnelState,
             localIp = localIp,
             onDismiss = { showShareDialog = false },
-            onEnableTunnel = onToggleTunnel
+            onEnableTunnel = onToggleTunnel,
+            localBedrockPort = localBedrockPort
         )
     }
 

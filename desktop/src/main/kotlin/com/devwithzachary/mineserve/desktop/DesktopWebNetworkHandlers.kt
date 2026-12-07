@@ -340,6 +340,7 @@ internal class DesktopWebNetworkHandlers(
             server,
             serverRepository.getServerDirectory(server.id)
         )
+        val supportsBedrock = server.type == ServerType.BEDROCK_BDS || isCrossPlay || localBedrockPort > 0
         val publicInfo = when {
             tState is DesktopTunnelState.Connected -> {
                 val cloudCrossPlayWithoutUdp = isCrossPlay &&
@@ -353,8 +354,13 @@ internal class DesktopWebNetworkHandlers(
                     port = tState.publicPort,
                     address = tState.fullAddress,
                     panelUrl = tState.panelUrl ?: "",
-                    bedrockPort = tState.bedrockPort ?: if (cloudCrossPlayWithoutUdp) 0 else tState.publicPort,
-                    bedrockAvailable = !cloudCrossPlayWithoutUdp
+                    bedrockPort = when {
+                        !supportsBedrock -> 0
+                        tState.bedrockPort != null -> tState.bedrockPort
+                        cloudCrossPlayWithoutUdp -> 0
+                        else -> tState.publicPort
+                    },
+                    bedrockAvailable = supportsBedrock && !cloudCrossPlayWithoutUdp
                 )
             }
             pfState is DesktopPortForwardState.Mapped -> WebSharePublicInfo(
@@ -364,8 +370,8 @@ internal class DesktopWebNetworkHandlers(
                 host = pfState.externalIp,
                 port = pfState.externalPort,
                 address = pfState.directAddress,
-                bedrockPort = pfState.externalPort,
-                bedrockAvailable = true
+                bedrockPort = if (supportsBedrock) pfState.externalPort else 0,
+                bedrockAvailable = supportsBedrock
             )
             else -> WebSharePublicInfo(
                 available = false,

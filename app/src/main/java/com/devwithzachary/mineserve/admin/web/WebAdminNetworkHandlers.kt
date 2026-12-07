@@ -99,6 +99,7 @@ internal class WebAdminNetworkHandlers(
             server,
             serverRepository.getServerDirectory(server.id)
         )
+        val supportsBedrock = server.type == ServerType.BEDROCK_BDS || isCrossPlay || localBedrockPort > 0
         val publicInfo = when {
             tState is TunnelState.Connected -> {
                 val cloudCrossPlayWithoutUdp = isCrossPlay &&
@@ -111,8 +112,13 @@ internal class WebAdminNetworkHandlers(
                     host = tState.publicHost,
                     port = tState.publicPort,
                     address = tState.fullAddress,
-                    bedrockPort = tState.bedrockPort ?: if (cloudCrossPlayWithoutUdp) 0 else tState.publicPort,
-                    bedrockAvailable = !cloudCrossPlayWithoutUdp
+                    bedrockPort = when {
+                        !supportsBedrock -> 0
+                        tState.bedrockPort != null -> tState.bedrockPort
+                        cloudCrossPlayWithoutUdp -> 0
+                        else -> tState.publicPort
+                    },
+                    bedrockAvailable = supportsBedrock && !cloudCrossPlayWithoutUdp
                 )
             }
             pfState is PortForwardState.Mapped -> WebSharePublicInfo(
@@ -122,8 +128,8 @@ internal class WebAdminNetworkHandlers(
                 host = pfState.externalIp,
                 port = pfState.externalPort,
                 address = pfState.directAddress,
-                bedrockPort = pfState.externalPort,
-                bedrockAvailable = true
+                bedrockPort = if (supportsBedrock) pfState.externalPort else 0,
+                bedrockAvailable = supportsBedrock
             )
             else -> WebSharePublicInfo(
                 available = false,
