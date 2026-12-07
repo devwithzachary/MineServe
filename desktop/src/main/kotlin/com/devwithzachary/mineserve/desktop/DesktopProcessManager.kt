@@ -40,6 +40,19 @@ class DesktopProcessManager(
         private const val MAX_CONSOLE_LINES = 2000
         private const val MAX_CRASH_RESTARTS = 3
         private const val CRASH_WINDOW_MS = 5 * 60 * 1000L
+        private val ANSI_CONTROL_REGEX =
+            Regex("\u001B\\[[;?0-9]*[ -/]*[@-~]|\u001B\\][^\u0007\u001B]*(?:\u0007|\u001B\\\\)")
+
+        /**
+         * Drops JLine/TerminalConsoleAppender prompt redraw artifacts (`> `, `\u001B[K`)
+         * while preserving ANSI-colored log lines and intentional plain blank lines.
+         */
+        internal fun sanitizeConsoleOutputLine(rawLine: String): String? {
+            val stripped = ANSI_CONTROL_REGEX.replace(rawLine, "")
+            if (rawLine.contains('\u001B') && stripped.isBlank()) return null
+            if (stripped.trim() == ">") return null
+            return rawLine
+        }
     }
 
     private data class RunningSession(
@@ -227,7 +240,7 @@ class DesktopProcessManager(
                 BufferedReader(InputStreamReader(proc.inputStream, Charsets.UTF_8)).use { reader ->
                     var line: String?
                     while (reader.readLine().also { line = it } != null) {
-                        val current = line ?: break
+                        val current = sanitizeConsoleOutputLine(line ?: break) ?: continue
                         appendConsoleLine(server.id, current)
                         for (event in ServerConsoleEventParser.parseLine(current)) {
                             when (event) {
@@ -366,11 +379,14 @@ class DesktopProcessManager(
         }
     }
 
-    private fun buildJavaCommand(javaBin: File, server: MinecraftServer, serverDir: File): List<String> {
+    internal fun buildJavaCommand(javaBin: File, server: MinecraftServer, serverDir: File): List<String> {
         val args = mutableListOf(
             javaBin.absolutePath,
             "-Xms${(server.allocatedRamMb / 2).coerceAtLeast(256)}M",
-            "-Xmx${server.allocatedRamMb}M"
+            "-Xmx${server.allocatedRamMb}M",
+            "-Dfile.encoding=UTF-8",
+            "-Dterminal.jline=false",
+            "-Dterminal.ansi=true"
         )
         if (server.jvmArgs.isNotBlank()) {
             args.addAll(server.jvmArgs.trim().split(Regex("\\s+")))

@@ -922,4 +922,34 @@ class DesktopEngineTest {
             tempRoot.deleteRecursively()
         }
     }
+
+    @Test
+    fun `console sanitization drops JLine prompts and Java command disables JLine`() {
+        assertEquals(null, DesktopProcessManager.sanitizeConsoleOutputLine("> "))
+        assertEquals(null, DesktopProcessManager.sanitizeConsoleOutputLine(">"))
+        assertEquals(null, DesktopProcessManager.sanitizeConsoleOutputLine("\u001B[K"))
+        assertEquals(null, DesktopProcessManager.sanitizeConsoleOutputLine("\u001B[2K\u001B[?2004l"))
+        assertEquals(null, DesktopProcessManager.sanitizeConsoleOutputLine("\u001B[0m> "))
+
+        val colored = "\u001B[32m[09:39:33 INFO]: Done!\u001B[0m"
+        assertEquals(colored, DesktopProcessManager.sanitizeConsoleOutputLine(colored))
+        assertEquals("", DesktopProcessManager.sanitizeConsoleOutputLine(""))
+
+        val tempRoot = Files.createTempDirectory("mineserve-jline-cmd-test").toFile()
+        try {
+            val paths = DesktopDataPaths(tempRoot)
+            val repo = DesktopServerRepository(paths)
+            val javaMgr = PortableJavaManager(paths)
+            val procMgr = DesktopProcessManager(repo, javaMgr)
+            val paperSrv = repo.createServer("PaperCmdTest", ServerType.PAPER, "1.21.4", 25565, 2048, "MOTD")
+            val serverDir = repo.getServerDirectory(paperSrv.id)
+            val cmd = procMgr.buildJavaCommand(File("/usr/bin/java"), paperSrv, serverDir)
+
+            assertTrue(cmd.contains("-Dfile.encoding=UTF-8"))
+            assertTrue(cmd.contains("-Dterminal.jline=false"))
+            assertTrue(cmd.contains("-Dterminal.ansi=true"))
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
 }
