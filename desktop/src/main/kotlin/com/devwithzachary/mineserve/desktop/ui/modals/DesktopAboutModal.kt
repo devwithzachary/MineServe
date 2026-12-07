@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
 import com.devwithzachary.mineserve.designsystem.components.MineServeChangelogItem
@@ -114,8 +115,16 @@ internal fun DesktopAboutAndCreditsModal(viewModel: DesktopViewModel) {
                     color = colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = { viewModel.openModal(DesktopModal.NONE) }) {
-                Icon(Icons.Rounded.Close, contentDescription = "Close")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalButton(
+                    onClick = { viewModel.openWhatsNewGuide() },
+                    shape = ShapeDefaults.Small
+                ) {
+                    Text("What's New Guide")
+                }
+                IconButton(onClick = { viewModel.openModal(DesktopModal.NONE) }) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Close")
+                }
             }
         }
 
@@ -167,37 +176,35 @@ internal fun DesktopAboutAndCreditsModal(viewModel: DesktopViewModel) {
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SingleChoiceSegmentedButtonRow {
-                listOf(
-                    0 to "Changelog",
-                    1 to "Supporters (${MineServeAboutData.SUPPORTERS.size})",
-                    2 to "Open-Source Credits (${filteredCredits.size})"
-                ).forEachIndexed { index, (idx, label) ->
-                    SegmentedButton(
-                        selected = activeTab == idx,
-                        onClick = { activeTab = idx },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 3)
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = 6.dp)
-                        )
-                    }
+        val tabItems = listOf(
+            0 to "Changelog",
+            1 to "Supporters (${MineServeAboutData.SUPPORTERS.size})",
+            2 to "Open-Source (${filteredCredits.size})"
+        )
+
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            tabItems.forEachIndexed { index, (idx, label) ->
+                SegmentedButton(
+                    selected = activeTab == idx,
+                    onClick = { activeTab = idx },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = tabItems.size),
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = colorScheme.secondaryContainer,
+                        activeContentColor = colorScheme.onSecondaryContainer,
+                        inactiveContainerColor = colorScheme.surfaceContainer,
+                        inactiveContentColor = colorScheme.onSurfaceVariant,
+                        activeBorderColor = colorScheme.outlineVariant,
+                        inactiveBorderColor = colorScheme.outlineVariant
+                    )
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-            }
-            FilledTonalButton(
-                onClick = { viewModel.openWhatsNewGuide() },
-                shape = ShapeDefaults.Small
-            ) {
-                Text("View What's New Guide")
             }
         }
 
