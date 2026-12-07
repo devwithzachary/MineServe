@@ -12,7 +12,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
+import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 
 private enum class DesktopPlayerActionTab(val label: String) {
     GAMEMODE("Gamemode"),
@@ -116,17 +117,35 @@ fun DesktopPlayerActionDialog(
                             }
                         }
                     }
-                    OutlinedTextField(
+                    val monoFont = LocalMineServeMonoFontFamily.current
+                    MineServeCompactTextField(
                         value = tpTarget,
                         onValueChange = { tpTarget = it },
-                        label = { Text("Target Player (optional)") },
-                        singleLine = true,
+                        label = "Target Player (optional)",
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = tpX, onValueChange = { tpX = it }, label = { Text("X") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = tpY, onValueChange = { tpY = it }, label = { Text("Y") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = tpZ, onValueChange = { tpZ = it }, label = { Text("Z") }, singleLine = true, modifier = Modifier.weight(1f))
+                        MineServeCompactTextField(
+                            value = tpX,
+                            onValueChange = { tpX = it },
+                            label = "X",
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                            modifier = Modifier.weight(1f)
+                        )
+                        MineServeCompactTextField(
+                            value = tpY,
+                            onValueChange = { tpY = it },
+                            label = "Y",
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                            modifier = Modifier.weight(1f)
+                        )
+                        MineServeCompactTextField(
+                            value = tpZ,
+                            onValueChange = { tpZ = it },
+                            label = "Z",
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                     FilledTonalButton(
                         onClick = {
@@ -160,19 +179,20 @@ fun DesktopPlayerActionDialog(
                             )
                         }
                     }
+                    val monoFont = LocalMineServeMonoFontFamily.current
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = itemInput,
                             onValueChange = { itemInput = it },
-                            label = { Text("Item ID") },
-                            singleLine = true,
+                            label = "Item ID",
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.weight(1f)
                         )
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = amountInput,
                             onValueChange = { amountInput = it.filter { ch -> ch.isDigit() } },
-                            label = { Text("Qty") },
-                            singleLine = true,
+                            label = "Qty",
+                            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.width(88.dp)
                         )
                     }
@@ -188,11 +208,10 @@ fun DesktopPlayerActionDialog(
                     }
                 }
                 DesktopPlayerActionTab.MODERATION -> {
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = modReason,
                         onValueChange = { modReason = it },
-                        label = { Text("Reason (optional)") },
-                        singleLine = true,
+                        label = "Reason (optional)",
                         modifier = Modifier.fillMaxWidth()
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

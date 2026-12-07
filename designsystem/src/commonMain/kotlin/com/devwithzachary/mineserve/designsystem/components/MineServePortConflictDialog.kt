@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,25 +63,30 @@ fun MineServePortConflictDialog(
                 color = colorScheme.onSurfaceVariant
             )
 
-            OutlinedTextField(
+            MineServeCompactTextField(
                 value = portInput,
                 onValueChange = { raw ->
                     portInput = raw.filter { it.isDigit() }.take(5)
                 },
-                label = { Text("New $protocolLabel Port (1-65535)") },
-                singleLine = true,
+                label = "New $protocolLabel Port (1-65535)",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFont),
                 isError = portInput.isNotEmpty() && !isValidPort,
-                supportingText = {
-                    if (parsedPort == currentPort) {
-                        Text("Pick a different port from $currentPort, or choose Start Anyway.")
-                    } else if (portInput.isNotEmpty() && (parsedPort == null || parsedPort !in 1..65535)) {
-                        Text("Enter a valid port between 1 and 65535.")
-                    }
-                },
                 modifier = Modifier.fillMaxWidth()
             )
+            if (parsedPort == currentPort) {
+                Text(
+                    text = "Pick a different port from $currentPort, or choose Start Anyway.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colorScheme.error
+                )
+            } else if (portInput.isNotEmpty() && (parsedPort == null || parsedPort !in 1..65535)) {
+                Text(
+                    text = "Enter a valid port between 1 and 65535.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colorScheme.error
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

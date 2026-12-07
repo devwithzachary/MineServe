@@ -22,7 +22,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
@@ -242,18 +241,18 @@ fun MineServeMacroEditorDialog(
                         style = MaterialTheme.typography.labelLarge,
                         color = colorScheme.primary
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = labelInput,
                         onValueChange = { labelInput = it },
-                        label = { Text("Label (e.g. Day)") },
-                        singleLine = true,
+                        label = "Label",
+                        placeholder = "e.g. Day",
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = commandInput,
                         onValueChange = { commandInput = it },
-                        label = { Text("Command (e.g. /time set day)") },
-                        singleLine = true,
+                        label = "Command",
+                        placeholder = "e.g. /time set day",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.fillMaxWidth()
                     )

@@ -19,7 +19,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableMonoText
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.DesktopHostTelemetry
@@ -190,26 +190,23 @@ internal fun ImportServerZipModal(viewModel: DesktopViewModel) {
 
         Spacer(modifier = Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
+            MineServeCompactTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Server Name") },
-                singleLine = true,
+                label = "Server Name",
                 modifier = Modifier.weight(1f)
             )
-            OutlinedTextField(
+            MineServeCompactTextField(
                 value = version,
                 onValueChange = { version = it },
-                label = { Text("Minecraft Version") },
-                singleLine = true,
+                label = "Minecraft Version",
                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                 modifier = Modifier.width(150.dp)
             )
-            OutlinedTextField(
+            MineServeCompactTextField(
                 value = portText,
                 onValueChange = { portText = it },
-                label = { Text("Port") },
-                singleLine = true,
+                label = "Port",
                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                 modifier = Modifier.width(110.dp)
             )

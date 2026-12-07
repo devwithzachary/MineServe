@@ -30,7 +30,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -44,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServePreferenceRow
 import com.devwithzachary.mineserve.designsystem.components.MineServeSettingsGroup
@@ -116,13 +116,12 @@ fun DesktopAutomationTab(
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Bottom
             ) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = idleMinutes,
                     onValueChange = { idleMinutes = it },
-                    label = { Text("Idle Timeout (minutes)") },
-                    singleLine = true,
+                    label = "Idle Timeout (minutes)",
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                     modifier = Modifier.width(200.dp)
                 )
@@ -136,7 +135,8 @@ fun DesktopAutomationTab(
                         viewModel.serverRepository.updateServer(server.copy(automationConfig = updated))
                         viewModel.showToast("Saved automation settings")
                     },
-                    shape = ShapeDefaults.Medium
+                    shape = ShapeDefaults.Medium,
+                    modifier = Modifier.height(40.dp)
                 ) {
                     Text("Save Idle Policy")
                 }
@@ -164,11 +164,10 @@ fun DesktopAutomationTab(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = newTaskName,
                     onValueChange = { newTaskName = it },
-                    label = { Text("Task Name (optional)") },
-                    singleLine = true,
+                    placeholder = "Task Name (optional)",
                     modifier = Modifier.width(200.dp)
                 )
                 ScheduledTaskType.entries.forEach { t ->
@@ -207,15 +206,14 @@ fun DesktopAutomationTab(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                itemVerticalAlignment = Alignment.CenterVertically
+                itemVerticalAlignment = Alignment.Bottom
             ) {
                 when (newFrequency) {
                     ScheduleFrequency.INTERVAL -> {
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = newIntervalMin,
                             onValueChange = { newIntervalMin = it },
-                            label = { Text("Every (min)") },
-                            singleLine = true,
+                            label = "Every (min)",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.width(130.dp)
                         )
@@ -224,59 +222,53 @@ fun DesktopAutomationTab(
                     ScheduleFrequency.EVERY_X_DAYS,
                     ScheduleFrequency.WEEKLY_DAYS -> {
                         if (newFrequency == ScheduleFrequency.EVERY_X_DAYS) {
-                            OutlinedTextField(
+                            MineServeCompactTextField(
                                 value = newDayInterval,
                                 onValueChange = { newDayInterval = it },
-                                label = { Text("Every (days)") },
-                                singleLine = true,
+                                label = "Every (days)",
                                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                 modifier = Modifier.width(120.dp)
                             )
                         }
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = newDailyHour,
                             onValueChange = { newDailyHour = it },
-                            label = { Text("Hour (0-23)") },
-                            singleLine = true,
+                            label = "Hour (0-23)",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.width(115.dp)
                         )
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = newDailyMinute,
                             onValueChange = { newDailyMinute = it },
-                            label = { Text("Minute (0-59)") },
-                            singleLine = true,
+                            label = "Minute (0-59)",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.width(125.dp)
                         )
                     }
                     ScheduleFrequency.CUSTOM_CRON -> {
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = newCronExpr,
                             onValueChange = { newCronExpr = it },
-                            label = { Text("Cron Expression") },
-                            singleLine = true,
+                            label = "Cron Expression",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.width(190.dp)
                         )
                     }
                 }
                 if (newTaskType == ScheduledTaskType.WORLD_BACKUP || newTaskType == ScheduledTaskType.FULL_BACKUP) {
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = newRetentionCount,
                         onValueChange = { newRetentionCount = it },
-                        label = { Text("Keep Backups") },
-                        singleLine = true,
+                        label = "Keep Backups",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.width(130.dp)
                     )
                 }
                 if (newTaskType == ScheduledTaskType.CUSTOM_COMMAND || newTaskType == ScheduledTaskType.BROADCAST_MESSAGE) {
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = newCommand,
                         onValueChange = { newCommand = it },
-                        label = { Text(if (newTaskType == ScheduledTaskType.CUSTOM_COMMAND) "Console Command" else "Broadcast Text") },
-                        singleLine = true,
+                        label = if (newTaskType == ScheduledTaskType.CUSTOM_COMMAND) "Console Command" else "Broadcast Text",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.width(240.dp)
                     )
@@ -427,11 +419,10 @@ fun DesktopAutomationTab(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = discordUrl,
                     onValueChange = { discordUrl = it },
-                    label = { Text("Discord Webhook URL") },
-                    singleLine = true,
+                    label = "Discord Webhook URL",
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                     modifier = Modifier.fillMaxWidth()
                 )

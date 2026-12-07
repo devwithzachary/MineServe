@@ -20,7 +20,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.ui.DesktopModal
@@ -171,12 +171,12 @@ internal fun MineServeCloudModal(viewModel: DesktopViewModel) {
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                    MineServeCompactTextField(
                         value = emailInput,
                         onValueChange = { emailInput = it },
-                        label = { Text("Email Address") },
-                        singleLine = true,
+                        label = "Email Address",
+                        placeholder = "you@example.com",
                         modifier = Modifier.weight(1f)
                     )
                     Button(
@@ -191,19 +191,20 @@ internal fun MineServeCloudModal(viewModel: DesktopViewModel) {
                                 )
                             }
                         },
-                        shape = ShapeDefaults.Medium
+                        shape = ShapeDefaults.Medium,
+                        modifier = Modifier.height(40.dp)
                     ) {
                         Text("Send Code")
                     }
                 }
                 if (otpSent) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                        MineServeCompactTextField(
                             value = otpCode,
                             onValueChange = { otpCode = it },
-                            label = { Text("6-Digit Verification Code") },
-                            singleLine = true,
+                            label = "6-Digit Verification Code",
+                            placeholder = "123456",
                             textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFont),
                             modifier = Modifier.weight(1f)
                         )
@@ -219,7 +220,8 @@ internal fun MineServeCloudModal(viewModel: DesktopViewModel) {
                                     )
                                 }
                             },
-                            shape = ShapeDefaults.Medium
+                            shape = ShapeDefaults.Medium,
+                            modifier = Modifier.height(40.dp)
                         ) {
                             Text("Verify & Link")
                         }

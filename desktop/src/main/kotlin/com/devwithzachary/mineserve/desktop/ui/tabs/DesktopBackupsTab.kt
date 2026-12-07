@@ -38,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.backup.cloud.CloudProviderType
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServePreferenceRow
@@ -550,37 +550,33 @@ fun DesktopBackupsTab(
                         }
                     }
                     if (cloudProvider == CloudProviderType.WEBDAV) {
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = webDavUrl,
                             onValueChange = { webDavUrl = it },
-                            label = { Text("WebDAV Endpoint URL") },
-                            singleLine = true,
+                            label = "WebDAV Endpoint URL",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
+                            MineServeCompactTextField(
                                 value = webDavUser,
                                 onValueChange = { webDavUser = it },
-                                label = { Text("Username") },
-                                singleLine = true,
+                                label = "Username",
                                 modifier = Modifier.weight(1f)
                             )
-                            OutlinedTextField(
+                            MineServeCompactTextField(
                                 value = webDavPass,
                                 onValueChange = { webDavPass = it },
-                                label = { Text("Password") },
-                                singleLine = true,
+                                label = "Password",
                                 visualTransformation = PasswordVisualTransformation(),
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = webDavRemotePath,
                             onValueChange = { webDavRemotePath = it },
-                            label = { Text("Remote Folder Path") },
-                            placeholder = { Text("/MineServe/Backups") },
-                            singleLine = true,
+                            label = "Remote Folder Path",
+                            placeholder = "/MineServe/Backups",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.fillMaxWidth()
                         )

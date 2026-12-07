@@ -34,7 +34,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.ShapeDefaults
@@ -56,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.devwithzachary.mineserve.api.GitHubUpdateChecker
 import com.devwithzachary.mineserve.api.UpdateCheckResult
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServePreferenceRow
 import com.devwithzachary.mineserve.designsystem.components.MineServeSettingsGroup
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
@@ -259,18 +259,18 @@ internal fun DesktopAppSettingsModal(viewModel: DesktopViewModel) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Bottom
                             ) {
-                                OutlinedTextField(
+                                MineServeCompactTextField(
                                     value = serversDirInput,
                                     onValueChange = { serversDirInput = it },
-                                    label = { Text("Servers Directory") },
-                                    singleLine = true,
+                                    label = "Servers Directory",
                                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
-                                    onClick = { viewModel.openInFileManager(viewModel.paths.serversDir) }
+                                    onClick = { viewModel.openInFileManager(viewModel.paths.serversDir) },
+                                    modifier = Modifier.size(40.dp)
                                 ) {
                                     Icon(Icons.Rounded.FolderOpen, contentDescription = "Open Servers Directory")
                                 }
@@ -278,18 +278,18 @@ internal fun DesktopAppSettingsModal(viewModel: DesktopViewModel) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Bottom
                             ) {
-                                OutlinedTextField(
+                                MineServeCompactTextField(
                                     value = runtimesDirInput,
                                     onValueChange = { runtimesDirInput = it },
-                                    label = { Text("Portable Java Runtimes Directory") },
-                                    singleLine = true,
+                                    label = "Portable Java Runtimes Directory",
                                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
-                                    onClick = { viewModel.openInFileManager(viewModel.paths.runtimesDir) }
+                                    onClick = { viewModel.openInFileManager(viewModel.paths.runtimesDir) },
+                                    modifier = Modifier.size(40.dp)
                                 ) {
                                     Icon(Icons.Rounded.FolderOpen, contentDescription = "Open Java Runtimes Directory")
                                 }

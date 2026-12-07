@@ -41,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -61,6 +60,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServePreferenceRow
 import com.devwithzachary.mineserve.model.ServerBuildInfo
@@ -253,11 +253,10 @@ fun DesktopSettingsTab(
                     }
                 }
 
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = jvmArgs,
                     onValueChange = { jvmArgs = it },
-                    label = { Text("Custom JVM Flags") },
-                    singleLine = true,
+                    label = "Custom JVM Flags",
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -405,19 +404,17 @@ fun DesktopSettingsTab(
 
                     if (provider == TunnelProvider.CUSTOM_BORE) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
+                            MineServeCompactTextField(
                                 value = customRelayHost,
                                 onValueChange = { customRelayHost = it },
-                                label = { Text("Custom Bore Host") },
-                                singleLine = true,
+                                label = "Custom Bore Host",
                                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                 modifier = Modifier.weight(1f)
                             )
-                            OutlinedTextField(
+                            MineServeCompactTextField(
                                 value = customRelayPort,
                                 onValueChange = { customRelayPort = it },
-                                label = { Text("Control Port") },
-                                singleLine = true,
+                                label = "Control Port",
                                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                 modifier = Modifier.width(130.dp)
                             )
@@ -492,15 +489,14 @@ fun DesktopSettingsTab(
                                     }
                                 }
                             }
-                            OutlinedTextField(
+                            MineServeCompactTextField(
                                 value = cloudSubdomain,
                                 onValueChange = { raw ->
                                     cloudSubdomain = raw.lowercase(Locale.US)
                                         .filter { ch -> ch.isLetterOrDigit() || ch == '-' }
                                         .take(32)
                                 },
-                                label = { Text("Preferred Subdomain (.$cloudDomain)") },
-                                singleLine = true,
+                                label = "Preferred Subdomain (.$cloudDomain)",
                                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -580,12 +576,11 @@ fun DesktopSettingsTab(
                             }
                         }
                     } else if (provider == TunnelProvider.PLAYIT) {
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = playitSecret,
                             onValueChange = { playitSecret = it },
-                            label = { Text("Playit Secret (optional)") },
-                            placeholder = { Text("Leave blank to claim interactively") },
-                            singleLine = true,
+                            label = "Playit Secret (optional)",
+                            placeholder = "Leave blank to claim interactively",
                             visualTransformation = PasswordVisualTransformation(),
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.fillMaxWidth()
@@ -741,76 +736,67 @@ fun DesktopSettingsTab(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Server Display Name") },
-                        singleLine = true,
+                        label = "Server Display Name",
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = motd,
                         onValueChange = { motd = it },
-                        label = { Text("MOTD") },
-                        singleLine = true,
+                        label = "MOTD",
                         modifier = Modifier.weight(1.4f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = portText,
                         onValueChange = { portText = it },
-                        label = { Text("Port") },
-                        singleLine = true,
+                        label = "Port",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.width(120.dp)
                     )
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = maxPlayersText,
                         onValueChange = { maxPlayersText = it },
-                        label = { Text("Max Players") },
-                        singleLine = true,
+                        label = "Max Players",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = viewDistText,
                         onValueChange = { viewDistText = it },
-                        label = { Text("View Distance") },
-                        singleLine = true,
+                        label = "View Distance",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = simDistText,
                         onValueChange = { simDistText = it },
-                        label = { Text("Sim Distance") },
-                        singleLine = true,
+                        label = "Sim Distance",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = gamemode,
                         onValueChange = { gamemode = it },
-                        label = { Text("Gamemode") },
-                        singleLine = true,
+                        label = "Gamemode",
                         modifier = Modifier.weight(1.1f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = difficulty,
                         onValueChange = { difficulty = it },
-                        label = { Text("Difficulty") },
-                        singleLine = true,
+                        label = "Difficulty",
                         modifier = Modifier.weight(1.1f)
                     )
                 }
 
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = seed,
                     onValueChange = { seed = it },
-                    label = { Text("Level Seed (optional)") },
-                    singleLine = true,
+                    label = "Level Seed (optional)",
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -984,12 +970,11 @@ fun DesktopSettingsTab(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                        MineServeCompactTextField(
                             value = targetVersion,
                             onValueChange = { targetVersion = it },
-                            label = { Text("Target Version (e.g. ${availableVersions.firstOrNull() ?: server.version})") },
-                            singleLine = true,
+                            label = "Target Version (e.g. ${availableVersions.firstOrNull() ?: server.version})",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.weight(1f)
                         )
@@ -1022,7 +1007,8 @@ fun DesktopSettingsTab(
                                 }
                             },
                             enabled = !upgrading,
-                            shape = ShapeDefaults.Medium
+                            shape = ShapeDefaults.Medium,
+                            modifier = Modifier.height(40.dp)
                         ) {
                             Icon(Icons.Rounded.SystemUpdateAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1099,14 +1085,14 @@ fun DesktopSettingsTab(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Bottom
                             ) {
                                 Box(modifier = Modifier.weight(1f)) {
                                     val chosen = candidates.firstOrNull { it.id == selectedBackendId } ?: candidates.first()
                                     OutlinedButton(
                                         onClick = { backendMenuOpen = true },
                                         shape = ShapeDefaults.Small,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.fillMaxWidth().height(40.dp)
                                     ) {
                                         Text("${chosen.name} (:${chosen.port})", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
@@ -1125,11 +1111,10 @@ fun DesktopSettingsTab(
                                         }
                                     }
                                 }
-                                OutlinedTextField(
+                                MineServeCompactTextField(
                                     value = aliasInput,
                                     onValueChange = { aliasInput = it },
-                                    label = { Text("Alias") },
-                                    singleLine = true,
+                                    label = "Alias",
                                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                     modifier = Modifier.width(120.dp)
                                 )
@@ -1148,7 +1133,8 @@ fun DesktopSettingsTab(
                                             )
                                         aliasInput = ""
                                     },
-                                    shape = ShapeDefaults.Small
+                                    shape = ShapeDefaults.Small,
+                                    modifier = Modifier.height(40.dp)
                                 ) {
                                     Text("+ Add")
                                 }
