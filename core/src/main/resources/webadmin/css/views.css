@@ -451,6 +451,12 @@
 .player-quick-bar input {
   flex: 1;
   min-width: 210px;
+  height: 36px;
+  min-height: 36px;
+}
+
+.player-quick-bar .btn-sm {
+  height: 36px;
 }
 
 .filter-chip-row {

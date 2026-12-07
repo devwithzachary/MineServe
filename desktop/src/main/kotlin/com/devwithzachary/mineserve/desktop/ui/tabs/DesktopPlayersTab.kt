@@ -27,7 +27,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
@@ -209,11 +209,10 @@ fun DesktopPlayersTab(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = targetPlayer,
                     onValueChange = { targetPlayer = it },
-                    placeholder = { Text("Username or IP...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    singleLine = true,
+                    placeholder = "Username or IP...",
                     modifier = Modifier.width(280.dp)
                 )
                 listOf(
@@ -244,6 +243,8 @@ fun DesktopPlayersTab(
                             }
                         },
                         shape = ShapeDefaults.Small,
+                        modifier = Modifier.height(40.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = if (destructive) colorScheme.errorContainer else colorScheme.surfaceContainerHigh,
                             contentColor = if (destructive) colorScheme.onErrorContainer else colorScheme.onSurface
@@ -278,12 +279,11 @@ fun DesktopPlayersTab(
                         )
                     }
                 }
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search roster...") },
+                    placeholder = "Search roster...",
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    singleLine = true,
                     modifier = Modifier.width(260.dp)
                 )
             }
