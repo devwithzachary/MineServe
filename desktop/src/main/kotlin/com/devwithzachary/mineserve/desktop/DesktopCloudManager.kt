@@ -5,6 +5,9 @@ import com.devwithzachary.mineserve.core.CoreLog
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -40,6 +43,8 @@ class DesktopCloudManager(
 
     @Volatile private var authToken: String? = null
     @Volatile private var cachedProfile: JSONObject? = null
+    private val _statusVersion = MutableStateFlow(0L)
+    val statusVersion: StateFlow<Long> = _statusVersion.asStateFlow()
 
     init {
         loadFromDisk()
@@ -73,6 +78,8 @@ class DesktopCloudManager(
             }
         } catch (e: Exception) {
             CoreLog.e(TAG, "Failed saving cloud_account.json", e)
+        } finally {
+            _statusVersion.value += 1L
         }
     }
 

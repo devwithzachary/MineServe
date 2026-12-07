@@ -3,6 +3,8 @@ package com.devwithzachary.mineserve.desktop.ui.tabs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -73,6 +75,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DesktopBackupsTab(
     viewModel: DesktopViewModel,
@@ -82,6 +85,8 @@ fun DesktopBackupsTab(
     val monoFont = LocalMineServeMonoFontFamily.current
     val localBackups by viewModel.localBackups.collectAsState()
     val cloudBackups by viewModel.cloudBackups.collectAsState()
+    val cloudVersion by viewModel.cloudManager.statusVersion.collectAsState()
+    val cloudLinked = remember(cloudVersion) { viewModel.cloudManager.isLinked }
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US) }
     val backupsDir = remember(server.id) { viewModel.serverRepository.getBackupsDirectory(server.id) }
     val scope = rememberCoroutineScope()
@@ -98,7 +103,7 @@ fun DesktopBackupsTab(
     var webDavPass by remember(server.id) { mutableStateOf(server.cloudBackupConfig.webDavPassword) }
     var webDavRemotePath by remember(server.id) { mutableStateOf(server.cloudBackupConfig.webDavRemotePath) }
 
-    LaunchedEffect(server.id) {
+    LaunchedEffect(server.id, cloudVersion) {
         viewModel.refreshCloudBackups()
     }
 
@@ -271,7 +276,7 @@ fun DesktopBackupsTab(
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (viewModel.cloudManager.isLinked) {
+                                    if (cloudLinked) {
                                         FilledTonalButton(
                                             onClick = { viewModel.uploadBackupToCloud(b.fileName) },
                                             shape = ShapeDefaults.Small,
@@ -341,7 +346,7 @@ fun DesktopBackupsTab(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             MineServeCard(modifier = Modifier.fillMaxWidth()) {
-                val cloudJson = remember(viewModel.cloudManager.isLinked, cloudBackups) {
+                val cloudJson = remember(cloudVersion, cloudBackups) {
                     viewModel.cloudManager.toStatusJson()
                 }
                 val tier = cloudJson.optString("tier", "FREE").uppercase(Locale.US)
@@ -355,10 +360,14 @@ fun DesktopBackupsTab(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.Cloud,
                             contentDescription = null,
@@ -369,27 +378,34 @@ fun DesktopBackupsTab(
                             text = "MineServe Cloud Snapshots",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.onSurface
+                            color = colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     FilledTonalButton(
                         onClick = {
-                            if (viewModel.cloudManager.isLinked) viewModel.refreshCloudBackups()
+                            if (cloudLinked) viewModel.refreshCloudBackups()
                             else viewModel.openModal(DesktopModal.CLOUD)
                         },
                         shape = ShapeDefaults.Small,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = colorScheme.tertiaryContainer,
                             contentColor = colorScheme.onTertiaryContainer
                         )
                     ) {
-                        Text(if (viewModel.cloudManager.isLinked) "Refresh" else "Sign In / Plans")
+                        Text(
+                            text = if (cloudLinked) "Refresh" else "Sign In / Plans",
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                if (!viewModel.cloudManager.isLinked) {
+                if (!cloudLinked) {
                     Text(
                         text = "Store encrypted off-device backups in Cloudflare R2 (10 GB on Plus, 50 GB on Pro). Link your MineServe Cloud account to upload and restore snapshots.",
                         style = MaterialTheme.typography.bodySmall,
@@ -510,7 +526,10 @@ fun DesktopBackupsTab(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         CloudProviderType.entries.filter { it != CloudProviderType.SAF_FOLDER }.forEach { provider ->
                             val selected = cloudProvider == provider
                             FilledTonalButton(
@@ -521,7 +540,12 @@ fun DesktopBackupsTab(
                                     contentColor = if (selected) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant
                                 )
                             ) {
-                                Text(provider.displayName, style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    text = provider.displayName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
                     }
@@ -561,9 +585,10 @@ fun DesktopBackupsTab(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (cloudProvider == CloudProviderType.WEBDAV) {
                             FilledTonalButton(
@@ -581,7 +606,7 @@ fun DesktopBackupsTab(
                                 },
                                 shape = ShapeDefaults.Medium
                             ) {
-                                Text("Test Connection")
+                                Text("Test Connection", maxLines = 1, softWrap = false)
                             }
                             FilledTonalButton(
                                 onClick = {
@@ -599,7 +624,7 @@ fun DesktopBackupsTab(
                                 },
                                 shape = ShapeDefaults.Medium
                             ) {
-                                Text("Sync Latest")
+                                Text("Sync Latest", maxLines = 1, softWrap = false)
                             }
                         }
                         Button(
@@ -617,7 +642,7 @@ fun DesktopBackupsTab(
                             },
                             shape = ShapeDefaults.Medium
                         ) {
-                            Text("Save Sync Settings")
+                            Text("Save Sync Settings", maxLines = 1, softWrap = false)
                         }
                     }
                 }

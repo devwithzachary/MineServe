@@ -48,6 +48,8 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -354,11 +356,13 @@ fun DesktopSidebar(
             // Drawer Footer
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
 
-            val cloudStatus = remember(viewModel.cloudManager.isLinked) {
+            val cloudVersion by viewModel.cloudManager.statusVersion.collectAsState()
+            val cloudLinked = remember(cloudVersion) { viewModel.cloudManager.isLinked }
+            val cloudStatus = remember(cloudVersion) {
                 viewModel.cloudManager.toStatusJson()
             }
             val cloudTier = cloudStatus.optString("tier", "FREE")
-            val cloudBadgeText = if (viewModel.cloudManager.isLinked && cloudTier.isNotBlank()) {
+            val cloudBadgeText = if (cloudLinked && cloudTier.isNotBlank()) {
                 cloudTier.uppercase(Locale.US)
             } else {
                 null

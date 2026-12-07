@@ -541,6 +541,7 @@ function bindManagementEvents() {
         $("cloud-otp-code").value = "";
         $("cloud-otp-verify-row")?.classList.add("hidden");
         await loadHostTools();
+        if (state.selectedServerId) loadCloudBackups();
         showToast("Signed in to MineServe Cloud!");
       } catch (err) {
         showToast(err.message, "error");
@@ -559,6 +560,7 @@ function bindManagementEvents() {
       try {
         await apiFetch("/api/cloud/logout", { method: "POST" });
         await loadHostTools();
+        if (state.selectedServerId) loadCloudBackups();
         showToast("Signed out of MineServe Cloud");
       } catch (err) {
         showToast(err.message, "error");

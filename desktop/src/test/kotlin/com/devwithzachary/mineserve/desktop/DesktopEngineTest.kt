@@ -1013,4 +1013,18 @@ class DesktopEngineTest {
         assertTrue(zenSave.contains("--filename=/home/test/backup.zip"))
         assertTrue(zenSave.contains("--file-filter=Supported files | *.zip"))
     }
+
+    @Test
+    fun `cloud manager increments statusVersion when account state changes`() {
+        val tempRoot = Files.createTempDirectory("mineserve-cloud-obs-test").toFile()
+        try {
+            val paths = DesktopDataPaths(tempRoot)
+            val cloud = DesktopCloudManager(paths)
+            val before = cloud.statusVersion.value
+            cloud.signOut()
+            assertTrue(cloud.statusVersion.value > before)
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
 }
