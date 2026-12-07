@@ -249,7 +249,31 @@ function bindContentEvents() {
         showToast(err.message, "error");
       }
     };
-    $("net-tunnel-provider").addEventListener("change", updateTunnelProviderFields);
+    $("net-tunnel-provider").addEventListener("change", () => {
+      updateTunnelProviderFields();
+      if ($("net-tunnel-provider").value === "MINESERVE_CLOUD" && state.cloudLinked) {
+        if ($("net-cloud-subdomain").value.trim() === "" && (state.cloudSubdomains || []).length > 0) {
+          const first = state.cloudSubdomains[0];
+          $("net-cloud-subdomain").value = first.subdomain;
+          $("net-cloud-region").value = first.region || "us-east";
+          $("net-cloud-domain").value = first.domain || "play.mineserve.app";
+          renderCloudClaimedSubdomains();
+        }
+        loadCloudAccount(true).then(() => {
+          if ($("net-tunnel-provider").value === "MINESERVE_CLOUD" &&
+              $("net-cloud-subdomain").value.trim() === "" &&
+              (state.cloudSubdomains || []).length > 0) {
+            const first = state.cloudSubdomains[0];
+            $("net-cloud-subdomain").value = first.subdomain;
+            $("net-cloud-region").value = first.region || "us-east";
+            $("net-cloud-domain").value = first.domain || "play.mineserve.app";
+            renderCloudClaimedSubdomains();
+          }
+        });
+      }
+    });
+    $("net-cloud-subdomain")?.addEventListener("input", renderCloudClaimedSubdomains);
+    $("net-cloud-domain")?.addEventListener("change", renderCloudClaimedSubdomains);
     $("tunnel-start-btn").addEventListener("click", () => sendTunnelAction("start"));
     $("tunnel-stop-btn").addEventListener("click", () => sendTunnelAction("stop"));
     $("tunnel-save-btn").addEventListener("click", () => sendTunnelAction("save"));

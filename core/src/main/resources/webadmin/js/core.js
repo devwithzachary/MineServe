@@ -18,6 +18,7 @@ const state = {
   perfHistory: {},
   systemInfo: null,
   cloudLinked: false,
+  cloudSubdomains: [],
   whatsNewChecked: false,
   crashCheckedForError: {},
   themeMode: "dark",

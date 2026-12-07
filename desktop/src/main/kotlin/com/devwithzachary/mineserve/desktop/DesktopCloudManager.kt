@@ -16,6 +16,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 
+data class DesktopCloudSubdomainInfo(
+    val subdomain: String,
+    val region: String = "us-east",
+    val domain: String = "play.mineserve.app"
+) {
+    val hostname: String get() = "$subdomain.$domain"
+}
+
 data class DesktopCloudTunnelAllocation(
     val tunnelId: String,
     val hostname: String,
@@ -36,6 +44,34 @@ class DesktopCloudManager(
     companion object {
         private const val TAG = "DesktopCloudManager"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+
+        fun parseClaimedSubdomains(profile: JSONObject?): List<DesktopCloudSubdomainInfo> {
+            if (profile == null) return emptyList()
+            val results = mutableListOf<DesktopCloudSubdomainInfo>()
+            val seen = linkedSetOf<String>()
+
+            val details = profile.optJSONArray("activeSubdomainDetails")
+            if (details != null) {
+                for (i in 0 until details.length()) {
+                    val obj = details.optJSONObject(i) ?: continue
+                    val sub = obj.optString("subdomain", "").trim().lowercase()
+                    if (sub.isBlank() || !seen.add(sub)) continue
+                    val region = obj.optString("region", "us-east").trim().ifBlank { "us-east" }
+                    val domain = obj.optString("domain", "play.mineserve.app").trim().ifBlank { "play.mineserve.app" }
+                    results.add(DesktopCloudSubdomainInfo(subdomain = sub, region = region, domain = domain))
+                }
+            }
+
+            val subs = profile.optJSONArray("activeSubdomains")
+            if (subs != null) {
+                for (i in 0 until subs.length()) {
+                    val sub = subs.optString(i, "").trim().lowercase()
+                    if (sub.isBlank() || !seen.add(sub)) continue
+                    results.add(DesktopCloudSubdomainInfo(subdomain = sub))
+                }
+            }
+            return results
+        }
     }
 
     private val accountFile: File get() = File(paths.rootDir, "cloud_account.json")
@@ -52,6 +88,8 @@ class DesktopCloudManager(
 
     val isLinked: Boolean get() = !authToken.isNullOrBlank()
     val tier: String get() = cachedProfile?.optString("tier", "FREE") ?: "FREE"
+
+    fun getClaimedSubdomains(): List<DesktopCloudSubdomainInfo> = parseClaimedSubdomains(cachedProfile)
 
     private fun loadFromDisk() = synchronized(lock) {
         try {
@@ -94,6 +132,18 @@ class DesktopCloudManager(
                 .put("isLinked", false)
                 .put("connected", false)
                 .put("tier", "FREE")
+                .put("activeSubdomains", JSONArray())
+                .put("subdomainDetails", JSONArray())
+        }
+        val detailsArr = JSONArray()
+        parseClaimedSubdomains(p).forEach { info ->
+            detailsArr.put(
+                JSONObject()
+                    .put("subdomain", info.subdomain)
+                    .put("domain", info.domain)
+                    .put("region", info.region)
+                    .put("hostname", info.hostname)
+            )
         }
         return JSONObject()
             .put("isLinked", true)
@@ -103,6 +153,7 @@ class DesktopCloudManager(
             .put("storageUsedBytes", p.optLong("storageUsedBytes", 0L))
             .put("storageQuotaBytes", p.optLong("storageQuotaBytes", 0L))
             .put("activeSubdomains", p.optJSONArray("activeSubdomains") ?: JSONArray())
+            .put("subdomainDetails", detailsArr)
     }
 
     suspend fun requestEmailOtp(email: String): Result<Unit> = withContext(Dispatchers.IO) {

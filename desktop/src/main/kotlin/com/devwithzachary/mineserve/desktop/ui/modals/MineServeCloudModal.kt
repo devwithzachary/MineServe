@@ -25,6 +25,8 @@ import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,11 +49,19 @@ internal fun MineServeCloudModal(viewModel: DesktopViewModel) {
     val extended = LocalMineServeColors.current
     val monoFont = LocalMineServeMonoFontFamily.current
 
-    var linked by remember { mutableStateOf(viewModel.cloudManager.isLinked) }
+    val cloudStatusVersion by viewModel.cloudManager.statusVersion.collectAsState()
+    var linked by remember(cloudStatusVersion) { mutableStateOf(viewModel.cloudManager.isLinked) }
+    val claimedSubdomains = remember(cloudStatusVersion) { viewModel.cloudManager.getClaimedSubdomains() }
     var emailInput by remember { mutableStateOf("") }
     var otpSent by remember { mutableStateOf(false) }
     var otpCode by remember { mutableStateOf("") }
     var statusMsg by remember { mutableStateOf("") }
+
+    LaunchedEffect(linked) {
+        if (linked) {
+            viewModel.cloudManager.refreshProfile()
+        }
+    }
 
     DesktopM3ModalSurface(width = 700.dp) {
         Row(
@@ -115,6 +125,14 @@ internal fun MineServeCloudModal(viewModel: DesktopViewModel) {
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        if (claimedSubdomains.isNotEmpty()) {
+                            Text(
+                                text = "Claimed Addresses: ${claimedSubdomains.joinToString(", ") { it.hostname }}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontFamily = monoFont,
+                                color = colorScheme.tertiary
                             )
                         }
                     }

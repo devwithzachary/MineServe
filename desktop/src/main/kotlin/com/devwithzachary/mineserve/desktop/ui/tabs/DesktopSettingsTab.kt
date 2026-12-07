@@ -118,6 +118,10 @@ fun DesktopSettingsTab(
 
     val tunnelState by viewModel.tunnelState.collectAsState()
     val pfState by viewModel.portForwardState.collectAsState()
+    val cloudStatusVersion by viewModel.cloudManager.statusVersion.collectAsState()
+    val isCloudLinked = remember(cloudStatusVersion) { viewModel.cloudManager.isLinked }
+    val claimedSubdomains = remember(cloudStatusVersion) { viewModel.cloudManager.getClaimedSubdomains() }
+    var didAutoFillClaimed by remember(server.id) { mutableStateOf(false) }
     var provider by remember(server.id) { mutableStateOf(server.tunnelConfig.provider) }
     var tunnelAutoStart by remember(server.id) { mutableStateOf(server.tunnelConfig.autoStart) }
     var customRelayHost by remember(server.id) { mutableStateOf(server.tunnelConfig.customRelayHost) }
@@ -143,6 +147,24 @@ fun DesktopSettingsTab(
     }
     LaunchedEffect(server.version) {
         targetVersion = server.version
+    }
+    LaunchedEffect(provider, isCloudLinked) {
+        if (provider == TunnelProvider.MINESERVE_CLOUD && isCloudLinked) {
+            viewModel.cloudManager.refreshProfile()
+        }
+    }
+    LaunchedEffect(provider, claimedSubdomains) {
+        if (provider == TunnelProvider.MINESERVE_CLOUD &&
+            !didAutoFillClaimed &&
+            cloudSubdomain.isBlank() &&
+            claimedSubdomains.isNotEmpty()
+        ) {
+            val first = claimedSubdomains.first()
+            cloudSubdomain = first.subdomain
+            cloudRegion = first.region
+            cloudDomain = first.domain
+            didAutoFillClaimed = true
+        }
     }
 
     if (showDeleteDialog) {
@@ -401,7 +423,7 @@ fun DesktopSettingsTab(
                             )
                         }
                     } else if (provider == TunnelProvider.MINESERVE_CLOUD) {
-                        if (!viewModel.cloudManager.isLinked) {
+                        if (!isCloudLinked) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -426,9 +448,57 @@ fun DesktopSettingsTab(
                                 }
                             }
                         } else {
+                            if (claimedSubdomains.isNotEmpty()) {
+                                Text(
+                                    text = "Your Claimed Addresses",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    claimedSubdomains.forEach { info ->
+                                        val regionLabel = when (info.region) {
+                                            "us-east" -> "US East"
+                                            "eu-west" -> "EU West"
+                                            "eu-central" -> "EU Central"
+                                            "ap-southeast" -> "Asia Pacific"
+                                            else -> info.region
+                                        }
+                                        FilterChip(
+                                            selected = cloudSubdomain.equals(info.subdomain, ignoreCase = true) &&
+                                                cloudDomain.equals(info.domain, ignoreCase = true),
+                                            onClick = {
+                                                cloudSubdomain = info.subdomain
+                                                cloudRegion = info.region
+                                                cloudDomain = info.domain
+                                                didAutoFillClaimed = true
+                                            },
+                                            label = {
+                                                Text(
+                                                    text = "${info.hostname} ($regionLabel)",
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = colorScheme.tertiaryContainer,
+                                                selectedLabelColor = colorScheme.onTertiaryContainer,
+                                                containerColor = colorScheme.surfaceContainerHigh,
+                                                labelColor = colorScheme.onSurfaceVariant
+                                            ),
+                                            border = null
+                                        )
+                                    }
+                                }
+                            }
                             OutlinedTextField(
                                 value = cloudSubdomain,
-                                onValueChange = { cloudSubdomain = it },
+                                onValueChange = { raw ->
+                                    cloudSubdomain = raw.lowercase(Locale.US)
+                                        .filter { ch -> ch.isLetterOrDigit() || ch == '-' }
+                                        .take(32)
+                                },
                                 label = { Text("Preferred Subdomain (.$cloudDomain)") },
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),

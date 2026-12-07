@@ -1051,4 +1051,47 @@ class DesktopEngineTest {
         )
         assertTrue(refused.contains("Connection refused by 127.0.0.1:7835"))
     }
+
+    @Test
+    fun `cloud manager parses and exposes claimed subdomain details`() {
+        val tempRoot = Files.createTempDirectory("mineserve-cloud-subs-test").toFile()
+        try {
+            val profileJson = org.json.JSONObject()
+                .put("email", "host@mineserve.app")
+                .put("tier", "PRO")
+                .put("activeSubdomains", org.json.JSONArray().put("Alpha").put("beta-smp"))
+                .put(
+                    "activeSubdomainDetails",
+                    org.json.JSONArray().put(
+                        org.json.JSONObject()
+                            .put("subdomain", "alpha")
+                            .put("region", "eu-west")
+                            .put("domain", "playms.uk")
+                    )
+                )
+
+            val parsed = DesktopCloudManager.parseClaimedSubdomains(profileJson)
+            assertEquals(2, parsed.size)
+            assertEquals("alpha", parsed[0].subdomain)
+            assertEquals("eu-west", parsed[0].region)
+            assertEquals("playms.uk", parsed[0].domain)
+            assertEquals("alpha.playms.uk", parsed[0].hostname)
+            assertEquals("beta-smp", parsed[1].subdomain)
+            assertEquals("play.mineserve.app", parsed[1].domain)
+
+            File(tempRoot, "cloud_account.json").writeText(
+                org.json.JSONObject()
+                    .put("token", "test-jwt")
+                    .put("profile", profileJson)
+                    .toString()
+            )
+            val cloud = DesktopCloudManager(DesktopDataPaths(tempRoot))
+            assertEquals(2, cloud.getClaimedSubdomains().size)
+            val statusDetails = cloud.toStatusJson().getJSONArray("subdomainDetails")
+            assertEquals(2, statusDetails.length())
+            assertEquals("alpha.playms.uk", statusDetails.getJSONObject(0).getString("hostname"))
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
 }

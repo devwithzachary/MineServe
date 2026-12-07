@@ -316,6 +316,13 @@ internal fun SettingsTunnelingSection(
     var cloudDomain by remember(server.tunnelConfig.cloudDomain) { mutableStateOf(server.tunnelConfig.cloudDomain.ifBlank { "play.mineserve.app" }) }
     var isReservingSubdomain by remember { mutableStateOf(false) }
     var cloudTunnelFeedback by remember { mutableStateOf<String?>(null) }
+    var didAutoFillClaimed by remember(server.id) { mutableStateOf(false) }
+
+    LaunchedEffect(tunnelProvider, cloudAccountState.isLinked) {
+        if (tunnelProvider == TunnelProvider.MINESERVE_CLOUD && cloudAccountState.isLinked) {
+            onRefreshCloudAccount()
+        }
+    }
 
 
     // Public Multiplayer Tunneling
@@ -413,6 +420,32 @@ internal fun SettingsTunnelingSection(
                         } else {
                             val existingSubs = profile?.activeSubdomains.orEmpty()
                             val subDetails = profile?.activeSubdomainDetails.orEmpty()
+                            LaunchedEffect(tunnelProvider, existingSubs, subDetails) {
+                                if (tunnelProvider == TunnelProvider.MINESERVE_CLOUD &&
+                                    !didAutoFillClaimed &&
+                                    cloudSubdomain.isBlank() &&
+                                    existingSubs.isNotEmpty()
+                                ) {
+                                    val firstSub = existingSubs.first()
+                                    val firstInfo = subDetails.firstOrNull { it.subdomain.equals(firstSub, ignoreCase = true) }
+                                    val nextRegion = firstInfo?.region ?: cloudRegion
+                                    val nextDomain = firstInfo?.domain?.ifBlank { "play.mineserve.app" } ?: "play.mineserve.app"
+                                    cloudSubdomain = firstSub
+                                    cloudRegion = nextRegion
+                                    cloudDomain = nextDomain
+                                    didAutoFillClaimed = true
+                                    onSaveServer(
+                                        server.copy(
+                                            tunnelConfig = server.tunnelConfig.copy(
+                                                provider = TunnelProvider.MINESERVE_CLOUD,
+                                                cloudSubdomain = firstSub,
+                                                cloudRegion = nextRegion,
+                                                cloudDomain = nextDomain
+                                            )
+                                        )
+                                    )
+                                }
+                            }
                             val matchedCloudRegion = subDetails.firstOrNull {
                                 it.subdomain.equals(cloudSubdomain, ignoreCase = true)
                             }?.region

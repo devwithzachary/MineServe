@@ -116,14 +116,44 @@ async function pollCreationJob(jobId) {
   }
 }
 
-async function loadCloudAccount() {
+async function loadCloudAccount(forceRefresh = false) {
   try {
-    const c = await apiFetch("/api/cloud/status");
+    const c = forceRefresh
+      ? await apiFetch("/api/cloud/refresh", { method: "POST" })
+      : await apiFetch("/api/cloud/status");
     if (typeof c.isPlayStore === "boolean") {
       state.isPlayStore = c.isPlayStore;
       applyUserPermissionsUi();
     }
     state.cloudLinked = !!c.isLinked;
+    const normalizedSubs = [];
+    const seenSubs = new Set();
+    (c.subdomainDetails || []).forEach((d) => {
+      const sub = String(d?.subdomain || "").trim().toLowerCase();
+      if (!sub || seenSubs.has(sub)) return;
+      seenSubs.add(sub);
+      const domain = String(d?.domain || "play.mineserve.app").trim() || "play.mineserve.app";
+      const region = String(d?.region || "us-east").trim() || "us-east";
+      normalizedSubs.push({
+        subdomain: sub,
+        domain,
+        region,
+        hostname: d?.hostname || `${sub}.${domain}`
+      });
+    });
+    (c.activeSubdomains || []).forEach((raw) => {
+      const sub = String(raw || "").trim().toLowerCase();
+      if (!sub || seenSubs.has(sub)) return;
+      seenSubs.add(sub);
+      normalizedSubs.push({
+        subdomain: sub,
+        domain: "play.mineserve.app",
+        region: "us-east",
+        hostname: `${sub}.play.mineserve.app`
+      });
+    });
+    state.cloudSubdomains = c.isLinked ? normalizedSubs : [];
+
     const signinBox = $("cloud-signin-box");
     const logoutBtn = $("cloud-logout-btn");
     const badge = $("cloud-tier-badge");
@@ -131,7 +161,8 @@ async function loadCloudAccount() {
     if (c.isLinked) {
       const usedMb = ((c.storageUsedBytes || 0) / (1024 * 1024)).toFixed(1);
       const quotaGb = ((c.storageQuotaBytes || 0) / (1024 * 1024 * 1024)).toFixed(0);
-      $("cloud-status-summary").textContent = `Signed in as ${c.email || "user"} · Tier: ${c.tier} · Cloud Storage: ${usedMb} MB / ${quotaGb} GB · Active Subdomains: ${(c.activeSubdomains || []).join(", ") || "none"}`;
+      const hostList = state.cloudSubdomains.map((s) => s.hostname).join(", ") || "none";
+      $("cloud-status-summary").textContent = `Signed in as ${c.email || "user"} · Tier: ${c.tier} · Cloud Storage: ${usedMb} MB / ${quotaGb} GB · Active Subdomains: ${hostList}`;
       if (badge) badge.textContent = `${c.tier || "FREE"} PLAN`;
       if (sidebarBadge) {
         sidebarBadge.textContent = String(c.tier || "FREE").toUpperCase();
@@ -147,6 +178,9 @@ async function loadCloudAccount() {
       logoutBtn?.classList.add("hidden");
     }
     syncCloudUnlinkedCallouts();
+    if (typeof renderCloudClaimedSubdomains === "function") {
+      renderCloudClaimedSubdomains();
+    }
   } catch (err) {
     $("cloud-status-summary").textContent = err.message || "Unable to load cloud status.";
   }
