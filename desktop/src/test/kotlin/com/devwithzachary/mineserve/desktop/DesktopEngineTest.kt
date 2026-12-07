@@ -952,4 +952,22 @@ class DesktopEngineTest {
             tempRoot.deleteRecursively()
         }
     }
+
+    @Test
+    fun `player avatar URL helpers encode identifiers and provide fallback`() {
+        assertEquals(
+            "https://minotar.net/helm/Notch/100.png",
+            com.devwithzachary.mineserve.model.getPlayerAvatarUrl("Notch")
+        )
+        assertEquals(
+            "https://mc-heads.net/avatar/Notch/64",
+            com.devwithzachary.mineserve.model.getPlayerAvatarFallbackUrl("Notch")
+        )
+        assertEquals(
+            "https://minotar.net/helm/Player%20One/100.png",
+            com.devwithzachary.mineserve.model.getPlayerAvatarUrl("Player One")
+        )
+        assertEquals("", com.devwithzachary.mineserve.model.getPlayerAvatarUrl("   ", null))
+        assertEquals("", com.devwithzachary.mineserve.model.getPlayerAvatarFallbackUrl("   ", ""))
+    }
 }

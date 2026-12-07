@@ -357,6 +357,7 @@ function renderPlayersRoster() {
     rows = ops.map((op) => ({
       title: op.name,
       sub: `OP Level ${op.level || 4}${op.uuid ? ` | ${op.uuid}` : ""}`,
+      uuid: op.uuid || "",
       isOp: true,
       kind: "ops"
     }));
@@ -364,6 +365,7 @@ function renderPlayersRoster() {
     rows = whitelist.map((w) => ({
       title: w.name,
       sub: w.uuid || "Whitelisted",
+      uuid: w.uuid || "",
       isOp: opSet.has(String(w.name || "").toLowerCase()),
       kind: "whitelist"
     }));
@@ -371,6 +373,7 @@ function renderPlayersRoster() {
     rows = banned.map((b) => ({
       title: b.name,
       sub: `${b.reason || "Banned"}${b.uuid ? ` | ${b.uuid}` : ""}`,
+      uuid: b.uuid || "",
       isOp: false,
       kind: "banned"
     }));
@@ -413,10 +416,14 @@ function renderPlayersRoster() {
     } else if (r.kind === "bannedIps") {
       actionsHtml = `<button type="button" class="btn btn-secondary btn-sm roster-pardonip-btn" data-ip="${escapeHtml(r.title)}">Pardon IP</button>`;
     }
+    const avatarId = String(r.title || r.uuid || "").trim();
+    const avatarHtml = r.kind !== "bannedIps" && avatarId
+      ? `<img class="player-avatar-img" src="https://minotar.net/helm/${encodeURIComponent(avatarId)}/64.png" data-fallback="https://mc-heads.net/avatar/${encodeURIComponent(avatarId)}/64" loading="lazy" alt="">`
+      : "";
     return `
       <div class="m3-table-row">
         <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">
-          <span class="player-avatar-badge ${r.isOp ? "player-avatar-badge--op" : ""}">${initial}</span>
+          <span class="player-avatar-badge ${r.isOp ? "player-avatar-badge--op" : ""}">${initial}${avatarHtml}</span>
           <div style="min-width:0;">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong class="${r.kind === "bannedIps" ? "mono" : ""}">${escapeHtml(r.title)}</strong>
@@ -429,6 +436,17 @@ function renderPlayersRoster() {
       </div>
     `;
   }).join("");
+
+  table.querySelectorAll(".player-avatar-img").forEach((img) => {
+    img.addEventListener("error", () => {
+      if (!img.dataset.fallbackTried && img.dataset.fallback) {
+        img.dataset.fallbackTried = "1";
+        img.src = img.dataset.fallback;
+      } else {
+        img.remove();
+      }
+    });
+  });
 
   table.querySelectorAll(".roster-manage-btn").forEach((b) => {
     b.addEventListener("click", () => openPlayerActionModal(b.dataset.name));

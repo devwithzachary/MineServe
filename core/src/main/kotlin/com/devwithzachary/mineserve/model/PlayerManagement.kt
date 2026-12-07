@@ -1,5 +1,6 @@
 package com.devwithzachary.mineserve.model
 
+import java.net.URLEncoder
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -66,9 +67,19 @@ fun getPlayerAvatarUrl(username: String, uuid: String? = null): String {
     val cleanName = username.trim()
     val cleanUuid = uuid?.trim().orEmpty()
     val identifier = cleanName.ifBlank { cleanUuid }
-    return if (identifier.isNotBlank()) {
-        "https://minotar.net/helm/$identifier/100.png"
-    } else {
-        ""
-    }
+    if (identifier.isBlank()) return ""
+    val encoded = URLEncoder.encode(identifier, "UTF-8").replace("+", "%20")
+    return "https://minotar.net/helm/$encoded/100.png"
+}
+
+/**
+ * Returns a fallback 2D player head avatar URL using mc-heads.net.
+ */
+fun getPlayerAvatarFallbackUrl(username: String, uuid: String? = null): String {
+    val cleanName = username.trim()
+    val cleanUuid = uuid?.trim().orEmpty()
+    val identifier = cleanName.ifBlank { cleanUuid }
+    if (identifier.isBlank()) return ""
+    val encoded = URLEncoder.encode(identifier, "UTF-8").replace("+", "%20")
+    return "https://mc-heads.net/avatar/$encoded/64"
 }

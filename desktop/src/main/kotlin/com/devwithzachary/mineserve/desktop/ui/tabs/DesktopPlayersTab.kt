@@ -51,6 +51,7 @@ import com.devwithzachary.mineserve.designsystem.components.MineServeTableRow
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
+import com.devwithzachary.mineserve.desktop.ui.components.DesktopPlayerAvatar
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerMetrics
 import com.devwithzachary.mineserve.model.ServerPlayerLists
@@ -67,6 +68,7 @@ private enum class DesktopPlayerFilter(val label: String) {
 private data class DesktopPlayerRowItem(
     val title: String,
     val subtitle: String,
+    val uuid: String? = null,
     val isOp: Boolean = false,
     val isOnline: Boolean = false,
     val isBanned: Boolean = false,
@@ -157,6 +159,7 @@ fun DesktopPlayersTab(
                 DesktopPlayerRowItem(
                     title = op.name,
                     subtitle = "Level ${op.level} - ${op.uuid.ifBlank { "Offline UUID" }}",
+                    uuid = op.uuid.ifBlank { null },
                     isOp = true
                 )
             }
@@ -164,6 +167,7 @@ fun DesktopPlayersTab(
                 DesktopPlayerRowItem(
                     title = w.name,
                     subtitle = w.uuid.ifBlank { "Whitelisted player" },
+                    uuid = w.uuid.ifBlank { null },
                     isOp = w.name.lowercase(Locale.US) in opNames
                 )
             }
@@ -171,6 +175,7 @@ fun DesktopPlayersTab(
                 DesktopPlayerRowItem(
                     title = b.name,
                     subtitle = "${b.uuid.ifBlank { "Banned" }} - ${b.reason}",
+                    uuid = b.uuid.ifBlank { null },
                     isBanned = true
                 )
             } + playerLists.bannedIps.map { ip ->
@@ -310,22 +315,13 @@ fun DesktopPlayersTab(
                                 showDivider = idx < rows.lastIndex,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                             ) {
-                                // Player Avatar Squircle
-                                Surface(
-                                    shape = ShapeDefaults.Small,
-                                    color = if (row.isOp) extended.warningContainer else colorScheme.secondaryContainer,
-                                    contentColor = if (row.isOp) extended.onWarningContainer else colorScheme.onSecondaryContainer,
-                                    border = null,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = row.title.take(1).uppercase(Locale.US),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
+                                DesktopPlayerAvatar(
+                                    username = row.title,
+                                    uuid = row.uuid,
+                                    isOp = row.isOp,
+                                    isIpBan = row.isIpBan,
+                                    size = 36.dp
+                                )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(

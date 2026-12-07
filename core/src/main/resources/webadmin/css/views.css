@@ -494,6 +494,8 @@
 }
 
 .player-avatar-badge {
+  position: relative;
+  overflow: hidden;
   width: 34px;
   height: 34px;
   border-radius: var(--md-sys-shape-small);
@@ -505,6 +507,15 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.player-avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
 }
 
 .player-avatar-badge--op {
