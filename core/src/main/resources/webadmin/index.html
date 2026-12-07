@@ -395,28 +395,32 @@
                   <div id="plugins-installed-list" class="m3-table" style="max-height:46vh;overflow-y:auto;"></div>
                 </div>
 
-                <div class="m3-settings-group">
-                  <h4 class="m3-settings-group-title">Manual &amp; Modpack Imports</h4>
+                <div id="manual-imports-group" class="m3-settings-group">
+                  <h4 id="manual-imports-heading" class="m3-settings-group-title">Manual &amp; Modpack Imports</h4>
                   <div class="m3-card">
                     <h3>Upload Custom .jar</h3>
                     <p class="player-sub">Upload a custom plugin or mod .jar file directly into this server's plugins/ or mods/ directory.</p>
-                    <form id="plugin-upload-form" class="inline-form" style="margin-bottom:14px;">
+                    <form id="plugin-upload-form" class="inline-form" style="margin-bottom:0;">
                       <input type="file" id="plugin-upload-file" accept=".jar" required>
                       <button type="submit" id="plugin-upload-btn" class="btn btn-primary btn-sm">Upload .jar</button>
                     </form>
-                    <h3>Import Modrinth Modpack (.mrpack)</h3>
-                    <p class="player-sub">Upload a Modrinth .mrpack archive to extract overrides and download all server-compatible mods. Stop the server first.</p>
-                    <form id="modpack-import-form" class="inline-form" style="margin-bottom:0;">
-                      <input type="file" id="modpack-import-file" accept=".mrpack" required>
-                      <button type="submit" id="modpack-import-btn" class="btn btn-primary btn-sm">Import .mrpack</button>
-                    </form>
-                    <div id="modpack-import-status" class="player-sub" style="margin-top:8px;"></div>
+                    <div id="modpack-import-section" style="margin-top:14px;">
+                      <h3>Import Modrinth Modpack (.mrpack)</h3>
+                      <p class="player-sub">Upload a Modrinth .mrpack archive to extract overrides and download all server-compatible mods. Stop the server first.</p>
+                      <form id="modpack-import-form" class="inline-form" style="margin-bottom:0;">
+                        <input type="file" id="modpack-import-file" accept=".mrpack" required>
+                        <button type="submit" id="modpack-import-btn" class="btn btn-primary btn-sm">Import .mrpack</button>
+                      </form>
+                      <div id="modpack-import-status" class="player-sub" style="margin-top:8px;"></div>
+                    </div>
                   </div>
                 </div>
               </div>
 
               <div class="m3-card">
-                <h3>Modrinth Marketplace</h3>
+                <div class="files-toolbar" style="margin-bottom:10px;">
+                  <h3 style="margin:0;">Modrinth Marketplace</h3>
+                </div>
                 <form id="modrinth-search-form" class="inline-form">
                   <input type="text" id="modrinth-query" placeholder="Search Modrinth (Geyser, LuckPerms, Lithium, WorldEdit)..." required>
                   <button type="submit" class="btn btn-primary btn-sm">Search</button>

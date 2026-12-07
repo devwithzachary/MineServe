@@ -348,8 +348,22 @@ async function loadCloudBackups() {
 }
 
 // Plugins / Mods
+function syncPluginImportVisibility() {
+  const srv = (state.servers || []).find((s) => s.id === state.selectedServerId);
+  const srvType = String(srv?.type || "").toUpperCase();
+  const supportsMods = ["FABRIC", "FORGE", "NEOFORGE", "CUSTOM"].includes(srvType);
+  const supportsAny = srvType !== "VANILLA" && srvType !== "BEDROCK_BDS";
+
+  $("manual-imports-group")?.classList.toggle("hidden", !supportsAny);
+  $("modpack-import-section")?.classList.toggle("hidden", !supportsMods);
+  if ($("manual-imports-heading")) {
+    $("manual-imports-heading").textContent = supportsMods ? "Manual & Modpack Imports" : "Manual Import";
+  }
+}
+
 async function loadPlugins() {
   if (!state.selectedServerId) return;
+  syncPluginImportVisibility();
   try {
     const data = await apiFetch(`/api/servers/${state.selectedServerId}/plugins`);
     state.installedPlugins = data.items || [];
@@ -360,6 +374,7 @@ async function loadPlugins() {
 }
 
 function renderInstalledPlugins() {
+  syncPluginImportVisibility();
   const list = $("plugins-installed-list");
   if (!list) return;
   const q = (state.pluginsFilter || "").trim().toLowerCase();
