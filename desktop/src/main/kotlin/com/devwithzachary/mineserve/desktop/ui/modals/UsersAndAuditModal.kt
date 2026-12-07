@@ -23,8 +23,11 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
@@ -33,7 +36,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.ShapeDefaults
@@ -51,11 +53,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.auth.AuditLogCsvExporter
 import com.devwithzachary.mineserve.auth.UserRole
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
@@ -84,11 +89,77 @@ internal fun UsersAndAuditModal(viewModel: DesktopViewModel) {
     val auditEntries = remember(users) { viewModel.userRepository.getAuditLog(150) }
     var newUsername by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
+    var newPasswordVisible by remember { mutableStateOf(false) }
     var newRole by remember { mutableStateOf(UserRole.ADMIN) }
     var restrictServers by remember { mutableStateOf(false) }
     var selectedServerIds by remember { mutableStateOf(setOf<String>()) }
     var auditQuery by remember { mutableStateOf("") }
     var pendingDeleteUserId by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var pendingPasswordUser by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var resetPasswordInput by remember { mutableStateOf("") }
+    var resetPasswordVisible by remember { mutableStateOf(false) }
+
+    pendingPasswordUser?.let { (id, uname) ->
+        MineServeDialog(
+            onDismissRequest = {
+                pendingPasswordUser = null
+                resetPasswordInput = ""
+                resetPasswordVisible = false
+            },
+            title = "Set Password for $uname",
+            confirmLabel = "Save Password",
+            icon = Icons.Rounded.Key,
+            onConfirm = {
+                val clean = resetPasswordInput.trim()
+                if (clean.length < 6) {
+                    viewModel.showToast("Password must be at least 6 characters")
+                } else {
+                    viewModel.userRepository.updateUser(
+                        userId = id,
+                        newPassword = clean
+                    ).fold(
+                        onSuccess = {
+                            users = viewModel.userRepository.listUsers()
+                            pendingPasswordUser = null
+                            resetPasswordInput = ""
+                            resetPasswordVisible = false
+                            viewModel.showToast("Updated password for $uname")
+                        },
+                        onFailure = { err ->
+                            viewModel.showToast(err.message ?: "Failed to update password")
+                        }
+                    )
+                }
+            }
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Enter a new Web Remote Admin password (minimum 6 characters).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant
+                )
+                MineServeCompactTextField(
+                    value = resetPasswordInput,
+                    onValueChange = { resetPasswordInput = it },
+                    placeholder = "New password (min 6 chars)",
+                    visualTransformation = if (resetPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { resetPasswordVisible = !resetPasswordVisible },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (resetPasswordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                contentDescription = if (resetPasswordVisible) "Hide password" else "Show password",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
 
     pendingDeleteUserId?.let { (id, uname) ->
         MineServeDialog(
@@ -163,25 +234,46 @@ internal fun UsersAndAuditModal(viewModel: DesktopViewModel) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FlowRow(
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = newUsername,
                             onValueChange = { newUsername = it },
-                            label = { Text("Username") },
-                            singleLine = true,
-                            modifier = Modifier.width(170.dp)
+                            placeholder = "Username",
+                            modifier = Modifier.weight(1f)
                         )
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = newPassword,
                             onValueChange = { newPassword = it },
-                            label = { Text("Password", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            placeholder = { Text("Min 6 chars", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            singleLine = true,
-                            modifier = Modifier.width(200.dp)
+                            placeholder = "Password (min 6 chars)",
+                            visualTransformation = if (newPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = { newPasswordVisible = !newPasswordVisible },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (newPasswordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                        contentDescription = if (newPasswordVisible) "Hide password" else "Show password",
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Role",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colorScheme.onSurfaceVariant
                         )
                         listOf(UserRole.ADMIN, UserRole.MODERATOR, UserRole.VIEWER).forEach { r ->
                             FilterChip(
@@ -271,6 +363,7 @@ internal fun UsersAndAuditModal(viewModel: DesktopViewModel) {
                                         users = viewModel.userRepository.listUsers()
                                         newUsername = ""
                                         newPassword = ""
+                                        newPasswordVisible = false
                                         restrictServers = false
                                         selectedServerIds = emptySet()
                                         viewModel.showToast("Created user")
@@ -278,7 +371,8 @@ internal fun UsersAndAuditModal(viewModel: DesktopViewModel) {
                                     onFailure = { err -> viewModel.showToast(err.message ?: "Failed to create user") }
                                 )
                             },
-                            shape = ShapeDefaults.Medium
+                            shape = ShapeDefaults.Medium,
+                            modifier = Modifier.height(40.dp)
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -329,6 +423,21 @@ internal fun UsersAndAuditModal(viewModel: DesktopViewModel) {
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            FilledTonalButton(
+                                onClick = {
+                                    resetPasswordInput = ""
+                                    resetPasswordVisible = false
+                                    pendingPasswordUser = u.id to u.username
+                                },
+                                shape = ShapeDefaults.Small,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                modifier = Modifier.height(32.dp)
+                            ) {
+                                Icon(Icons.Rounded.Key, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Set Password", style = MaterialTheme.typography.labelSmall)
+                            }
                             if (u.role != UserRole.OWNER) {
                                 Spacer(modifier = Modifier.width(8.dp))
                                 IconButton(
@@ -363,12 +472,11 @@ internal fun UsersAndAuditModal(viewModel: DesktopViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = auditQuery,
                     onValueChange = { auditQuery = it },
-                    placeholder = { Text("Filter audit events by user, action, target, or IP...") },
+                    placeholder = "Filter audit events by user, action, target, or IP...",
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
                 FilledTonalButton(
@@ -390,7 +498,8 @@ internal fun UsersAndAuditModal(viewModel: DesktopViewModel) {
                         }
                     },
                     enabled = filteredAudit.isNotEmpty(),
-                    shape = ShapeDefaults.Medium
+                    shape = ShapeDefaults.Medium,
+                    modifier = Modifier.height(40.dp)
                 ) {
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))

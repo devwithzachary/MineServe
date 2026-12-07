@@ -17,13 +17,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,6 +45,7 @@ import com.devwithzachary.mineserve.designsystem.components.NetworkAddressChip
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.DesktopPlatform
 import com.devwithzachary.mineserve.desktop.SystemdServiceInstaller
+import com.devwithzachary.mineserve.desktop.ui.DesktopModal
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -59,7 +60,6 @@ internal fun DesktopHeadlessSettingsSection(
 
     val webRunning by viewModel.webAdminRunning.collectAsState()
     val headlessEnabled by viewModel.headlessModeEnabled.collectAsState()
-    var newAdminPass by remember { mutableStateOf("") }
     var showSwitchConfirm by remember { mutableStateOf(false) }
     var showServicePreview by remember { mutableStateOf(false) }
 
@@ -179,31 +179,24 @@ internal fun DesktopHeadlessSettingsSection(
         }
         HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = newAdminPass,
-                onValueChange = { newAdminPass = it },
-                label = { Text("Reset Primary 'admin' Password (6+ chars)") },
-                singleLine = true,
+            Text(
+                text = "Panel credentials and role permissions are managed in Users & Audit.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
-            Button(
-                onClick = {
-                    val clean = newAdminPass.trim()
-                    if (clean.length < 6) {
-                        viewModel.showToast("Password must be at least 6 characters")
-                    } else {
-                        viewModel.userRepository.syncPrimaryOwnerCredentials("admin", clean)
-                        newAdminPass = ""
-                        viewModel.showToast("Updated 'admin' Owner password")
-                    }
-                },
+            Spacer(modifier = Modifier.width(12.dp))
+            FilledTonalButton(
+                onClick = { viewModel.openModal(DesktopModal.USERS_AUDIT) },
                 shape = ShapeDefaults.Medium
             ) {
-                Text("Update Password")
+                Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Manage Users & Passwords")
             }
         }
     }
