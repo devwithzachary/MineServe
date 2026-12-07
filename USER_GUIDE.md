@@ -9,7 +9,7 @@ Welcome to the complete **MineServe User Guide**. This guide covers installation
 1. [Supported Platforms & Requirements](#1-supported-platforms--requirements)
 2. [Installation & Platform Setup](#2-installation--platform-setup)
    - [Android (100% Rootless)](#android-100-rootless)
-   - [Linux (Desktop GUI & Headless)](#linux-desktop-gui--headless)
+   - [Linux (Desktop GUI & Web-Only Mode)](#linux-desktop-gui--web-only-mode)
    - [macOS (Apple Silicon & Intel)](#macos-apple-silicon--intel)
    - [Windows (x64)](#windows-x64)
    - [Docker & Docker Compose](#docker--docker-compose)
@@ -36,7 +36,7 @@ Welcome to the complete **MineServe User Guide**. This guide covers installation
 | **Linux** (`x86_64`, `aarch64`) | Stable | Native `ProcessBuilder` | `~/.local/share/mineserve` | Yes (`bedrock_server`) | KDE/Wayland D-Bus SNI + `systemd` | `ufw`, `firewalld`, `nftables`, `iptables` |
 | **macOS** (`arm64`, `x64`) | Stable | Native `ProcessBuilder` | `~/Library/Application Support/MineServe` | Use Paper + GeyserMC | Native AWT Menu Bar + `launchd` `.plist` | `socketfilterfw` |
 | **Windows** (`x64`) | Stable | Native `ProcessBuilder` | `%APPDATA%\MineServe` | Yes (`bedrock_server.exe`) | System Tray + Startup `.bat` | Windows Defender (`netsh advfirewall`) |
-| **Docker** (`amd64`, `arm64`) | Stable | Headless Container | `/data` (Volume) | Yes (`bedrock_server`) | Container `--headless` | Host/Docker port mapping |
+| **Docker** (`amd64`, `arm64`) | Stable | Web-Only Container | `/data` (Volume) | Yes (`bedrock_server`) | Container `--headless` | Host/Docker port mapping |
 
 ---
 
@@ -61,7 +61,7 @@ Welcome to the complete **MineServe User Guide**. This guide covers installation
 
 ---
 
-### Linux (Desktop GUI & Headless)
+### Linux (Desktop GUI & Web-Only Mode)
 
 #### 1-Line Universal Installer (`install.sh`)
 
@@ -69,7 +69,7 @@ Welcome to the complete **MineServe User Guide**. This guide covers installation
 # Desktop GUI + CLI (auto-detects .deb / .pkg.tar.zst / tar.gz)
 curl -fsSL https://mineserve.app/install.sh | bash
 
-# Headless Server (installs + enables/starts systemd service on port 8080)
+# Web-Only Mode (installs + enables/starts systemd service, default port 8080)
 curl -fsSL https://mineserve.app/install.sh | bash -s -- --headless
 
 # Rootless User Install (installs to ~/.local/opt/mineserve without sudo)
@@ -121,7 +121,7 @@ curl -fsSL https://mineserve.app/install.sh | bash -s -- --uninstall
      ```bash
      xattr -dr com.apple.quarantine /Applications/MineServe.app
      ```
-4. **Headless Mode on macOS:**
+4. **Web-Only Mode on macOS:**
    ```bash
    /Applications/MineServe.app/Contents/MacOS/MineServe --headless
    ```
@@ -138,14 +138,14 @@ curl -fsSL https://mineserve.app/install.sh | bash -s -- --uninstall
    - `MineServe-<ver>-windows-x64-portable.zip` (portable launcher with `bin\mineserve.bat`)
    - **Winget**: `winget install DevWithZachary.MineServe`
 2. **SmartScreen Notice:** Open-source Windows installers are currently unsigned. Click **More info -> Run anyway** if Windows Defender SmartScreen prompts.
-3. **Headless Mode on Windows:** Run `bin\mineserve.bat --headless` from the extracted portable `.zip` (or the installed binary with `--headless`).
+3. **Web-Only Mode on Windows:** Run `bin\mineserve.bat --headless` from the extracted portable `.zip` (or the installed binary with `--headless`).
 4. **Windows Defender Firewall:** When starting a server, MineServe checks `netsh advfirewall` rules and warns in the header if the server port is blocked for inbound LAN/WAN traffic.
 
 ---
 
 ### Docker & Docker Compose
 
-Official multi-arch (`linux/amd64` and `linux/arm64`) headless images are published to `ghcr.io/devwithzachary/mineserve` (and Docker Hub).
+Official multi-arch (`linux/amd64` and `linux/arm64`) Web-Only Mode images are published to `ghcr.io/devwithzachary/mineserve` (and Docker Hub).
 
 ```bash
 docker run -d \
@@ -272,8 +272,8 @@ MineServe includes a zero-dependency embedded HTTP Web Remote Admin server on po
 Usage: mineserve [options]
 
 Options:
-  --headless                 Run without the Desktop GUI (Web Remote Admin + CLI daemon mode)
-  --gui                      Force Desktop GUI launch even when Persistent Headless Mode is enabled
+  --headless                 Run in Web-Only Mode (Web Admin panel only, no desktop window)
+  --gui                      Force Desktop GUI launch even when persistent Web-Only Mode is enabled
   --verbose, -v              Stream live Minecraft server console output directly to stdout
   --port <port>              Set the Web Remote Admin HTTP port (default: 8080)
   --bind <address>           Set the Web Remote Admin bind address (default: 0.0.0.0)
@@ -344,7 +344,7 @@ flowchart TD
 # Launch Desktop GUI from source (Linux, macOS, or Windows)
 ./gradlew :desktop:run -PexcludeAndroid=true
 
-# Run Headless Web Admin mode from source
+# Run Web-Only Mode (Web Admin) from source
 ./gradlew :desktop:run -PexcludeAndroid=true --args="--headless --verbose"
 
 # Build Linux distribution packages (.deb, .rpm, .AppImage, .pkg.tar.zst, .tar.gz)

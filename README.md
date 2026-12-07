@@ -8,8 +8,8 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-10B981.svg?style=for-the-badge)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(Rootless)-38BDF8.svg?style=for-the-badge&logo=android&logoColor=white)](#android)
-[![Linux](https://img.shields.io/badge/Linux-Desktop%20%26%20Headless-FCC624.svg?style=for-the-badge&logo=linux&logoColor=black)](#linux-desktop--headless)
-[![macOS & Windows](https://img.shields.io/badge/macOS%20%26%20Windows-Desktop%20%26%20Headless-A855F7.svg?style=for-the-badge)](#macos--windows)
+[![Linux](https://img.shields.io/badge/Linux-Desktop%20%26%20Web--Only-FCC624.svg?style=for-the-badge&logo=linux&logoColor=black)](#linux-desktop--web-only-mode)
+[![macOS & Windows](https://img.shields.io/badge/macOS%20%26%20Windows-Desktop%20%26%20Web--Only-A855F7.svg?style=for-the-badge)](#macos--windows)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg?style=for-the-badge&logo=docker&logoColor=white)](#docker)
 
 [![Get it on Google Play](https://img.shields.io/badge/Google_Play-Download-34A853?style=for-the-badge&logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=com.devwithzachary.mineserve)
@@ -51,7 +51,7 @@
 
 <p align="center">
   <img src="docs/screenshots/desktop.png" width="49%" alt="MineServe Desktop Studio" />
-  <img src="docs/screenshots/webui.png" width="49%" alt="MineServe Headless WebUI" />
+  <img src="docs/screenshots/webui.png" width="49%" alt="MineServe Web Admin (Web-Only Mode)" />
 </p>
 
 ### Android (100% Rootless)
@@ -78,7 +78,7 @@
 - Install from [Google Play](https://play.google.com/store/apps/details?id=com.devwithzachary.mineserve) or download `MineServe-<version>-release.apk` from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases/latest) (Android 8.0+, `arm64-v8a` or `x86_64`, zero root required).
 - Launch MineServe to complete first-run PRoot + OpenJDK 21 setup, tap **+ Create Server**, and press **Start**.
 
-### Linux (Desktop & Headless)
+### Linux (Desktop & Web-Only Mode)
 
 Run the 1-line installer (auto-detects `.deb`, `.pkg.tar.zst`, or portable `.tar.gz`):
 
@@ -86,11 +86,11 @@ Run the 1-line installer (auto-detects `.deb`, `.pkg.tar.zst`, or portable `.tar
 # Desktop GUI + CLI
 curl -fsSL https://mineserve.app/install.sh | bash
 
-# Headless systemd service (Web Admin on port 8080)
+# Web-Only Mode systemd service (Web Admin, default port 8080)
 curl -fsSL https://mineserve.app/install.sh | bash -s -- --headless
 ```
 
-Or download `.deb`, `.rpm`, `.AppImage`, `.pkg.tar.zst`, or `.tar.gz` directly from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases/latest), or use our GPG-signed `apt` / `dnf` repositories documented in [USER_GUIDE.md](USER_GUIDE.md#linux-desktop-gui--headless).
+Or download `.deb`, `.rpm`, `.AppImage`, `.pkg.tar.zst`, or `.tar.gz` directly from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases/latest), or use our GPG-signed `apt` / `dnf` repositories documented in [USER_GUIDE.md](USER_GUIDE.md#linux-desktop-gui--web-only-mode).
 
 ### Docker
 
@@ -108,7 +108,7 @@ Retrieve the generated `admin` password from `docker logs mineserve` and open `h
 - **macOS (Apple Silicon & Intel):** Download `MineServe-<version>-macos-arm64.dmg` or `MineServe-<version>-macos-x64.dmg` from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases). (Unsigned open-source `.dmg` builds can be allowed via **System Settings -> Privacy & Security** or `xattr -dr com.apple.quarantine /Applications/MineServe.app`.)
 - **Windows (`x64`):** Download `MineServe-<version>-windows-x64.msi`, `.exe`, or portable `.zip` from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases), or install via `winget install DevWithZachary.MineServe`.
 
-See [USER_GUIDE.md](USER_GUIDE.md) for headless CLI flags (`mineserve --headless`), firewall setup, WebDAV/Cloud sync, Proxy networks, and building from source.
+See [USER_GUIDE.md](USER_GUIDE.md) for Web-Only Mode CLI flags (`mineserve --headless`), firewall setup, WebDAV/Cloud sync, Proxy networks, and building from source.
 
 ---
 
