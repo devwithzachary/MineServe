@@ -94,7 +94,7 @@ internal fun buildKdialogCommand(
     val normalized = normalizeExtensions(extensions)
     val cmd = mutableListOf(executable, "--title", title)
     if (isSave) {
-        val target = if (defaultFileName.isNotBlank()) File(startDir, defaultFileName).absolutePath else startDir
+        val target = if (defaultFileName.isNotBlank()) joinPosixPath(startDir, defaultFileName) else startDir
         cmd.addAll(listOf("--getsavefilename", target))
     } else {
         cmd.addAll(listOf("--getopenfilename", startDir))
@@ -117,7 +117,7 @@ internal fun buildZenityCommand(
     val cmd = mutableListOf(executable, "--file-selection", "--title=$title")
     if (isSave) {
         cmd.add("--save")
-        val target = if (defaultFileName.isNotBlank()) File(startDir, defaultFileName).absolutePath else startDir
+        val target = if (defaultFileName.isNotBlank()) joinPosixPath(startDir, defaultFileName) else startDir
         cmd.add("--filename=$target")
     } else if (startDir.isNotBlank()) {
         cmd.add("--filename=${startDir.trimEnd('/')}/")
@@ -128,6 +128,12 @@ internal fun buildZenityCommand(
         cmd.add("--file-filter=All files | *")
     }
     return cmd
+}
+
+private fun joinPosixPath(startDir: String, fileName: String): String {
+    val cleanFile = fileName.trimStart('/')
+    if (startDir.isBlank()) return cleanFile
+    return "${startDir.trimEnd('/')}/$cleanFile"
 }
 
 private fun normalizeExtensions(extensions: List<String>): List<String> {

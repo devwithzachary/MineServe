@@ -1001,6 +1001,19 @@ class DesktopEngineTest {
             kdOpen
         )
 
+        val kdSave = com.devwithzachary.mineserve.desktop.ui.tabs.buildKdialogCommand(
+            executable = "/usr/bin/kdialog",
+            title = "Export Backup .zip",
+            isSave = true,
+            startDir = "/home/test",
+            defaultFileName = "backup.zip",
+            extensions = listOf(".zip")
+        )
+        assertEquals(
+            listOf("/usr/bin/kdialog", "--title", "Export Backup .zip", "--getsavefilename", "/home/test/backup.zip", "*.zip"),
+            kdSave
+        )
+
         val zenSave = com.devwithzachary.mineserve.desktop.ui.tabs.buildZenityCommand(
             executable = "/usr/bin/zenity",
             title = "Export Backup .zip",
