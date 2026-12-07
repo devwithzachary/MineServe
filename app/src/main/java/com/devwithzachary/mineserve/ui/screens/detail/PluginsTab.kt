@@ -1,9 +1,11 @@
 package com.devwithzachary.mineserve.ui.screens.detail
 
+import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,6 +66,7 @@ import com.devwithzachary.mineserve.api.ModrinthApiClient
 import com.devwithzachary.mineserve.api.ModrinthProjectDetails
 import com.devwithzachary.mineserve.util.ContentUploadValidator
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
+import com.devwithzachary.mineserve.designsystem.components.MineServeRichText
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableMonoText
@@ -448,12 +452,48 @@ fun PluginsTab(
                         )
                     }
 
-                    if (!projectDetails?.body.isNullOrBlank()) {
-                        Text(
-                            text = projectDetails!!.body.take(600) + if (projectDetails!!.body.length > 600) "..." else "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    val richBody = projectDetails?.body?.trim().orEmpty()
+                    if (richBody.isNotBlank()) {
+                        Surface(
+                            shape = ShapeDefaults.Medium,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            MineServeRichText(
+                                rawText = richBody,
+                                onOpenUrl = { url ->
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                    }
+                                },
+                                modifier = Modifier.padding(12.dp),
+                                imageSlot = { imgUrl, alt, linkUrl ->
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(context)
+                                            .data(imgUrl)
+                                            .crossfade(true)
+                                            .build(),
+                                        contentDescription = alt.ifBlank { null },
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 180.dp)
+                                            .clip(ShapeDefaults.Small)
+                                            .then(
+                                                if (linkUrl != null) {
+                                                    Modifier.clickable {
+                                                        runCatching {
+                                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(linkUrl)))
+                                                        }
+                                                    }
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
