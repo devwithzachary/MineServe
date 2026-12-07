@@ -1,6 +1,7 @@
 package com.devwithzachary.mineserve.desktop.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -260,15 +262,20 @@ private fun <T> DesktopSubSectionBar(
     onSelect: (T) -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val maxLabelChars = items.maxOfOrNull { it.second.length } ?: 8
+    val minSegmentWidth = (maxLabelChars * 9 + 64).coerceAtLeast(120).dp
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(colorScheme.surface)
+                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SingleChoiceSegmentedButtonRow {
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier.widthIn(min = minSegmentWidth * items.size)
+            ) {
                 items.forEachIndexed { index, (item, label) ->
                     SegmentedButton(
                         selected = item == selected,
@@ -290,8 +297,7 @@ private fun <T> DesktopSubSectionBar(
                             text = label,
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = 10.dp)
+                            softWrap = false
                         )
                     }
                 }
