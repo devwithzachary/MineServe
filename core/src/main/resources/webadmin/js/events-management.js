@@ -126,11 +126,11 @@ function bindManagementEvents() {
       if ($("host-headless-toggle")) $("host-headless-toggle").checked = !!data.headlessModeEnabled;
       if ($("host-headless-status")) {
         $("host-headless-status").textContent = data.runningHeadless
-          ? `Currently running in Headless Mode on ${data.platformName || "Desktop"} (port ${data.webPort}).`
+          ? `Currently running in Web-Only Mode on ${data.platformName || "Desktop"} (port ${data.webPort}).`
           : `Currently running with Desktop GUI + Web Admin on ${data.platformName || "Desktop"} (port ${data.webPort}).`;
       }
       if ($("host-headless-cli")) {
-        $("host-headless-cli").textContent = `Headless: ${data.cliHeadlessCommand || "mineserve --headless"}\nForce GUI: ${data.cliGuiCommand || "mineserve --gui"}`;
+        $("host-headless-cli").textContent = `Web-Only: ${data.cliHeadlessCommand || "mineserve --headless"}\nForce GUI: ${data.cliGuiCommand || "mineserve --gui"}`;
         $("host-headless-cli").style.whiteSpace = "pre-wrap";
       }
       if ($("host-headless-hint")) {
@@ -154,7 +154,7 @@ function bindManagementEvents() {
           body: JSON.stringify({ headlessModeEnabled: enabled })
         });
         renderHostHeadless(data);
-        showToast(enabled ? "Headless Mode enabled for future launches" : "Headless Mode disabled; desktop GUI will open on launch");
+        showToast(enabled ? "Web-Only Mode enabled for future launches" : "Web-Only Mode disabled; desktop GUI will open on launch");
       } catch (err) {
         e.target.checked = !enabled;
         showToast(err.message, "error");
@@ -163,9 +163,9 @@ function bindManagementEvents() {
 
     $("host-headless-switch-btn")?.addEventListener("click", async () => {
       const ok = await showConfirmDialog({
-        title: "Switch to Headless Mode Now?",
-        message: "The desktop window will close while all running servers and this Web Admin panel stay online. You can reopen the GUI later with --gui or by turning Headless Mode off here.",
-        confirmText: "Switch to Headless"
+        title: "Switch to Web-Only Mode Now?",
+        message: "The desktop window will close while all running servers and this Web Admin panel stay online. You can reopen the GUI later with --gui or by turning Web-Only Mode off here.",
+        confirmText: "Switch to Web-Only"
       });
       if (!ok) return;
       try {
@@ -174,7 +174,7 @@ function bindManagementEvents() {
           body: JSON.stringify({ switchNow: true })
         });
         renderHostHeadless({ ...data, runningHeadless: true, canSwitchNow: false });
-        showToast("Desktop window closed; continuing in Headless Mode");
+        showToast("Desktop window closed; continuing in Web-Only Mode");
       } catch (err) {
         showToast(err.message, "error");
       }

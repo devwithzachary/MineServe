@@ -83,8 +83,8 @@ internal fun DesktopHeadlessSettingsSection(
     if (showSwitchConfirm) {
         MineServeDialog(
             onDismissRequest = { showSwitchConfirm = false },
-            title = "Switch to Headless Mode Now?",
-            confirmLabel = "Switch to Headless",
+            title = "Switch to Web-Only Mode Now?",
+            confirmLabel = "Switch to Web-Only",
             icon = Icons.Rounded.Terminal,
             onConfirm = {
                 showSwitchConfirm = false
@@ -103,7 +103,7 @@ internal fun DesktopHeadlessSettingsSection(
                     color = colorScheme.onSurface
                 )
                 Text(
-                    text = "Reopen later by launching with --gui or turning off Headless Mode in Web Admin -> App Settings.",
+                    text = "Reopen later by launching with --gui or turning off Web-Only Mode in Web Admin -> App Settings.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant
                 )
@@ -111,9 +111,9 @@ internal fun DesktopHeadlessSettingsSection(
         }
     }
 
-    MineServeSettingsGroup(title = "Headless Mode & Remote Admin") {
+    MineServeSettingsGroup(title = "Web-Only Mode & Remote Admin") {
         MineServePreferenceRow(
-            title = "Start in Headless Mode (No GUI Window)",
+            title = "Start in Web-Only Mode (No Desktop Window)",
             subtitle = "Keep Web Admin active without opening a desktop window on launch. Override any time with --gui.",
             checked = headlessEnabled,
             onCheckedChange = { enabled -> viewModel.setHeadlessModeEnabled(enabled) },
@@ -131,7 +131,7 @@ internal fun DesktopHeadlessSettingsSection(
                 ) {
                     Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Switch to Headless Now")
+                    Text("Switch to Web-Only Now")
                 }
             }
             FilledTonalButton(
@@ -222,7 +222,7 @@ internal fun DesktopHeadlessSettingsSection(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Headless: $cliHeadlessCommand",
+                            text = "Web-Only: $cliHeadlessCommand",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = monoFont,
                                 fontSize = 11.5.sp

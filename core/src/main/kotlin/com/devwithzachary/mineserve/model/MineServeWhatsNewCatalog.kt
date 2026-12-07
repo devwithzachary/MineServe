@@ -61,11 +61,11 @@ object MineServeWhatsNewCatalog {
         ),
         SharedWhatsNewFeature(
             badge = "Always-On Hosting",
-            title = "Persistent Headless Mode & Service Setup",
-            summary = "Desktop hosts now support a persistent Headless Mode toggle, live switching from the desktop window to headless mode without stopping running servers, --headless and --gui CLI flags, and copyable background service configs for Linux, macOS, and Windows.",
+            title = "Persistent Web-Only Mode & Service Setup",
+            summary = "Desktop hosts now support a persistent Web-Only Mode toggle, live switching from the desktop window to Web-Only Mode without stopping running servers, --headless and --gui CLI flags, and copyable background service configs for Linux, macOS, and Windows.",
             stepsToFind = listOf(
-                "Open App Settings -> Appearance & Web on Desktop or App Settings in the Web Admin panel to toggle Headless Mode.",
-                "Use Switch to Headless Now to close the window while keeping servers and the web panel running, or copy the OS service setup."
+                "Open App Settings -> Appearance & Web on Desktop or App Settings in the Web Admin panel to toggle Web-Only Mode.",
+                "Use Switch to Web-Only Now to close the window while keeping servers and the web panel running, or copy the OS service setup."
             ),
             iconKey = "desktop",
             platform = ChangelogPlatform.ALL

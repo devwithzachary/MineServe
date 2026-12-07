@@ -172,8 +172,8 @@ private fun printUsage() {
           mineserve [options]
 
         Options:
-          --headless                Run in headless daemon mode (Web Admin panel only, no GUI window)
-          --gui                     Force Desktop GUI window even if Headless Mode is enabled in settings
+          --headless                Run in Web-Only Mode (Web Admin panel only, no desktop window)
+          --gui                     Force Desktop GUI window even if Web-Only Mode is enabled in settings
           --verbose, -v             Print detailed HTTP, tunnel, and Minecraft server logs
           --port, -p <port>         Web Admin HTTP port (default: 8080)
           --bind, -b <host>         Bind address (default: 0.0.0.0)
@@ -233,7 +233,7 @@ fun main(args: Array<String>) {
     val envHeadless = if (requestedHeadless) false else GraphicsEnvironment.isHeadless()
     val runHeadless = resolveHeadlessMode(options, persistedHeadless, envHeadless)
     if (options.forceGui && envHeadless) {
-        System.err.println("Graphical display unavailable; falling back to Headless Mode.")
+        System.err.println("Graphical display unavailable; falling back to Web-Only Mode.")
     }
 
     val userRepository = UserRepository(paths.rootDir)
@@ -329,13 +329,13 @@ fun main(args: Array<String>) {
     val lanIp = DesktopHostTelemetry.getLocalIpAddress() ?: "127.0.0.1"
     val mem = DesktopHostTelemetry.getMemoryInfo()
     println("")
-    println("MineServe ${DesktopPlatform.shortName} Engine started (${if (runHeadless) "Headless Mode" else "Desktop GUI + Web Admin Mode"}${if (options.verbose) ", Verbose" else ""})")
+    println("MineServe ${DesktopPlatform.shortName} Engine started (${if (runHeadless) "Web-Only Mode" else "Desktop GUI + Web Admin Mode"}${if (options.verbose) ", Verbose" else ""})")
     println("  Host:      ${DesktopHostTelemetry.getHostDisplayName()} (${mem.totalMb} MB RAM)")
     println("  Data Dir:  ${paths.rootDir.absolutePath}")
     println("  Local URL: http://127.0.0.1:${webServer.actualPort}")
     println("  LAN URL:   http://$lanIp:${webServer.actualPort}")
     if (runHeadless) {
-        println("  Reopen GUI: Launch with --gui or turn off Headless Mode in Web Admin -> App Settings.")
+        println("  Reopen GUI: Launch with --gui or turn off Web-Only Mode in Web Admin -> App Settings.")
     }
     val webFw = DesktopFirewallChecker.checkInboundPort(webServer.actualPort, isUdp = false)
     if (webFw.isActive && !webFw.isPortConfirmedOpen && webFw.fixCommand != null) {
@@ -514,10 +514,10 @@ fun main(args: Array<String>) {
     if (switchToHeadless.get()) {
         webServer.runningHeadless = true
         println("")
-        println("[MineServe] Desktop GUI closed. Continuing in Headless Mode.")
+        println("[MineServe] Desktop GUI closed. Continuing in Web-Only Mode.")
         println("  Local URL: http://127.0.0.1:${webServer.actualPort}")
         println("  LAN URL:   http://$lanIp:${webServer.actualPort}")
-        println("  Reopen GUI: Launch with --gui or turn off Headless Mode in Web Admin -> App Settings.")
+        println("  Reopen GUI: Launch with --gui or turn off Web-Only Mode in Web Admin -> App Settings.")
         awaitHeadlessShutdown()
     }
 }
