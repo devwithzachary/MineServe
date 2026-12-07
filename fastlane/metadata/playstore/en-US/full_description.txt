@@ -35,7 +35,7 @@ ZERO-CONFIG MULTIPLAYER & OPTIONAL CLOUD
 - Optional MineServe Cloud add-on (6-digit email code sign-in, with Google Play subscriptions for Plus and Pro) for custom *.play.mineserve.app addresses, remote Web Admin access, and encrypted Cloudflare R2 backups
 
 MODRINTH BROWSER & SMART .MRPACK MODPACKS
-Search thousands of plugins and mods from Modrinth with 1-tap install, import Modrinth .mrpack modpacks or server .zip archives with automatic client-only mod filtering, or upload custom .jar files.
+Search thousands of plugins and mods from Modrinth with 1-tap install, import Modrinth .mrpack modpacks or server .zip archives with automatic client-only mod filtering, or upload custom .jar files with loader validation.
 
 WORLD, MAP & BACKUP TOOLS
 - Import/export .zip and .mcworld saves and reset Nether or End dimensions

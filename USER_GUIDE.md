@@ -1,6 +1,6 @@
 # MineServe User Guide
 
-Welcome to the complete **MineServe User Guide**. This guide covers installation, server creation, the 6-tab workspace, multiplayer networking, backups, automation, Web Remote Admin, CLI flags, diagnostics, and building from source across **Android**, **Linux**, **macOS (Beta)**, **Windows (Beta)**, and **Docker**.
+Welcome to the complete **MineServe User Guide**. This guide covers installation, server creation, the 6-tab workspace, multiplayer networking, backups, automation, Web Remote Admin, CLI flags, diagnostics, and building from source across **Android**, **Linux**, **macOS**, **Windows**, and **Docker**.
 
 ---
 
@@ -10,8 +10,8 @@ Welcome to the complete **MineServe User Guide**. This guide covers installation
 2. [Installation & Platform Setup](#2-installation--platform-setup)
    - [Android (100% Rootless)](#android-100-rootless)
    - [Linux (Desktop GUI & Headless)](#linux-desktop-gui--headless)
-   - [macOS Beta (Apple Silicon & Intel)](#macos-beta-apple-silicon--intel)
-   - [Windows Beta (x64)](#windows-beta-x64)
+   - [macOS (Apple Silicon & Intel)](#macos-apple-silicon--intel)
+   - [Windows (x64)](#windows-x64)
    - [Docker & Docker Compose](#docker--docker-compose)
 3. [Creating, Importing & Upgrading Servers](#3-creating-importing--upgrading-servers)
 4. [Unified 6-Tab Server Workspace](#4-unified-6-tab-server-workspace)
@@ -34,8 +34,8 @@ Welcome to the complete **MineServe User Guide**. This guide covers installation
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Android** (`arm64-v8a`, `x86_64`) | Stable | Rootless PRoot + Ubuntu 24.04 + PTY | App internal storage | Yes (native `x86_64`, QEMU on `arm64`) | Foreground Service + Tile + Widget | Android OS |
 | **Linux** (`x86_64`, `aarch64`) | Stable | Native `ProcessBuilder` | `~/.local/share/mineserve` | Yes (`bedrock_server`) | KDE/Wayland D-Bus SNI + `systemd` | `ufw`, `firewalld`, `nftables`, `iptables` |
-| **macOS** (`arm64`, `x64`) | Beta | Native `ProcessBuilder` | `~/Library/Application Support/MineServe` | Use Paper + GeyserMC | Native AWT Menu Bar + `launchd` `.plist` | `socketfilterfw` |
-| **Windows** (`x64`) | Beta | Native `ProcessBuilder` | `%APPDATA%\MineServe` | Yes (`bedrock_server.exe`) | System Tray + Startup `.bat` | Windows Defender (`netsh advfirewall`) |
+| **macOS** (`arm64`, `x64`) | Stable | Native `ProcessBuilder` | `~/Library/Application Support/MineServe` | Use Paper + GeyserMC | Native AWT Menu Bar + `launchd` `.plist` | `socketfilterfw` |
+| **Windows** (`x64`) | Stable | Native `ProcessBuilder` | `%APPDATA%\MineServe` | Yes (`bedrock_server.exe`) | System Tray + Startup `.bat` | Windows Defender (`netsh advfirewall`) |
 | **Docker** (`amd64`, `arm64`) | Stable | Headless Container | `/data` (Volume) | Yes (`bedrock_server`) | Container `--headless` | Host/Docker port mapping |
 
 ---
@@ -107,15 +107,15 @@ curl -fsSL https://mineserve.app/install.sh | bash -s -- --uninstall
 #### Linux Desktop Tips
 - **System Tray (KDE Plasma / Wayland & X11):** Closing the window while a server is running minimizes MineServe to the tray. Left-click restores the window; right-click opens quick actions.
 - **HiDPI Fractional Scaling:** Adjust UI scaling (`100%` to `175%`) in **App Settings -> Appearance & Host** if running on high-resolution Wayland displays.
-- **Custom Data & Java Directories:** Override Server Data and Java Runtimes directories in **App Settings -> Appearance & Host** (when no servers are running).
+- **Custom Data & Java Directories:** Override Server Data and Java Runtimes directories in **App Settings -> Appearance & Web** (when no servers are running).
 
 ---
 
-### macOS Beta (Apple Silicon & Intel)
+### macOS (Apple Silicon & Intel)
 
 1. Download `MineServe-<ver>-macos-arm64.dmg` (Apple Silicon) or `MineServe-<ver>-macos-x64.dmg` (Intel) from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases), or use the portable `.tar.gz`.
 2. Drag **MineServe.app** into `/Applications`.
-3. **Beta Gatekeeper Notice:** Beta `.dmg` builds are not yet Apple Developer ID notarized (scheduled for `v2.0.0`). If macOS warns *"Apple could not verify MineServe"*, either:
+3. **Gatekeeper Notice:** Open-source `.dmg` builds are currently unsigned. If macOS warns *"Apple could not verify MineServe"*, either:
    - Open **System Settings -> Privacy & Security -> Open Anyway**, or
    - Run in Terminal:
      ```bash
@@ -130,14 +130,14 @@ curl -fsSL https://mineserve.app/install.sh | bash -s -- --uninstall
 
 ---
 
-### Windows Beta (x64)
+### Windows (x64)
 
 1. Download from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases):
    - `MineServe-<ver>-windows-x64.msi` (recommended installer)
    - `MineServe-<ver>-windows-x64.exe` (installer executable)
    - `MineServe-<ver>-windows-x64-portable.zip` (portable launcher with `bin\mineserve.bat`)
-   - **Winget** (once `v1.9.0` stable is published): `winget install DevWithZachary.MineServe`
-2. **Beta SmartScreen Notice:** Beta installers are unsigned until SignPath Foundation CI signing is enabled in `v2.0.0`. Click **More info -> Run anyway** if Windows SmartScreen prompts.
+   - **Winget**: `winget install DevWithZachary.MineServe`
+2. **SmartScreen Notice:** Open-source Windows installers are currently unsigned. Click **More info -> Run anyway** if Windows Defender SmartScreen prompts.
 3. **Headless Mode on Windows:** Run `bin\mineserve.bat --headless` from the extracted portable `.zip` (or the installed binary with `--headless`).
 4. **Windows Defender Firewall:** When starting a server, MineServe checks `netsh advfirewall` rules and warns in the header if the server port is blocked for inbound LAN/WAN traffic.
 
@@ -273,6 +273,7 @@ Usage: mineserve [options]
 
 Options:
   --headless                 Run without the Desktop GUI (Web Remote Admin + CLI daemon mode)
+  --gui                      Force Desktop GUI launch even when Persistent Headless Mode is enabled
   --verbose, -v              Stream live Minecraft server console output directly to stdout
   --port <port>              Set the Web Remote Admin HTTP port (default: 8080)
   --bind <address>           Set the Web Remote Admin bind address (default: 0.0.0.0)

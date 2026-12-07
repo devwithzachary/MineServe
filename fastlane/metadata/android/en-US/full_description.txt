@@ -35,5 +35,5 @@ To run dedicated Minecraft servers on Android, MineServe connects to external se
 * Server Software: Official Mojang manifests/binaries, PaperMC, Purpur, Fabric, Forge, NeoForge, and BungeeCord builds.
 * Container Environment: Minimal Ubuntu rootfs and Adoptium OpenJDK runtimes (Java 8, 17, 21, 25).
 * Tunnel & Cloud Services: bore.pub, Playit.gg, or optional MineServe Cloud (api.mineserve.app & Cloudflare R2) when enabled.
-* Community Content: Modrinth REST APIs for plugins, mods, and modpacks, plus Minotar for player avatars.
+* Community Content: Modrinth REST APIs for plugins, mods, and modpacks, plus Minotar and mc-heads.net for player avatars.
 * Application Updates: Optional version checks against GitHub Releases API (disabled by default; configurable in Settings).

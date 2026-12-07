@@ -9,7 +9,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-10B981.svg?style=for-the-badge)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(Rootless)-38BDF8.svg?style=for-the-badge&logo=android&logoColor=white)](#android)
 [![Linux](https://img.shields.io/badge/Linux-Desktop%20%26%20Headless-FCC624.svg?style=for-the-badge&logo=linux&logoColor=black)](#linux-desktop--headless)
-[![macOS & Windows Beta](https://img.shields.io/badge/macOS%20%26%20Windows-Beta-A855F7.svg?style=for-the-badge)](#macos--windows-beta)
+[![macOS & Windows](https://img.shields.io/badge/macOS%20%26%20Windows-Desktop%20%26%20Headless-A855F7.svg?style=for-the-badge)](#macos--windows)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg?style=for-the-badge&logo=docker&logoColor=white)](#docker)
 
 [![Get it on Google Play](https://img.shields.io/badge/Google_Play-Download-34A853?style=for-the-badge&logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=com.devwithzachary.mineserve)
@@ -25,7 +25,7 @@
 
 ## What is MineServe?
 
-**MineServe** is a free, GPL-3.0 open-source Minecraft server manager that lets you download, configure, run, and manage dedicated **Java Edition, Bedrock, Modded, and Proxy servers** natively across **Android (100% rootless)**, **Linux**, **macOS (Beta)**, **Windows (Beta)**, and **Docker**.
+**MineServe** is a free, GPL-3.0 open-source Minecraft server manager that lets you download, configure, run, and manage dedicated **Java Edition, Bedrock, Modded, and Proxy servers** natively across **Android (100% rootless)**, **Linux**, **macOS**, **Windows**, and **Docker**.
 
 - **11 Server & Proxy Engines**: Paper, Purpur, Folia, Fabric, NeoForge, Forge, Mojang Vanilla, Bedrock Cross-Play (Paper + GeyserMC), Bedrock Dedicated Server, Velocity, and BungeeCord.
 - **Zero-Config Java & Modpacks**: Automatic isolated Adoptium OpenJDK (8, 17, 21, 25) provisioning, Modrinth browser, and `.mrpack` importer with automatic client-only mod filtering.
@@ -103,10 +103,10 @@ docker run -d --name mineserve \
 
 Retrieve the generated `admin` password from `docker logs mineserve` and open `http://localhost:8080`.
 
-### macOS & Windows (Beta)
+### macOS & Windows
 
-- **macOS (Apple Silicon & Intel):** Download `MineServe-<version>-macos-arm64.dmg` or `MineServe-<version>-macos-x64.dmg` from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases). (During Beta before Apple notarization in `v2.0.0`, allow via **System Settings -> Privacy & Security** or `xattr -dr com.apple.quarantine /Applications/MineServe.app`.)
-- **Windows (`x64`):** Download `MineServe-<version>-windows-x64.msi`, `.exe`, or portable `.zip` from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases).
+- **macOS (Apple Silicon & Intel):** Download `MineServe-<version>-macos-arm64.dmg` or `MineServe-<version>-macos-x64.dmg` from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases). (Unsigned open-source `.dmg` builds can be allowed via **System Settings -> Privacy & Security** or `xattr -dr com.apple.quarantine /Applications/MineServe.app`.)
+- **Windows (`x64`):** Download `MineServe-<version>-windows-x64.msi`, `.exe`, or portable `.zip` from [GitHub Releases](https://github.com/devwithzachary/MineServe/releases), or install via `winget install DevWithZachary.MineServe`.
 
 See [USER_GUIDE.md](USER_GUIDE.md) for headless CLI flags (`mineserve --headless`), firewall setup, WebDAV/Cloud sync, Proxy networks, and building from source.
 
@@ -115,7 +115,7 @@ See [USER_GUIDE.md](USER_GUIDE.md) for headless CLI flags (`mineserve --headless
 ## Documentation & Community
 
 - **[User Guide](USER_GUIDE.md)**: Complete platform setup, 6-tab workspace reference, CLI flags, diagnostics, and source build guide.
-- **[Roadmap](ROADMAP.md)**: Planned features for `v2.0.0` and beyond.
+- **[Roadmap](ROADMAP.md)**: Shipped milestones and planned features for `v2.1.0` and beyond.
 - **[Changelog](CHANGELOG.md)**: Full technical release history.
 - **[Website](https://mineserve.app)** & **[Discord Community](https://discord.gg/QdT9yCrKmV)**.
 - **License**: [GNU General Public License v3.0 (GPL-3.0)](LICENSE).

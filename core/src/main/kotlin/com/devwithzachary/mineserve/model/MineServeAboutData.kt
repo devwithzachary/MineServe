@@ -69,7 +69,7 @@ object MineServeAboutData {
      * Unified release version shared across Android, Linux Desktop, and Web Remote Admin.
      * Always kept in lockstep with `versionName` in `app/build.gradle.kts`.
      */
-    const val APP_VERSION = "2.0.0-BETA"
+    const val APP_VERSION = "2.0.0"
     const val VERSION_CODE = 20
 
     const val WEBSITE_URL = "https://mineserve.app"
@@ -270,10 +270,14 @@ object MineServeAboutData {
 
     val FULL_CHANGELOG_HISTORY: List<PlatformReleaseChangelog> = listOf(
         PlatformReleaseChangelog(
-            version = "v2.0.0-BETA",
-            date = "December 6, 2026",
+            version = "v2.0.0",
+            date = "December 7, 2026",
             initialExpanded = true,
             highlights = listOf(
+                PlatformChangelogHighlight(
+                    text = "Promoted macOS and Windows desktop builds from beta to stable releases alongside Android, Linux, Docker, and the web admin panel.",
+                    platform = ChangelogPlatform.ALL
+                ),
                 PlatformChangelogHighlight(
                     text = "Added persistent Headless Mode in desktop and web admin settings, live switching from desktop to headless without stopping running servers, a --gui override alongside --headless, and copyable background service setups for Linux, macOS, and Windows.",
                     platform = ChangelogPlatform.ALL
@@ -287,6 +291,10 @@ object MineServeAboutData {
                     platform = ChangelogPlatform.ALL
                 ),
                 PlatformChangelogHighlight(
+                    text = "Added claimed MineServe Cloud domain management, including listing, releasing, and clearing claimed subdomains from account settings.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
                     text = "Added upload validation for mods, plugins, and modpacks across Android, desktop, and the web admin panel to warn on mismatched server loaders, client-only mods, resource or shader packs, and datapacks.",
                     platform = ChangelogPlatform.ALL
                 ),
@@ -295,15 +303,23 @@ object MineServeAboutData {
                     platform = ChangelogPlatform.ALL
                 ),
                 PlatformChangelogHighlight(
+                    text = "Added player skin avatars in the Players tab and player action dialog, plus user password updates and access controls in web admin Users & Audit.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Updated the MineServe app icon to the Obsidian server-block mark across Android, desktop, the web admin panel, installers, and packaging, including Android monochrome and notification icons.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Rendered formatted Markdown and HTML descriptions with clickable links in Modrinth project details on desktop, unified desktop text inputs, and added native Linux file pickers.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
                     text = "Disabled native Bedrock Dedicated Server creation on macOS hosts where no macOS server binary is published, with guidance to use Paper + Geyser cross-play.",
                     platform = ChangelogPlatform.ALL
                 ),
                 PlatformChangelogHighlight(
-                    text = "Fixed the World Import & Export and Chunk Pruner sections disappearing on the desktop World & Map tab.",
-                    platform = ChangelogPlatform.ALL
-                ),
-                PlatformChangelogHighlight(
-                    text = "Fixed the web admin login form clearing the password field without signing in, desktop LAN IP detection picking virtual adapter addresses, and Modrinth plugin searches on Paper + Geyser servers.",
+                    text = "Fixed tunnel error reporting with detailed messages and one-click copy, Bedrock sharing tunnel options, World Import & Export visibility on desktop, web admin login, LAN IP detection, and Modrinth plugin search.",
                     platform = ChangelogPlatform.ALL
                 )
             )

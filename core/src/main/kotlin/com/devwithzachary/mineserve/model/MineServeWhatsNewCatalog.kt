@@ -64,7 +64,7 @@ object MineServeWhatsNewCatalog {
             title = "Persistent Headless Mode & Service Setup",
             summary = "Desktop hosts now support a persistent Headless Mode toggle, live switching from the desktop window to headless mode without stopping running servers, --headless and --gui CLI flags, and copyable background service configs for Linux, macOS, and Windows.",
             stepsToFind = listOf(
-                "Open App Settings -> Appearance & Host on Desktop or in the Web Admin panel to toggle Headless Mode.",
+                "Open App Settings -> Appearance & Web on Desktop or App Settings in the Web Admin panel to toggle Headless Mode.",
                 "Use Switch to Headless Now to close the window while keeping servers and the web panel running, or copy the OS service setup."
             ),
             iconKey = "desktop",
@@ -76,7 +76,7 @@ object MineServeWhatsNewCatalog {
             summary = "Desktop and the web admin panel now include cloud backup restore, download, and delete controls, all five scheduled task modes (interval, daily, every X days, weekly, and custom cron), backup retention limits, and TCP, UDP, or Both router port forwarding selection.",
             stepsToFind = listOf(
                 "Open Management -> Backups to manage Cloud Backups or set backup retention, or Management -> Automation for all five schedule types.",
-                "Open Management -> Network on Desktop to choose TCP, UDP, or Both for UPnP or NAT-PMP port forwarding."
+                "Open Management -> Settings on Desktop to choose TCP, UDP, or Both for UPnP or NAT-PMP port forwarding."
             ),
             iconKey = "web",
             platform = ChangelogPlatform.ALL

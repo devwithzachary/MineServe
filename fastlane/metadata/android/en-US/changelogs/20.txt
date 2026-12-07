@@ -1,8 +1,6 @@
-What's New:
-- Added pre-flight port conflict checks before starting a server with a quick port change option.
-- Added Bedrock and Geyser UDP relays for MineServe Cloud Pro, plus dual Java and Bedrock ports in Share Server.
-- Added mod, plugin, and modpack upload validation for wrong loaders and client-only files.
-- Added persistent Headless Mode on desktop.
-
-What's Fixed:
-- Fixed desktop World Import & Export, web admin login, LAN IP detection, and Modrinth searches.
+MineServe v2.0.0:
+- Stable macOS & Windows desktop releases alongside Android, Linux, Docker, and Web Admin.
+- New Obsidian server-block app icon and Android monochrome/notification icons.
+- Persistent Headless Mode, live desktop-to-headless switching, and OS service setup.
+- Bedrock Dedicated Server & Paper+Geyser UDP relay support for Cloud Pro, plus claimed domain management.
+- Pre-flight port conflict checks, mod/plugin upload validation, and rich Modrinth descriptions.

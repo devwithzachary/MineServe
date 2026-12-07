@@ -23,9 +23,9 @@ Binaries:
   https://github.com/devwithzachary/MineServe/releases/download/%v/MineServe-%v-release.apk
 
 Builds:
-  - versionName: 1.9.1
-    versionCode: 19
-    commit: d30e3e6623e26c68b0cb0187d314dc32e364f509
+  - versionName: 2.0.0
+    versionCode: 20
+    commit: 2.0.0
     subdir: app
     submodules: true
     sudo:
@@ -47,5 +47,5 @@ AllowedAPKSigningKeys: c532d763fd4ec838fa118005d9eb51ec13ce72167d2b0a1a8452ce36f
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.9.1
-CurrentVersionCode: 19
+CurrentVersion: 2.0.0
+CurrentVersionCode: 20
