@@ -970,4 +970,47 @@ class DesktopEngineTest {
         assertEquals("", com.devwithzachary.mineserve.model.getPlayerAvatarUrl("   ", null))
         assertEquals("", com.devwithzachary.mineserve.model.getPlayerAvatarFallbackUrl("   ", ""))
     }
+
+    @Test
+    fun `desktop file picker prefers kdialog on KDE and builds valid open and save commands`() {
+        assertEquals(
+            listOf(
+                com.devwithzachary.mineserve.desktop.ui.tabs.LinuxNativePickerKind.KDIALOG,
+                com.devwithzachary.mineserve.desktop.ui.tabs.LinuxNativePickerKind.ZENITY
+            ),
+            com.devwithzachary.mineserve.desktop.ui.tabs.preferredLinuxPickers("KDE")
+        )
+        assertEquals(
+            listOf(
+                com.devwithzachary.mineserve.desktop.ui.tabs.LinuxNativePickerKind.ZENITY,
+                com.devwithzachary.mineserve.desktop.ui.tabs.LinuxNativePickerKind.KDIALOG
+            ),
+            com.devwithzachary.mineserve.desktop.ui.tabs.preferredLinuxPickers("GNOME")
+        )
+
+        val kdOpen = com.devwithzachary.mineserve.desktop.ui.tabs.buildKdialogCommand(
+            executable = "/usr/bin/kdialog",
+            title = "Select Plugins .jar",
+            isSave = false,
+            startDir = "/home/test",
+            defaultFileName = "",
+            extensions = listOf("jar", ".zip")
+        )
+        assertEquals(
+            listOf("/usr/bin/kdialog", "--title", "Select Plugins .jar", "--getopenfilename", "/home/test", "*.jar *.zip"),
+            kdOpen
+        )
+
+        val zenSave = com.devwithzachary.mineserve.desktop.ui.tabs.buildZenityCommand(
+            executable = "/usr/bin/zenity",
+            title = "Export Backup .zip",
+            isSave = true,
+            startDir = "/home/test",
+            defaultFileName = "backup.zip",
+            extensions = listOf(".zip")
+        )
+        assertTrue(zenSave.contains("--save"))
+        assertTrue(zenSave.contains("--filename=/home/test/backup.zip"))
+        assertTrue(zenSave.contains("--file-filter=Supported files | *.zip"))
+    }
 }

@@ -45,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,7 @@ import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.PluginModEntry
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import java.io.File
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -89,6 +91,7 @@ fun DesktopPluginsTab(
     val opProgress by viewModel.operationProgress.collectAsState()
     val opStatus by viewModel.operationStatus.collectAsState()
     val pendingContentUpload by viewModel.pendingContentUpload.collectAsState()
+    val scope = rememberCoroutineScope()
 
     var installedFilter by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
@@ -202,9 +205,15 @@ fun DesktopPluginsTab(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(
                         onClick = {
-                            val jar = pickDesktopFile("Select $label .jar", ".jar")
-                            if (jar != null) {
-                                viewModel.requestImportPluginOrModFile(server, jar)
+                            scope.launch {
+                                val jar = pickDesktopFileAsync(
+                                    title = "Select $label .jar",
+                                    allowedExtensions = listOf(".jar", ".zip"),
+                                    enforceExtension = false
+                                )
+                                if (jar != null) {
+                                    viewModel.requestImportPluginOrModFile(server, jar)
+                                }
                             }
                         },
                         shape = ShapeDefaults.Small,
@@ -218,9 +227,15 @@ fun DesktopPluginsTab(
                     if (server.type.supportsMods) {
                         Button(
                             onClick = {
-                                val mrpack = pickDesktopFile("Select Modrinth .mrpack Modpack", ".mrpack")
-                                if (mrpack != null) {
-                                    viewModel.requestImportMrpackFile(mrpack)
+                                scope.launch {
+                                    val mrpack = pickDesktopFileAsync(
+                                        title = "Select Modrinth .mrpack Modpack",
+                                        allowedExtensions = listOf(".mrpack"),
+                                        enforceExtension = false
+                                    )
+                                    if (mrpack != null) {
+                                        viewModel.requestImportMrpackFile(mrpack)
+                                    }
                                 }
                             },
                             enabled = !opBusy,

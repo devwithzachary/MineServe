@@ -48,6 +48,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,10 +70,9 @@ import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
 import com.devwithzachary.mineserve.model.FileEntry
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.util.FileStorageUtils
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun DesktopFilesTab(
@@ -82,6 +82,7 @@ fun DesktopFilesTab(
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalMineServeColors.current
     val monoFont = LocalMineServeMonoFontFamily.current
+    val scope = rememberCoroutineScope()
 
     val currentPath by viewModel.currentFilePath.collectAsState()
     val entries by viewModel.directoryEntries.collectAsState()
@@ -198,12 +199,11 @@ fun DesktopFilesTab(
                     }
                     FilledTonalButton(
                         onClick = {
-                            val dialog = FileDialog(null as Frame?, "Upload File to /$currentPath", FileDialog.LOAD)
-                            dialog.isVisible = true
-                            val dir = dialog.directory
-                            val file = dialog.file
-                            if (dir != null && file != null) {
-                                viewModel.importServerFile(server.id, currentPath, File(dir, file))
+                            scope.launch {
+                                val picked = pickDesktopFileAsync("Upload File to /$currentPath")
+                                if (picked != null) {
+                                    viewModel.importServerFile(server.id, currentPath, picked)
+                                }
                             }
                         },
                         shape = ShapeDefaults.Small,

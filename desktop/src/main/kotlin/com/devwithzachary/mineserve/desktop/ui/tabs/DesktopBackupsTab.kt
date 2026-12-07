@@ -45,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +71,7 @@ import com.devwithzachary.mineserve.util.FileStorageUtils
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun DesktopBackupsTab(
@@ -82,6 +84,7 @@ fun DesktopBackupsTab(
     val cloudBackups by viewModel.cloudBackups.collectAsState()
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US) }
     val backupsDir = remember(server.id) { viewModel.serverRepository.getBackupsDirectory(server.id) }
+    val scope = rememberCoroutineScope()
 
     var pendingRestore by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
@@ -294,9 +297,11 @@ fun DesktopBackupsTab(
                                     }
                                     IconButton(
                                         onClick = {
-                                            val dest = pickDesktopSaveFile("Export Backup .zip", b.fileName, ".zip")
-                                            if (dest != null) {
-                                                viewModel.exportBackup(b.fileName, dest)
+                                            scope.launch {
+                                                val dest = pickDesktopSaveFileAsync("Export Backup .zip", b.fileName, ".zip")
+                                                if (dest != null) {
+                                                    viewModel.exportBackup(b.fileName, dest)
+                                                }
                                             }
                                         },
                                         modifier = Modifier.size(30.dp)
@@ -457,9 +462,11 @@ fun DesktopBackupsTab(
                                         }
                                         IconButton(
                                             onClick = {
-                                                val dest = pickDesktopSaveFile("Save Cloud Backup .zip", name, ".zip")
-                                                if (dest != null) {
-                                                    viewModel.downloadCloudBackupToFile(id, name, dest)
+                                                scope.launch {
+                                                    val dest = pickDesktopSaveFileAsync("Save Cloud Backup .zip", name, ".zip")
+                                                    if (dest != null) {
+                                                        viewModel.downloadCloudBackupToFile(id, name, dest)
+                                                    }
                                                 }
                                             },
                                             modifier = Modifier.size(30.dp)

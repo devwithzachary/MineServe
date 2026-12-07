@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,12 +64,11 @@ import com.devwithzachary.mineserve.designsystem.components.MineServeTableRow
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.ui.DesktopModal
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
-import java.awt.FileDialog
-import java.awt.Frame
-import java.io.File
+import com.devwithzachary.mineserve.desktop.ui.tabs.pickDesktopSaveFileAsync
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -76,6 +76,7 @@ internal fun UsersAndAuditModal(viewModel: DesktopViewModel) {
     val colorScheme = MaterialTheme.colorScheme
     val monoFont = LocalMineServeMonoFontFamily.current
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US) }
+    val scope = rememberCoroutineScope()
 
     val allServers by viewModel.serverRepository.servers.collectAsState()
     var activeTab by remember { mutableIntStateOf(0) } // 0: Users & Roles, 1: Audit Log
@@ -372,18 +373,19 @@ internal fun UsersAndAuditModal(viewModel: DesktopViewModel) {
                 )
                 FilledTonalButton(
                     onClick = {
-                        val dialog = FileDialog(null as Frame?, "Export Audit Log CSV", FileDialog.SAVE)
-                        dialog.file = "mineserve-audit-log-${System.currentTimeMillis()}.csv"
-                        dialog.isVisible = true
-                        val dir = dialog.directory
-                        val fileName = dialog.file
-                        if (dir != null && fileName != null) {
-                            runCatching {
-                                val targetFile = File(dir, fileName)
-                                targetFile.writeText(AuditLogCsvExporter.toCsv(filteredAudit))
-                                viewModel.showToast("Exported ${filteredAudit.size} audit entries to ${targetFile.name}")
-                            }.onFailure { err ->
-                                viewModel.showToast("CSV export failed: ${err.message}")
+                        scope.launch {
+                            val targetFile = pickDesktopSaveFileAsync(
+                                title = "Export Audit Log CSV",
+                                defaultFileName = "mineserve-audit-log-${System.currentTimeMillis()}.csv",
+                                extensionSuffix = ".csv"
+                            )
+                            if (targetFile != null) {
+                                runCatching {
+                                    targetFile.writeText(AuditLogCsvExporter.toCsv(filteredAudit))
+                                    viewModel.showToast("Exported ${filteredAudit.size} audit entries to ${targetFile.name}")
+                                }.onFailure { err ->
+                                    viewModel.showToast("CSV export failed: ${err.message}")
+                                }
                             }
                         }
                     },

@@ -39,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,10 +60,9 @@ import com.devwithzachary.mineserve.model.DimensionType
 import com.devwithzachary.mineserve.model.InhabitedTimeThreshold
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.util.FileStorageUtils
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -72,6 +72,7 @@ fun DesktopWorldTab(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val monoFont = LocalMineServeMonoFontFamily.current
+    val scope = rememberCoroutineScope()
 
     val dims by viewModel.worldDimensions.collectAsState()
     val regions by viewModel.regionFiles.collectAsState()
@@ -341,11 +342,14 @@ fun DesktopWorldTab(
                     ) {
                         Button(
                             onClick = {
-                                val dialog = FileDialog(null as Frame?, "Select World .zip or .mcworld Archive", FileDialog.LOAD)
-                                dialog.isVisible = true
-                                if (dialog.directory != null && dialog.file != null) {
-                                    val f = File(dialog.directory, dialog.file)
-                                    if (f.exists()) viewModel.importWorldArchive(f)
+                                scope.launch {
+                                    val picked = pickDesktopFileAsync(
+                                        title = "Select World .zip or .mcworld Archive",
+                                        allowedExtensions = listOf(".zip", ".mcworld")
+                                    )
+                                    if (picked != null) {
+                                        viewModel.importWorldArchive(picked)
+                                    }
                                 }
                             },
                             shape = ShapeDefaults.Medium
@@ -354,11 +358,15 @@ fun DesktopWorldTab(
                         }
                         FilledTonalButton(
                             onClick = {
-                                val dialog = FileDialog(null as Frame?, "Save World Export .zip", FileDialog.SAVE)
-                                dialog.file = "${server.name.replace(' ', '_')}_world.zip"
-                                dialog.isVisible = true
-                                if (dialog.directory != null && dialog.file != null) {
-                                    viewModel.exportWorldZip(File(dialog.directory, dialog.file))
+                                scope.launch {
+                                    val dest = pickDesktopSaveFileAsync(
+                                        title = "Save World Export .zip",
+                                        defaultFileName = "${server.name.replace(' ', '_')}_world.zip",
+                                        extensionSuffix = ".zip"
+                                    )
+                                    if (dest != null) {
+                                        viewModel.exportWorldZip(dest)
+                                    }
                                 }
                             },
                             shape = ShapeDefaults.Medium
