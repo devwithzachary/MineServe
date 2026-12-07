@@ -29,6 +29,7 @@ import com.devwithzachary.mineserve.model.MineServeAboutData
 import com.devwithzachary.mineserve.model.ServerStatus
 import java.awt.Frame
 import java.awt.GraphicsEnvironment
+import java.awt.Image
 import java.awt.image.BufferedImage
 import java.io.File
 import java.security.SecureRandom
@@ -497,7 +498,12 @@ fun main(args: Array<String>) {
                 composeWindowRef = window
                 window.minimumSize = java.awt.Dimension(1120, 720)
                 if (logoBufferedImage != null) {
-                    runCatching { window.iconImage = logoBufferedImage }
+                    runCatching {
+                        val iconVariants = listOf(16, 24, 32, 48, 64, 128, 256).map { size ->
+                            logoBufferedImage.getScaledInstance(size, size, Image.SCALE_SMOOTH)
+                        }
+                        window.iconImages = iconVariants
+                    }
                 }
                 onDispose {}
             }

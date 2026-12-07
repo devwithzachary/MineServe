@@ -1,4 +1,36 @@
-<?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/ic_notification"
-    android:inset="26%" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Top isometric diamond -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 256,92 L 395,172.2 L 256,252.4 L 117,172.2 Z" />
+    <!-- Left stepped cap band -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 114,177.2 L 253,257.4 L 253,311 L 234.5,300.3 L 234.5,277.3 L 206.5,261.1 L 206.5,277.5 L 187.6,266.6 L 187.6,240.4 L 135.5,210.3 L 135.5,233.3 L 114,220.9 Z" />
+    <!-- Right stepped cap band -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 259,257.4 L 398,177.2 L 398,220.9 L 376.5,233.3 L 376.5,213.6 L 324.4,243.7 L 324.4,266.6 L 305.5,277.5 L 305.5,257.9 L 277.5,274.1 L 277.5,297.1 L 259,311 Z" />
+    <!-- Left lower face with server bay cutouts -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M 114,227.5 L 141,243.1 L 141,220.1 L 182,243.8 L 182,270.0 L 212,287.3 L 212,270.9 L 229,280.7 L 229,303.7 L 253,317.5 L 253,418.2 L 114,338 Z M 132.4,267.5 L 237.5,328.2 L 237.5,351.9 L 132.4,291.3 Z M 132.4,308.5 L 237.5,369.2 L 237.5,392.9 L 132.4,332.3 Z" />
+    <!-- Left status LED -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 219.1,317.5 A 7.5,7.5 0 1,0 219.1,332.5 A 7.5,7.5 0 1,0 219.1,317.5 Z" />
+    <!-- Right lower face with server bay cutouts -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M 259,317.5 L 283,303.7 L 283,277.4 L 300,267.6 L 300,287.3 L 330,270.0 L 330,247.1 L 371,223.4 L 371,243.1 L 398,227.5 L 398,338 L 259,418.2 Z M 274.5,328.2 L 379.6,267.5 L 379.6,291.3 L 274.5,351.9 Z M 274.5,369.2 L 379.6,308.5 L 379.6,332.3 L 274.5,392.9 Z" />
+    <!-- Right status LED -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 361.1,319.1 A 7.5,7.5 0 1,0 361.1,334.1 A 7.5,7.5 0 1,0 361.1,319.1 Z" />
+</vector>
