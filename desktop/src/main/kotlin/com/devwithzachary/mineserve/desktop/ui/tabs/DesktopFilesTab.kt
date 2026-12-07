@@ -38,7 +38,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
@@ -239,11 +239,10 @@ fun DesktopFilesTab(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = newItemName,
                     onValueChange = { newItemName = it },
-                    placeholder = { Text("New file or folder name...", style = MaterialTheme.typography.bodySmall) },
-                    singleLine = true,
+                    placeholder = "New file or folder name...",
                     modifier = Modifier.weight(1f)
                 )
                 FilledTonalButton(
@@ -253,7 +252,9 @@ fun DesktopFilesTab(
                             newItemName = ""
                         }
                     },
-                    shape = ShapeDefaults.Small
+                    shape = ShapeDefaults.Small,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier.height(40.dp)
                 ) {
                     Icon(Icons.Rounded.NoteAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -266,7 +267,9 @@ fun DesktopFilesTab(
                             newItemName = ""
                         }
                     },
-                    shape = ShapeDefaults.Small
+                    shape = ShapeDefaults.Small,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier.height(40.dp)
                 ) {
                     Icon(Icons.Rounded.CreateNewFolder, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -281,11 +284,10 @@ fun DesktopFilesTab(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = renameText,
                         onValueChange = { renameText = it },
-                        label = { Text("Rename $renameTarget") },
-                        singleLine = true,
+                        placeholder = "Rename $renameTarget...",
                         modifier = Modifier.weight(1f)
                     )
                     Button(
@@ -296,11 +298,16 @@ fun DesktopFilesTab(
                                 renameTarget = null
                             }
                         },
-                        shape = ShapeDefaults.Small
+                        shape = ShapeDefaults.Small,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                        modifier = Modifier.height(40.dp)
                     ) {
                         Text("Apply")
                     }
-                    TextButton(onClick = { renameTarget = null }) {
+                    TextButton(
+                        onClick = { renameTarget = null },
+                        modifier = Modifier.height(40.dp)
+                    ) {
                         Text("Cancel")
                     }
                 }
