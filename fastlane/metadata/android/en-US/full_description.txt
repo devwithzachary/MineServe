@@ -19,7 +19,7 @@ Key Features:
 
 * Isolated Java Runtimes: Automatically downloads OpenJDK 8, 17, 21, and 25 with resumable downloads and local .jar / .tar.gz imports.
 
-* Multi-User Web Remote Admin (:8080): Manage live SSE console logs, browser file editor (drag-and-drop upload and .zip extraction), RBAC team accounts (Owner, Admin, Moderator, Viewer), Audit Log with CSV export, players, backups, plugins/mods, world tools, Squaremap live map, and performance charts.
+* Multi-User Web Remote Admin: Manage live SSE console logs, browser file editor (drag-and-drop upload and .zip extraction), RBAC team accounts (Owner, Admin, Moderator, Viewer), Audit Log with CSV export, players, backups, plugins/mods, world tools, Squaremap live map, and performance charts.
 
 * Zero-Config Multiplayer Networking:
   - UPnP & NAT-PMP automatic router port forwarding.

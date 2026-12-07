@@ -47,7 +47,7 @@
 
 ## Screenshots
 
-### Desktop Studio & Headless WebUI (:8080)
+### Desktop Studio & Web Admin
 
 <p align="center">
   <img src="docs/screenshots/desktop.png" width="49%" alt="MineServe Desktop Studio" />
