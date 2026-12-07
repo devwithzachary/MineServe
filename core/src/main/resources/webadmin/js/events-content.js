@@ -253,6 +253,10 @@ function bindContentEvents() {
     $("tunnel-start-btn").addEventListener("click", () => sendTunnelAction("start"));
     $("tunnel-stop-btn").addEventListener("click", () => sendTunnelAction("stop"));
     $("tunnel-save-btn").addEventListener("click", () => sendTunnelAction("save"));
+    $("tunnel-copy-error-btn")?.addEventListener("click", () => {
+      const errMsg = $("tunnel-copy-error-btn")?.dataset?.error || "";
+      copyTextToClipboard(errMsg, "tunnel error");
+    });
 
     const sendPfAction = async (action) => {
       if (!state.selectedServerId) return;

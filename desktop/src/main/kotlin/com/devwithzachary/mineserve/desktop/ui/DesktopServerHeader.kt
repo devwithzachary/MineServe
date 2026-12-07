@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.People
@@ -478,6 +479,65 @@ fun DesktopServerHeader(
                     onDismiss = { showShareDialog = false },
                     localBedrockPort = localBedrockPort
                 )
+            }
+
+            val errTunnelState = tunnelState as? DesktopTunnelState.Error
+            if (errTunnelState != null) {
+                Surface(
+                    shape = ShapeDefaults.Medium,
+                    color = colorScheme.errorContainer,
+                    contentColor = colorScheme.onErrorContainer,
+                    border = null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Warning,
+                            contentDescription = null,
+                            tint = colorScheme.error,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Tunnel Error: ${errTunnelState.errorMessage}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { viewModel.copyToClipboard(errTunnelState.errorMessage, "Copied tunnel error") },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = null,
+                                tint = colorScheme.onErrorContainer,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Copy", style = MaterialTheme.typography.labelSmall, color = colorScheme.onErrorContainer)
+                        }
+                        FilledTonalButton(
+                            onClick = { viewModel.networkManager.startTunnel(server) },
+                            shape = ShapeDefaults.Small,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Text("Retry", style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(
+                            onClick = { viewModel.networkManager.stopTunnel(server.id) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Text("Dismiss", style = MaterialTheme.typography.labelSmall, color = colorScheme.onErrorContainer)
+                        }
+                    }
+                }
             }
 
             // Firewall Warning Banner if active and no tunnel is connected

@@ -205,6 +205,10 @@ function bindCoreEvents() {
       const addr = $("btn-copy-local-addr")?.dataset?.addr || "";
       copyTextToClipboard(addr, "LAN address");
     });
+    $("btn-copy-tunnel-error")?.addEventListener("click", () => {
+      const errMsg = $("btn-copy-tunnel-error")?.dataset?.error || "";
+      copyTextToClipboard(errMsg, "tunnel error");
+    });
     $("btn-open-network-tab")?.addEventListener("click", () => {
       setActiveTab("management", "settings");
     });

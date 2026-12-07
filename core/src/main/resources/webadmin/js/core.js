@@ -672,6 +672,7 @@ function renderConnectionStrip(net) {
   const pubBtn = $("btn-copy-public-addr");
   const pubAddr = $("net-public-addr");
   const note = $("net-public-note");
+  const copyErrBtn = $("btn-copy-tunnel-error");
   const localLabel = $("net-local-label");
   const localAddr = $("net-local-addr");
   const copyLocalBtn = $("btn-copy-local-addr");
@@ -687,6 +688,13 @@ function renderConnectionStrip(net) {
   pubAddr.textContent = publicAddress;
   pubAddr.classList.toggle("hidden", !publicAddress);
   pubBtn.dataset.addr = publicAddress;
+
+  if (copyErrBtn) {
+    copyErrBtn.classList.toggle("hidden", tunnelStatus !== "error" || !!publicAddress);
+    copyErrBtn.dataset.error = tunnelStatus === "error" && !publicAddress
+      ? (net.tunnelMessage || "Tunnel connection failed")
+      : "";
+  }
 
   if (publicAddress) {
     pubBtn.className = "m3-chip m3-chip--tertiary net-chip-btn";

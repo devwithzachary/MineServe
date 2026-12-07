@@ -357,16 +357,22 @@ async function loadNetwork(syncForm = true) {
       updateTunnelProviderFields();
     }
 
+    const copyErrBtn = $("tunnel-copy-error-btn");
     if (ts.status === "connected") {
       $("tunnel-status-text").textContent = ts.panelUrl
         ? `Connected: ${ts.fullAddress} | Panel: ${ts.panelUrl}`
         : `Connected: ${ts.fullAddress}`;
+      if (copyErrBtn) { copyErrBtn.classList.add("hidden"); copyErrBtn.dataset.error = ""; }
     } else if (ts.status === "connecting") {
       $("tunnel-status-text").textContent = ts.claimUrl ? `Connecting (Claim: ${ts.claimUrl})` : (ts.message || "Connecting...");
+      if (copyErrBtn) { copyErrBtn.classList.add("hidden"); copyErrBtn.dataset.error = ""; }
     } else if (ts.status === "error") {
-      $("tunnel-status-text").textContent = `Error: ${ts.errorMessage}`;
+      const errMsg = ts.errorMessage || "Tunnel connection failed";
+      $("tunnel-status-text").textContent = `Error: ${errMsg}`;
+      if (copyErrBtn) { copyErrBtn.classList.remove("hidden"); copyErrBtn.dataset.error = errMsg; }
     } else {
       $("tunnel-status-text").textContent = "Disconnected";
+      if (copyErrBtn) { copyErrBtn.classList.add("hidden"); copyErrBtn.dataset.error = ""; }
     }
 
     const pc = n.portForwardConfig || {};

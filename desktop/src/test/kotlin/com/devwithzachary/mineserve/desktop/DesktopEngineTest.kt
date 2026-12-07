@@ -1027,4 +1027,28 @@ class DesktopEngineTest {
             tempRoot.deleteRecursively()
         }
     }
+
+    @Test
+    fun `bore connection error formatter produces clear user messages`() {
+        val dns = DesktopNetworkManager.formatBoreConnectionError(
+            "bore.pub",
+            7835,
+            java.net.UnknownHostException("bore.pub")
+        )
+        assertTrue(dns.contains("Could not resolve bore.pub"))
+
+        val timeout = DesktopNetworkManager.formatBoreConnectionError(
+            "bore.pub",
+            7835,
+            java.net.SocketTimeoutException("connect timed out")
+        )
+        assertTrue(timeout.contains("Timed out connecting to bore.pub:7835"))
+
+        val refused = DesktopNetworkManager.formatBoreConnectionError(
+            "127.0.0.1",
+            7835,
+            java.net.ConnectException("Connection refused")
+        )
+        assertTrue(refused.contains("Connection refused by 127.0.0.1:7835"))
+    }
 }

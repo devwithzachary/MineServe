@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.QrCode2
@@ -46,7 +47,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeQrCode
 import com.devwithzachary.mineserve.designsystem.components.NetworkAddressChip
@@ -72,6 +75,7 @@ fun ServerShareDialog(
     }
 ) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalMineServeColors.current
     val isCrossPlay = server.type == ServerType.BEDROCK_GEYSER
@@ -345,6 +349,52 @@ fun ServerShareDialog(
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = extended.warning
                                     )
+                                }
+                            }
+                        }
+
+                        is TunnelState.Error -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = "Public Tunnel Failed",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = colorScheme.error
+                                )
+                                Text(
+                                    text = tunnelState.errorMessage,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                                Button(
+                                    onClick = onEnableTunnel,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colorScheme.primary,
+                                        contentColor = colorScheme.onPrimary
+                                    ),
+                                    shape = ShapeDefaults.Medium,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Rounded.Public, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Retry Public Tunnel")
+                                }
+                                FilledTonalButton(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(tunnelState.errorMessage))
+                                        Toast.makeText(context, "Copied tunnel error", Toast.LENGTH_SHORT).show()
+                                    },
+                                    shape = ShapeDefaults.Medium,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Copy Error")
                                 }
                             }
                         }

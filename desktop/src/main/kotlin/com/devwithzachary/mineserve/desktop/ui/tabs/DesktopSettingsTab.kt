@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Lan
@@ -43,6 +46,7 @@ import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -256,6 +260,107 @@ fun DesktopSettingsTab(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    when (val ts = tunnelState) {
+                        is DesktopTunnelState.Error -> {
+                            Surface(
+                                shape = ShapeDefaults.Small,
+                                color = colorScheme.errorContainer,
+                                contentColor = colorScheme.onErrorContainer,
+                                border = null,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Warning,
+                                        contentDescription = null,
+                                        tint = colorScheme.error,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Tunnel failed: ${ts.errorMessage}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorScheme.onErrorContainer,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        onClick = { viewModel.copyToClipboard(ts.errorMessage, "Copied tunnel error") },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.ContentCopy,
+                                            contentDescription = null,
+                                            tint = colorScheme.onErrorContainer,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Copy", style = MaterialTheme.typography.labelSmall, color = colorScheme.onErrorContainer)
+                                    }
+                                }
+                            }
+                        }
+                        is DesktopTunnelState.Connected -> {
+                            val endpointLabel = ts.bedrockPort?.takeIf { it > 0 && server.type == ServerType.BEDROCK_GEYSER }
+                                ?.let { "${ts.fullAddress} (Bedrock UDP: $it)" } ?: ts.fullAddress
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Public,
+                                    contentDescription = null,
+                                    tint = colorScheme.tertiary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Connected: $endpointLabel",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                                    color = colorScheme.tertiary
+                                )
+                            }
+                        }
+                        is DesktopTunnelState.Connecting -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Public,
+                                    contentDescription = null,
+                                    tint = extended.warning,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = ts.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = extended.warning
+                                )
+                            }
+                        }
+                        DesktopTunnelState.Disconnected -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Public,
+                                    contentDescription = null,
+                                    tint = colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Disconnected",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -428,7 +533,10 @@ fun DesktopSettingsTab(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                    if (tunnelState is DesktopTunnelState.Connected || tunnelState is DesktopTunnelState.Connecting) {
+                    if (tunnelState is DesktopTunnelState.Connected ||
+                        tunnelState is DesktopTunnelState.Connecting ||
+                        tunnelState is DesktopTunnelState.Error
+                    ) {
                         FilledTonalButton(
                             onClick = { viewModel.networkManager.stopTunnel(server.id) },
                             shape = ShapeDefaults.Medium,
@@ -437,7 +545,7 @@ fun DesktopSettingsTab(
                                 contentColor = colorScheme.onErrorContainer
                             )
                         ) {
-                            Text("Stop Tunnel")
+                            Text(if (tunnelState is DesktopTunnelState.Error) "Dismiss" else "Stop Tunnel")
                         }
                     }
                     Button(

@@ -17,9 +17,12 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
+import java.net.ConnectException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
@@ -69,6 +72,18 @@ class DesktopNetworkManager(
         private val ANSI_REGEX = Regex("\u001B\\[[0-9;]*[a-zA-Z]")
         private val CLAIM_URL_REGEX = Regex("""https://playit\.gg/claim/[a-zA-Z0-9_-]+""")
         private val PLAYIT_ADDR_REGEX = Regex("""\b([a-zA-Z0-9_.-]+\.(?:ply\.gg|joinmc\.link|playit\.gg)(?::\d+)?)\b""", RegexOption.IGNORE_CASE)
+
+        internal fun formatBoreConnectionError(relayHost: String, relayPort: Int, error: Throwable): String {
+            return when (error) {
+                is UnknownHostException -> "Could not resolve $relayHost. Check your internet connection or relay host."
+                is SocketTimeoutException -> "Timed out connecting to $relayHost:$relayPort. The relay may be unreachable or blocked by a firewall."
+                is ConnectException -> "Connection refused by $relayHost:$relayPort."
+                else -> {
+                    val detail = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+                    "Could not connect to $relayHost:$relayPort: $detail"
+                }
+            }
+        }
     }
 
     private data class ActiveTunnel(
@@ -273,6 +288,7 @@ class DesktopNetworkManager(
         onSocket: (Socket?) -> Unit
     ) {
         var retryMs = 2000L
+        var everConnected = false
         while (scope.isActive && !stopped.get()) {
             var socket: Socket? = null
             try {
@@ -302,6 +318,7 @@ class DesktopNetworkManager(
                 val assignedPort = respJson.getInt("Hello")
                 val fullAddress = displayHostname?.takeIf { it.isNotBlank() } ?: "$relayHost:$assignedPort"
                 retryMs = 2000L
+                everConnected = true
 
                 CoreLog.i(TAG, "[Bore] Tunnel active at $fullAddress -> 127.0.0.1:$localPort")
                 if (updateState) {
@@ -327,10 +344,12 @@ class DesktopNetworkManager(
                 break
             } catch (e: Exception) {
                 if (stopped.get()) break
-                CoreLog.w(TAG, "[Bore] Tunnel error: ${e.message}")
+                val friendly = formatBoreConnectionError(relayHost, relayPort, e)
+                CoreLog.w(TAG, "[Bore] Tunnel error: $friendly")
                 if (updateState) {
-                    tunnelStates[serverId] = DesktopTunnelState.Error(e.message ?: "Bore connection failed")
+                    tunnelStates[serverId] = DesktopTunnelState.Error(friendly)
                 }
+                if (!everConnected) break
             } finally {
                 runCatching { socket?.close() }
                 onSocket(null)

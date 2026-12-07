@@ -184,6 +184,7 @@
           </button>
 
           <span id="net-public-note" class="connection-note"></span>
+          <button id="btn-copy-tunnel-error" class="btn btn-ghost btn-sm hidden" type="button" title="Copy tunnel error">Copy Error</button>
         </div>
       </header>
 
@@ -836,7 +837,10 @@
                   <svg class="ms-icon ms-icon--tertiary" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22"/></svg>
                   <h3>Public Multiplayer Tunnel</h3>
                 </div>
-                <p id="tunnel-status-text" class="player-sub">Disconnected</p>
+                <div class="inline-form" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <p id="tunnel-status-text" class="player-sub" style="margin:0;">Disconnected</p>
+                  <button id="tunnel-copy-error-btn" class="btn btn-ghost btn-sm hidden" type="button">Copy Error</button>
+                </div>
                 <div class="form-grid">
                   <div class="form-group">
                     <label for="net-tunnel-provider">Provider</label>

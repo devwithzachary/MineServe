@@ -333,6 +333,54 @@ private fun PublicShareTab(
                 }
             }
         }
+        tunnelState is DesktopTunnelState.Error -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Warning,
+                    contentDescription = null,
+                    tint = colorScheme.error,
+                    modifier = Modifier.size(36.dp)
+                )
+                Text(
+                    text = "Public Tunnel Failed",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colorScheme.error
+                )
+                Text(
+                    text = tunnelState.errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = onEnableTunnel,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colorScheme.primary,
+                        contentColor = colorScheme.onPrimary
+                    ),
+                    shape = ShapeDefaults.Medium,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Public, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Retry Public Tunnel")
+                }
+                FilledTonalButton(
+                    onClick = { onCopy(tunnelState.errorMessage, "Copied tunnel error") },
+                    shape = ShapeDefaults.Medium,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Copy Error")
+                }
+            }
+        }
         else -> {
             Column(
                 modifier = Modifier
