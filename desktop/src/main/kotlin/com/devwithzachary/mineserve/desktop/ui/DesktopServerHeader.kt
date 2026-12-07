@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.People
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MetricTelemetryTile
+import com.devwithzachary.mineserve.designsystem.components.MineServePortConflictDialog
 import com.devwithzachary.mineserve.designsystem.components.NetworkAddressChip
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
@@ -71,6 +73,7 @@ import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerMetrics
 import com.devwithzachary.mineserve.model.ServerStatus
 import com.devwithzachary.mineserve.model.ServerType
+import com.devwithzachary.mineserve.net.tunnel.CloudTunnelProtocolHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -90,6 +93,7 @@ fun DesktopServerHeader(
     val extended = LocalMineServeColors.current
     val tunnelState by viewModel.tunnelState.collectAsState()
     val portForwardState by viewModel.portForwardState.collectAsState()
+    val pendingPortConflict by viewModel.pendingPortConflict.collectAsState()
     val isRunning = status == ServerStatus.RUNNING || status == ServerStatus.STARTING
     var showShareDialog by remember(server.id) { mutableStateOf(false) }
     var localIp by remember { mutableStateOf("127.0.0.1") }
@@ -196,7 +200,7 @@ fun DesktopServerHeader(
                     }
 
                     Button(
-                        onClick = { viewModel.processManager.startServer(server) },
+                        onClick = { viewModel.requestStartServer(server) },
                         enabled = !isRunning && status != ServerStatus.STOPPING,
                         shape = ShapeDefaults.Medium,
                         colors = ButtonDefaults.buttonColors(
@@ -458,6 +462,12 @@ fun DesktopServerHeader(
             }
 
             if (showShareDialog) {
+                val localBedrockPort = remember(server.id, server.port, server.type) {
+                    CloudTunnelProtocolHelper.resolveLocalBedrockPort(
+                        server,
+                        viewModel.serverRepository.getServerDirectory(server.id)
+                    )
+                }
                 DesktopServerShareDialog(
                     server = server,
                     localIp = localIp,
@@ -466,8 +476,68 @@ fun DesktopServerHeader(
                     onCopy = { text, message -> viewModel.copyToClipboard(text, message) },
                     onOpenUrl = { url -> viewModel.openUrlInBrowser(url) },
                     onEnableTunnel = { viewModel.networkManager.startTunnel(server) },
-                    onDismiss = { showShareDialog = false }
+                    onDismiss = { showShareDialog = false },
+                    localBedrockPort = localBedrockPort
                 )
+            }
+
+            val errTunnelState = tunnelState as? DesktopTunnelState.Error
+            if (errTunnelState != null) {
+                Surface(
+                    shape = ShapeDefaults.Medium,
+                    color = colorScheme.errorContainer,
+                    contentColor = colorScheme.onErrorContainer,
+                    border = null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Warning,
+                            contentDescription = null,
+                            tint = colorScheme.error,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Tunnel Error: ${errTunnelState.errorMessage}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { viewModel.copyToClipboard(errTunnelState.errorMessage, "Copied tunnel error") },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = null,
+                                tint = colorScheme.onErrorContainer,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Copy", style = MaterialTheme.typography.labelSmall, color = colorScheme.onErrorContainer)
+                        }
+                        FilledTonalButton(
+                            onClick = { viewModel.networkManager.startTunnel(server) },
+                            shape = ShapeDefaults.Small,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Text("Retry", style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(
+                            onClick = { viewModel.networkManager.stopTunnel(server.id) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Text("Dismiss", style = MaterialTheme.typography.labelSmall, color = colorScheme.onErrorContainer)
+                        }
+                    }
+                }
             }
 
             // Firewall Warning Banner if active and no tunnel is connected
@@ -605,5 +675,18 @@ fun DesktopServerHeader(
                 )
             }
         }
+    }
+
+    pendingPortConflict?.takeIf { it.serverId == server.id }?.let { conflict ->
+        MineServePortConflictDialog(
+            serverName = conflict.serverName,
+            currentPort = conflict.port,
+            protocolLabel = conflict.protocolLabel,
+            conflictMessage = conflict.message,
+            suggestedPort = conflict.suggestedPort,
+            onDismiss = { viewModel.dismissPortConflict() },
+            onChangePortAndStart = { newPort -> viewModel.changePortAndStart(conflict.serverId, newPort) },
+            onStartAnyway = { viewModel.forceStartFromPortConflict(conflict.serverId) }
+        )
     }
 }

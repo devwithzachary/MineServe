@@ -3,6 +3,7 @@ package com.devwithzachary.mineserve.ui.screens.detail
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -21,10 +22,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.R
 import com.devwithzachary.mineserve.designsystem.components.ConsoleTerminalPane
+import com.devwithzachary.mineserve.designsystem.components.MineServeMacroBar
+import com.devwithzachary.mineserve.designsystem.components.MineServeMacroEditorDialog
+import com.devwithzachary.mineserve.designsystem.components.MineServeMacroUiItem
 import com.devwithzachary.mineserve.engine.TerminalEmulator
+import com.devwithzachary.mineserve.model.ConsoleMacro
 import com.devwithzachary.mineserve.repository.ConsolePreferences
-import com.devwithzachary.mineserve.ui.components.CommandAutoCompleteRibbon
-import com.devwithzachary.mineserve.ui.components.CustomMacroBar
+import com.devwithzachary.mineserve.util.MinecraftCommandRegistry
 
 @Composable
 fun ConsoleTab(
@@ -32,7 +36,8 @@ fun ConsoleTab(
     refreshTrigger: Long,
     onSendCommand: (String) -> Unit,
     @Suppress("UNUSED_PARAMETER") onResizeTerminal: (Int, Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onlinePlayers: List<String> = emptyList()
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
@@ -53,10 +58,30 @@ fun ConsoleTab(
 
     val consolePrefs = remember { ConsolePreferences(context) }
     var macros by remember { mutableStateOf(consolePrefs.getMacros()) }
+    var showMacroEditor by remember { mutableStateOf(false) }
     var commandText by remember { mutableStateOf("") }
 
     val logLines = remember(emulator, refreshTrigger) {
         emulator.getRecentLines(maxLines = 500)
+    }
+    val commandSuggestions = remember(commandText, onlinePlayers) {
+        MinecraftCommandRegistry.getSuggestions(commandText, onlinePlayers)
+    }
+
+    if (showMacroEditor) {
+        MineServeMacroEditorDialog(
+            macros = macros.map { MineServeMacroUiItem(it.id, it.label, it.command, it.autoExecute) },
+            onSave = { updated ->
+                val domainMacros = updated.map { ConsoleMacro(it.id, it.label, it.command, it.autoExecute) }
+                macros = domainMacros
+                consolePrefs.saveMacros(domainMacros)
+            },
+            onResetDefaults = {
+                macros = consolePrefs.resetMacrosToDefaults()
+                showMacroEditor = false
+            },
+            onDismiss = { showMacroEditor = false }
+        )
     }
 
     Column(
@@ -65,36 +90,6 @@ fun ConsoleTab(
             .background(colorScheme.surface)
             .imePadding()
     ) {
-        // Horizontally scrollable M3 SuggestionChip quick-action bar
-        CustomMacroBar(
-            macros = macros,
-            onMacroClicked = { macro ->
-                if (macro.autoExecute) {
-                    onSendCommand(macro.command)
-                    consolePrefs.addCommandToHistory(macro.command)
-                } else {
-                    commandText = macro.command
-                }
-            },
-            onSaveMacros = { updated ->
-                macros = updated
-                consolePrefs.saveMacros(updated)
-            },
-            onResetDefaults = {
-                macros = consolePrefs.resetMacrosToDefaults()
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp, bottom = 6.dp)
-        )
-
-        CommandAutoCompleteRibbon(
-            commandText = commandText,
-            onSuggestionSelected = { completedText ->
-                commandText = completedText
-            }
-        )
-
         ConsoleTerminalPane(
             lines = logLines,
             commandInput = commandText,
@@ -108,11 +103,30 @@ fun ConsoleTab(
                 }
             },
             commandPlaceholder = stringResource(R.string.console_input_placeholder),
+            macroBarContent = {
+                MineServeMacroBar(
+                    macros = macros.map { MineServeMacroUiItem(it.id, it.label, it.command, it.autoExecute) },
+                    onMacroClick = { clicked ->
+                        val macro = macros.firstOrNull { it.id == clicked.id } ?: return@MineServeMacroBar
+                        if (macro.autoExecute) {
+                            onSendCommand(macro.command)
+                            consolePrefs.addCommandToHistory(macro.command)
+                        } else {
+                            commandText = macro.command
+                        }
+                    },
+                    onCustomizeClick = { showMacroEditor = true },
+                    contentPadding = PaddingValues(horizontal = 4.dp)
+                )
+            },
+            commandSuggestions = commandSuggestions,
+            onCommandSuggestionClick = { suggestion ->
+                commandText = MinecraftCommandRegistry.applySuggestion(commandText, suggestion)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-                .padding(bottom = 8.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         )
     }
 }

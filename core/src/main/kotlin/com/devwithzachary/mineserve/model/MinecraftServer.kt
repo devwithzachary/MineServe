@@ -5,11 +5,11 @@ import com.devwithzachary.mineserve.net.portforward.PortForwardConfig
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class TunnelProvider(val displayName: String) {
-    BORE("Instant Free Tunnel (bore.pub)"),
-    PLAYIT("Playit.gg"),
-    CUSTOM_BORE("Custom Bore Relay"),
-    MINESERVE_CLOUD("MineServe Cloud")
+enum class TunnelProvider(val displayName: String, val shortLabel: String) {
+    BORE("Instant Free Tunnel (bore.pub)", "Bore"),
+    PLAYIT("Playit.gg", "Playit.gg"),
+    CUSTOM_BORE("Custom Bore Relay", "Custom Bore"),
+    MINESERVE_CLOUD("MineServe Cloud", "MineServe Cloud")
 }
 
 @Serializable

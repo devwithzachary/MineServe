@@ -19,7 +19,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -30,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,17 +37,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableMonoText
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.DesktopHostTelemetry
 import com.devwithzachary.mineserve.desktop.ui.DesktopModal
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
+import com.devwithzachary.mineserve.desktop.ui.tabs.pickDesktopFileAsync
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import com.devwithzachary.mineserve.util.ServerArchiveImporter
 import kotlinx.coroutines.launch
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 
 @Composable
@@ -56,6 +56,7 @@ internal fun ImportServerZipModal(viewModel: DesktopViewModel) {
     val monoFont = LocalMineServeMonoFontFamily.current
 
     val hostMem = remember { DesktopHostTelemetry.getMemoryInfo() }
+    val scope = rememberCoroutineScope()
     val maxRam = (hostMem.totalMb.toInt() - 1024).coerceAtLeast(2048)
     val supportedTypes = remember { ServerType.entries.filter { it != ServerType.CUSTOM } }
 
@@ -131,15 +132,19 @@ internal fun ImportServerZipModal(viewModel: DesktopViewModel) {
                 }
                 FilledTonalButton(
                     onClick = {
-                        val dialog = FileDialog(null as Frame?, "Select Server .zip Archive", FileDialog.LOAD)
-                        dialog.isVisible = true
-                        if (dialog.directory != null && dialog.file != null) {
-                            val f = File(dialog.directory, dialog.file)
-                            if (f.exists() && f.name.endsWith(".zip", ignoreCase = true)) {
-                                pickedZip = f
-                                name = f.nameWithoutExtension
-                            } else {
-                                viewModel.showToast("Please select a valid .zip archive")
+                        scope.launch {
+                            val picked = pickDesktopFileAsync(
+                                title = "Select Server .zip Archive",
+                                allowedExtensions = listOf(".zip"),
+                                enforceExtension = false
+                            )
+                            if (picked != null) {
+                                if (picked.exists() && picked.name.endsWith(".zip", ignoreCase = true)) {
+                                    pickedZip = picked
+                                    name = picked.nameWithoutExtension
+                                } else {
+                                    viewModel.showToast("Please select a valid .zip archive")
+                                }
                             }
                         }
                     },
@@ -185,26 +190,23 @@ internal fun ImportServerZipModal(viewModel: DesktopViewModel) {
 
         Spacer(modifier = Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
+            MineServeCompactTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Server Name") },
-                singleLine = true,
+                label = "Server Name",
                 modifier = Modifier.weight(1f)
             )
-            OutlinedTextField(
+            MineServeCompactTextField(
                 value = version,
                 onValueChange = { version = it },
-                label = { Text("Minecraft Version") },
-                singleLine = true,
+                label = "Minecraft Version",
                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                 modifier = Modifier.width(150.dp)
             )
-            OutlinedTextField(
+            MineServeCompactTextField(
                 value = portText,
                 onValueChange = { portText = it },
-                label = { Text("Port") },
-                singleLine = true,
+                label = "Port",
                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                 modifier = Modifier.width(110.dp)
             )

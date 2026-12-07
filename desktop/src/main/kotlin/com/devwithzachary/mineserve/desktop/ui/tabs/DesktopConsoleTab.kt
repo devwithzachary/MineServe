@@ -14,20 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,11 +40,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.ConsoleTerminalPane
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeMacroBar
+import com.devwithzachary.mineserve.designsystem.components.MineServeMacroEditorDialog
+import com.devwithzachary.mineserve.designsystem.components.MineServeMacroUiItem
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
 import com.devwithzachary.mineserve.model.ConsoleMacro
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.QuickFixType
 import com.devwithzachary.mineserve.model.ServerMetrics
+import com.devwithzachary.mineserve.model.ServerStatus
 import com.devwithzachary.mineserve.util.MinecraftCommandRegistry
 
 @Composable
@@ -60,6 +59,15 @@ fun DesktopConsoleTab(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val refreshTriggers by viewModel.processManager.refreshTriggers.collectAsState()
+    val serverStatuses by viewModel.processManager.serverStatuses.collectAsState()
+    val serverStatus = serverStatuses[server.id] ?: ServerStatus.STOPPED
+    val emptyPlaceholder = when (serverStatus) {
+        ServerStatus.RUNNING -> "[MineServe] ${server.name} is running. Waiting for new console output..."
+        ServerStatus.STARTING -> "[MineServe] ${server.name} is starting. Waiting for console output..."
+        ServerStatus.STOPPING -> "[MineServe] ${server.name} is stopping..."
+        ServerStatus.STANDBY -> "[MineServe] ${server.name} is in standby. Connect in-game or press Start to wake it."
+        ServerStatus.STOPPED, ServerStatus.ERROR -> "[MineServe] Server console ready. Press Start to launch ${server.name}."
+    }
     val crashReports by viewModel.processManager.crashReports.collectAsState()
     val crashReport = crashReports[server.id]
     val trigger = refreshTriggers[server.id] ?: 0L
@@ -89,9 +97,13 @@ fun DesktopConsoleTab(
     }
 
     if (showMacroEditor) {
-        DesktopMacroEditorDialog(
-            macros = macros,
-            onSave = { viewModel.saveConsoleMacros(it) },
+        MineServeMacroEditorDialog(
+            macros = macros.map { MineServeMacroUiItem(it.id, it.label, it.command, it.autoExecute) },
+            onSave = { updated ->
+                viewModel.saveConsoleMacros(
+                    updated.map { ConsoleMacro(it.id, it.label, it.command, it.autoExecute) }
+                )
+            },
             onResetDefaults = { viewModel.resetConsoleMacros() },
             onDismiss = { showMacroEditor = false }
         )
@@ -267,59 +279,19 @@ fun DesktopConsoleTab(
                         historyIndex = -1
                     },
                     onSendCommand = { submitCommand() },
-                    emptyPlaceholder = "[MineServe] Server console ready. Press Start to launch ${server.name}.",
+                    emptyPlaceholder = emptyPlaceholder,
                     commandPlaceholder = "Enter server command (e.g. say Hello, list, op Steve, save-all)...",
                     macroBarContent = {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            item {
-                                SuggestionChip(
-                                    onClick = {
-                                        viewModel.refreshConsoleMacros()
-                                        showMacroEditor = true
-                                    },
-                                    icon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Tune,
-                                            contentDescription = "Customize Macros",
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = "Macros",
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    },
-                                    shape = ShapeDefaults.Small,
-                                    colors = SuggestionChipDefaults.suggestionChipColors(
-                                        containerColor = colorScheme.primaryContainer,
-                                        labelColor = colorScheme.onPrimaryContainer,
-                                        iconContentColor = colorScheme.onPrimaryContainer
-                                    ),
-                                    border = null
-                                )
+                        MineServeMacroBar(
+                            macros = macros.map { MineServeMacroUiItem(it.id, it.label, it.command, it.autoExecute) },
+                            onMacroClick = { clicked ->
+                                macros.firstOrNull { it.id == clicked.id }?.let(::executeMacro)
+                            },
+                            onCustomizeClick = {
+                                viewModel.refreshConsoleMacros()
+                                showMacroEditor = true
                             }
-                            items(macros, key = { it.id }) { macro ->
-                                SuggestionChip(
-                                    onClick = { executeMacro(macro) },
-                                    label = {
-                                        Text(
-                                            text = macro.label,
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    },
-                                    shape = ShapeDefaults.Small,
-                                    colors = SuggestionChipDefaults.suggestionChipColors(
-                                        containerColor = colorScheme.surfaceContainerHigh,
-                                        labelColor = colorScheme.onSurface
-                                    ),
-                                    border = null
-                                )
-                            }
-                        }
+                        )
                     },
                     commandSuggestions = commandSuggestions,
                     onCommandSuggestionClick = { suggestion ->

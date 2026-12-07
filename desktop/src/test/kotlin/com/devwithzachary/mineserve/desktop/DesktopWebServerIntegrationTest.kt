@@ -164,11 +164,21 @@ class DesktopWebServerIntegrationTest {
             // 6. Share Endpoint
             val shareJson = JSONObject(request(baseUrl, "GET", "/api/servers/${server.id}/share", viewerToken).body)
             assertEquals("Integration SMP", shareJson.getString("serverName"))
+            assertFalse(shareJson.getBoolean("supportsBedrock"))
             val lan = shareJson.getJSONObject("lan")
             assertTrue(lan.getBoolean("available"))
-            assertTrue(lan.getString("bedrockLink").startsWith("minecraft://?addExternalServer=Integration%20SMP|"))
-            assertTrue(lan.getString("qrSvg").startsWith("<svg "))
-            assertTrue(lan.getString("qrSvg").contains("fill=\"currentColor\""))
+            assertFalse(lan.getBoolean("bedrockAvailable"))
+            assertEquals("", lan.getString("bedrockLink"))
+            assertEquals("", lan.getString("qrSvg"))
+
+            val crossPlay = serverRepo.createServer("CrossPlay SMP", ServerType.BEDROCK_GEYSER, "1.21.4", 25566, 2048, "MOTD")
+            val crossShareJson = JSONObject(request(baseUrl, "GET", "/api/servers/${crossPlay.id}/share", viewerToken).body)
+            assertTrue(crossShareJson.getBoolean("supportsBedrock"))
+            val crossLan = crossShareJson.getJSONObject("lan")
+            assertTrue(crossLan.getBoolean("bedrockAvailable"))
+            assertTrue(crossLan.getString("bedrockLink").startsWith("minecraft://?addExternalServer=CrossPlay%20SMP|"))
+            assertTrue(crossLan.getString("qrSvg").startsWith("<svg "))
+            assertTrue(crossLan.getString("qrSvg").contains("fill=\"currentColor\""))
 
             // 7. Crash Analyzer & 1-Click Fix
             val serverDir = serverRepo.getServerDirectory(server.id)

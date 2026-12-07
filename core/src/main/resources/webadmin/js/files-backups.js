@@ -348,8 +348,22 @@ async function loadCloudBackups() {
 }
 
 // Plugins / Mods
+function syncPluginImportVisibility() {
+  const srv = (state.servers || []).find((s) => s.id === state.selectedServerId);
+  const srvType = String(srv?.type || "").toUpperCase();
+  const supportsMods = ["FABRIC", "FORGE", "NEOFORGE", "CUSTOM"].includes(srvType);
+  const supportsAny = srvType !== "VANILLA" && srvType !== "BEDROCK_BDS";
+
+  $("manual-imports-group")?.classList.toggle("hidden", !supportsAny);
+  $("modpack-import-section")?.classList.toggle("hidden", !supportsMods);
+  if ($("manual-imports-heading")) {
+    $("manual-imports-heading").textContent = supportsMods ? "Manual & Modpack Imports" : "Manual Import";
+  }
+}
+
 async function loadPlugins() {
   if (!state.selectedServerId) return;
+  syncPluginImportVisibility();
   try {
     const data = await apiFetch(`/api/servers/${state.selectedServerId}/plugins`);
     state.installedPlugins = data.items || [];
@@ -360,6 +374,7 @@ async function loadPlugins() {
 }
 
 function renderInstalledPlugins() {
+  syncPluginImportVisibility();
   const list = $("plugins-installed-list");
   if (!list) return;
   const q = (state.pluginsFilter || "").trim().toLowerCase();
@@ -417,6 +432,84 @@ function renderInstalledPlugins() {
         showToast(err.message, "error");
       }
     });
+  });
+}
+
+const MODRINTH_ALLOWED_TAGS = new Set([
+  "H1", "H2", "H3", "H4", "P", "BR", "STRONG", "B", "EM", "I", "U", "S", "DEL",
+  "CODE", "PRE", "UL", "OL", "LI", "BLOCKQUOTE", "HR", "A", "IMG", "DETAILS",
+  "SUMMARY", "CENTER", "DIV", "SPAN", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD"
+]);
+
+function markdownToHtmlFragment(raw) {
+  const codeBlocks = [];
+  let text = String(raw || "").replace(/\r\n/g, "\n");
+  text = text.replace(/```[^\n]*\n([\s\S]*?)```/g, (_, code) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(`<pre><code>${escapeHtml(code.trim())}</code></pre>`);
+    return `\n\u0000CODE${idx}\u0000\n`;
+  });
+  text = text
+    .replace(/\[!\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)\)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$3"><img src="$2" alt="$1"></a>')
+    .replace(/!\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)\)/g, '<img src="$2" alt="$1">')
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/^####\s+(.+)$/gm, "<h4>$1</h4>")
+    .replace(/^###\s+(.+)$/gm, "<h3>$1</h3>")
+    .replace(/^##\s+(.+)$/gm, "<h2>$1</h2>")
+    .replace(/^#\s+(.+)$/gm, "<h1>$1</h1>")
+    .replace(/^(?:-{3,}|\*{3,})$/gm, "<hr>")
+    .replace(/^>\s+(.+)$/gm, "<blockquote>$1</blockquote>")
+    .replace(/^(?:[-*+]|\d+\.)\s+(.+)$/gm, "<li>$1</li>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  return text.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeBlocks[Number(idx)] || "");
+}
+
+function sanitizeRichNode(node, doc) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return doc.createTextNode(node.textContent || "");
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return null;
+  const tag = node.tagName.toUpperCase();
+  if (tag === "SCRIPT" || tag === "STYLE") return null;
+  if (!MODRINTH_ALLOWED_TAGS.has(tag)) {
+    const frag = doc.createDocumentFragment();
+    node.childNodes.forEach((child) => {
+      const clean = sanitizeRichNode(child, doc);
+      if (clean) frag.appendChild(clean);
+    });
+    return frag;
+  }
+  const el = doc.createElement(tag.toLowerCase());
+  if (tag === "A") {
+    const href = (node.getAttribute("href") || "").trim();
+    if (/^https?:\/\//i.test(href)) {
+      el.setAttribute("href", href);
+      el.setAttribute("target", "_blank");
+      el.setAttribute("rel", "noopener noreferrer");
+    }
+  } else if (tag === "IMG") {
+    const src = (node.getAttribute("src") || "").trim();
+    if (!/^https?:\/\//i.test(src)) return null;
+    el.setAttribute("src", src);
+    el.setAttribute("alt", node.getAttribute("alt") || "");
+    el.setAttribute("loading", "lazy");
+  }
+  node.childNodes.forEach((child) => {
+    const clean = sanitizeRichNode(child, doc);
+    if (clean) el.appendChild(clean);
+  });
+  return el;
+}
+
+function renderModrinthRichBody(rawBody, container) {
+  container.textContent = "";
+  const html = markdownToHtmlFragment(rawBody);
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  parsed.body.childNodes.forEach((child) => {
+    const clean = sanitizeRichNode(child, document);
+    if (clean) container.appendChild(clean);
   });
 }
 
@@ -481,7 +574,7 @@ async function openModrinthDetailsModal(result) {
     const bodyEl = $("md-body");
     const rawBody = (details.body || "").trim();
     if (rawBody) {
-      bodyEl.textContent = rawBody.length > 2000 ? `${rawBody.slice(0, 2000)}...` : rawBody;
+      renderModrinthRichBody(rawBody, bodyEl);
       bodyEl.classList.remove("hidden");
     } else {
       bodyEl.textContent = "";

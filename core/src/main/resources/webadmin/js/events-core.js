@@ -127,16 +127,52 @@ function bindCoreEvents() {
     });
 
     // Server lifecycle controls
-    $("btn-start").addEventListener("click", async () => {
+    const requestStartSelectedServer = async (payload = {}) => {
       if (!state.selectedServerId) return;
       try {
-        await apiFetch(`/api/servers/${state.selectedServerId}/start`, { method: "POST" });
-        showToast("Start requested");
+        await apiFetch(`/api/servers/${state.selectedServerId}/start`, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        showToast(payload.newPort ? `Updated port to ${payload.newPort} and started server` : "Start requested");
+        await loadServers();
         loadServerDetails();
       } catch (err) {
+        if (err.status === 409 && err.data && err.data.portConflict) {
+          const suggested = String(err.data.suggestedPort || "");
+          const currentPort = Number(err.data.port || 0);
+          const input = await showPromptDialog({
+            title: `Port ${currentPort} Already in Use`,
+            message: `${err.data.error} Enter a free port below to change and start, or keep ${currentPort} to force start anyway.`,
+            placeholder: suggested,
+            defaultValue: suggested,
+            inputType: "number",
+            confirmText: "Change Port & Start"
+          });
+          if (input === null) return;
+          const parsed = parseInt(String(input).trim(), 10);
+          if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+            showToast("Enter a valid port between 1 and 65535", "error");
+            return;
+          }
+          if (parsed === currentPort) {
+            const forceOk = await showConfirmDialog({
+              title: "Start Anyway?",
+              message: `Port ${currentPort} appears busy. Attempt to start anyway?`,
+              confirmText: "Start Anyway",
+              destructive: true
+            });
+            if (forceOk) await requestStartSelectedServer({ force: true });
+            return;
+          }
+          await requestStartSelectedServer({ newPort: parsed });
+          return;
+        }
         showToast(err.message, "error");
       }
-    });
+    };
+
+    $("btn-start").addEventListener("click", () => requestStartSelectedServer({}));
     $("btn-stop").addEventListener("click", async () => {
       if (!state.selectedServerId) return;
       try {
@@ -168,6 +204,10 @@ function bindCoreEvents() {
     $("btn-copy-local-addr")?.addEventListener("click", () => {
       const addr = $("btn-copy-local-addr")?.dataset?.addr || "";
       copyTextToClipboard(addr, "LAN address");
+    });
+    $("btn-copy-tunnel-error")?.addEventListener("click", () => {
+      const errMsg = $("btn-copy-tunnel-error")?.dataset?.error || "";
+      copyTextToClipboard(errMsg, "tunnel error");
     });
     $("btn-open-network-tab")?.addEventListener("click", () => {
       setActiveTab("management", "settings");

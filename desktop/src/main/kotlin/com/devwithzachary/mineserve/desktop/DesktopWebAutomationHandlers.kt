@@ -4,6 +4,7 @@ import com.devwithzachary.mineserve.auth.PanelUser
 import com.devwithzachary.mineserve.auth.Permission
 import com.devwithzachary.mineserve.auth.UserRepository
 import com.devwithzachary.mineserve.engine.CrashLogAnalyzer
+import com.devwithzachary.mineserve.engine.CronExpression
 import com.devwithzachary.mineserve.model.DiscordWebhookConfig
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.QuickFixType
@@ -92,6 +93,9 @@ internal class DesktopWebAutomationHandlers(
                             .put("intervalMinutes", t.intervalMinutes)
                             .put("dailyHour", t.dailyHour)
                             .put("dailyMinute", t.dailyMinute)
+                            .put("dayInterval", t.dayInterval)
+                            .put("daysOfWeek", JSONArray(t.daysOfWeek))
+                            .put("weekInterval", t.weekInterval)
                             .put("cronExpression", t.cronExpression)
                             .put("command", t.command)
                             .put("backupRetentionCount", t.backupRetentionCount)
@@ -126,6 +130,20 @@ internal class DesktopWebAutomationHandlers(
                     "add" -> {
                         val tType = runCatching { ScheduledTaskType.valueOf(j.optString("taskType", "WORLD_BACKUP")) }.getOrDefault(ScheduledTaskType.WORLD_BACKUP)
                         val freq = runCatching { ScheduleFrequency.valueOf(j.optString("frequency", "INTERVAL")) }.getOrDefault(ScheduleFrequency.INTERVAL)
+                        val cronExpr = j.optString("cronExpression", "").trim()
+                        if (freq == ScheduleFrequency.CUSTOM_CRON && CronExpression.parse(cronExpr) == null) {
+                            DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Invalid cron expression (expected 5 fields)."))
+                            return
+                        }
+                        val daysArr = j.optJSONArray("daysOfWeek")
+                        val daysList = buildList {
+                            if (daysArr != null) {
+                                for (i in 0 until daysArr.length()) {
+                                    val day = daysArr.optInt(i, -1)
+                                    if (day in 1..7) add(day)
+                                }
+                            }
+                        }.distinct()
                         tasks.add(
                             ScheduledTask(
                                 id = UUID.randomUUID().toString().take(8),
@@ -137,7 +155,10 @@ internal class DesktopWebAutomationHandlers(
                                 intervalMinutes = j.optInt("intervalMinutes", 360).coerceAtLeast(1),
                                 dailyHour = j.optInt("dailyHour", 4).coerceIn(0, 23),
                                 dailyMinute = j.optInt("dailyMinute", 0).coerceIn(0, 59),
-                                cronExpression = j.optString("cronExpression", ""),
+                                dayInterval = j.optInt("dayInterval", 1).coerceIn(1, 365),
+                                daysOfWeek = daysList,
+                                weekInterval = j.optInt("weekInterval", 1).coerceIn(1, 52),
+                                cronExpression = cronExpr,
                                 command = j.optString("command", ""),
                                 backupRetentionCount = j.optInt("backupRetentionCount", 5).coerceIn(1, 50)
                             )

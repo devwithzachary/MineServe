@@ -30,8 +30,12 @@ import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.PluginModEntry
 import com.devwithzachary.mineserve.model.ServerPlayerLists
 import com.devwithzachary.mineserve.model.WebMapPluginType
+import com.devwithzachary.mineserve.net.PortConflictCheckResult
+import com.devwithzachary.mineserve.net.PreFlightPortChecker
 import com.devwithzachary.mineserve.repository.ConsoleMacroStore
 import com.devwithzachary.mineserve.repository.PlayerListStore
+import com.devwithzachary.mineserve.util.ContentUploadValidator
+import com.devwithzachary.mineserve.util.ContentValidationResult
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import com.devwithzachary.mineserve.util.ServerModFilter
 import com.devwithzachary.mineserve.util.WorldArchiveImporter
@@ -105,6 +109,14 @@ data class DesktopDimensionSummary(
     val estimatedChunks: Int
 )
 
+data class PendingDesktopContentUpload(
+    val serverId: String,
+    val serverLabel: String,
+    val file: File,
+    val isModpack: Boolean,
+    val validation: ContentValidationResult
+)
+
 class DesktopViewModel(
     val paths: DesktopDataPaths,
     val serverRepository: DesktopServerRepository,
@@ -114,7 +126,8 @@ class DesktopViewModel(
     val networkManager: DesktopNetworkManager,
     val cloudManager: DesktopCloudManager,
     val userRepository: UserRepository,
-    val webServer: DesktopWebServer
+    val webServer: DesktopWebServer,
+    private val onSwitchToHeadlessNow: (() -> Unit)? = null
 ) {
     val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val modrinthApi = ModrinthApiClient()
@@ -159,6 +172,12 @@ class DesktopViewModel(
     private val _webAdminRunning = MutableStateFlow(webServer.isRunning)
     val webAdminRunning: StateFlow<Boolean> = _webAdminRunning.asStateFlow()
 
+    private val _headlessModeEnabled = MutableStateFlow(DesktopDiagnosticsManager.isHeadlessModeEnabled(paths))
+    val headlessModeEnabled: StateFlow<Boolean> = _headlessModeEnabled.asStateFlow()
+
+    val canSwitchToHeadlessNow: Boolean
+        get() = onSwitchToHeadlessNow != null
+
     private val _serversDirPath = MutableStateFlow(paths.serversDir.absolutePath)
     val serversDirPath: StateFlow<String> = _serversDirPath.asStateFlow()
 
@@ -167,6 +186,12 @@ class DesktopViewModel(
 
     private val _toastMessage = MutableStateFlow<String?>(null)
     val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
+
+    private val _pendingPortConflict = MutableStateFlow<PortConflictCheckResult?>(null)
+    val pendingPortConflict: StateFlow<PortConflictCheckResult?> = _pendingPortConflict.asStateFlow()
+
+    private val _pendingContentUpload = MutableStateFlow<PendingDesktopContentUpload?>(null)
+    val pendingContentUpload: StateFlow<PendingDesktopContentUpload?> = _pendingContentUpload.asStateFlow()
 
     // File Manager State
     private val _currentFilePath = MutableStateFlow("")
@@ -411,6 +436,43 @@ class DesktopViewModel(
         setUiScale(_uiScale.value + delta)
     }
 
+    fun syncHeadlessModeFromExternal(enabled: Boolean) {
+        _headlessModeEnabled.value = enabled
+    }
+
+    fun refreshWebAdminState() {
+        _webAdminRunning.value = webServer.isRunning
+    }
+
+    fun setHeadlessModeEnabled(enabled: Boolean) {
+        DesktopDiagnosticsManager.setHeadlessModeEnabled(paths, enabled)
+        _headlessModeEnabled.value = enabled
+        if (enabled && !webServer.isRunning) {
+            webServer.start()
+            _webAdminRunning.value = webServer.isRunning
+        }
+        showToast(
+            if (enabled) {
+                "Headless Mode enabled for future launches (Web Admin active)"
+            } else {
+                "Headless Mode disabled; desktop GUI will open on launch"
+            }
+        )
+    }
+
+    fun switchToHeadlessNow() {
+        if (!webServer.isRunning) {
+            val started = webServer.start()
+            _webAdminRunning.value = webServer.isRunning
+            if (!started) {
+                showToast("Failed to start Web Remote Admin on port ${webServer.actualPort}")
+                return
+            }
+        }
+        _activeModal.value = DesktopModal.NONE
+        onSwitchToHeadlessNow?.invoke()
+    }
+
     fun setWebAdminEnabled(enabled: Boolean) {
         if (enabled) {
             val ok = webServer.start()
@@ -419,7 +481,61 @@ class DesktopViewModel(
         } else {
             webServer.stop()
             _webAdminRunning.value = webServer.isRunning
-            showToast("Web Remote Admin stopped")
+            val wasHeadless = _headlessModeEnabled.value
+            if (wasHeadless) {
+                DesktopDiagnosticsManager.setHeadlessModeEnabled(paths, false)
+                _headlessModeEnabled.value = false
+            }
+            showToast(
+                if (wasHeadless) {
+                    "Web Remote Admin stopped (Headless Mode disabled)"
+                } else {
+                    "Web Remote Admin stopped"
+                }
+            )
+        }
+    }
+
+    fun requestStartServer(server: MinecraftServer) {
+        scope.launch(Dispatchers.IO) {
+            val fresh = serverRepository.getServer(server.id) ?: server
+            val result = PreFlightPortChecker.check(
+                server = fresh,
+                allServers = serverRepository.servers.value,
+                statuses = processManager.serverStatuses.value
+            )
+            if (result.hasConflict) {
+                _pendingPortConflict.value = result
+            } else {
+                processManager.startServer(fresh)
+            }
+        }
+    }
+
+    fun dismissPortConflict() {
+        _pendingPortConflict.value = null
+    }
+
+    fun forceStartFromPortConflict(serverId: String) {
+        _pendingPortConflict.value = null
+        val fresh = serverRepository.getServer(serverId) ?: return
+        processManager.startServer(fresh)
+    }
+
+    fun changePortAndStart(serverId: String, newPort: Int) {
+        if (newPort !in 1..65535) {
+            showToast("Port must be between 1 and 65535")
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            val fresh = serverRepository.getServer(serverId) ?: return@launch
+            val updated = fresh.copy(port = newPort)
+            serverRepository.updateServer(updated)
+            val props = serverRepository.loadServerProperties(serverId)
+            serverRepository.saveServerProperties(serverId, props.copy(serverPort = newPort))
+            _pendingPortConflict.value = null
+            showToast("Updated port to $newPort")
+            requestStartServer(updated)
         }
     }
 
@@ -817,6 +933,51 @@ class DesktopViewModel(
         }
     }
 
+    fun restoreCloudBackup(backupId: String, fileName: String) {
+        val sid = _selectedServerId.value ?: return
+        if (processManager.isServerRunning(sid)) {
+            showToast("Stop the server before restoring a backup.")
+            return
+        }
+        val safeName = File(fileName).name.ifBlank { "$backupId.zip" }
+        val targetFile = File(serverRepository.getBackupsDirectory(sid), safeName)
+        scope.launch {
+            showToast("Downloading $safeName from MineServe Cloud...")
+            cloudManager.downloadCloudBackup(backupId, targetFile).fold(
+                onSuccess = { downloaded ->
+                    _localBackups.value = serverRepository.listBackups(sid)
+                    serverRepository.restoreBackup(sid, downloaded.name).fold(
+                        onSuccess = { showToast("Restored cloud backup ${downloaded.name}") },
+                        onFailure = { err -> showToast("Restore failed: ${err.message}") }
+                    )
+                },
+                onFailure = { err -> showToast(err.message ?: "Cloud download failed") }
+            )
+        }
+    }
+
+    fun downloadCloudBackupToFile(backupId: String, fileName: String, destination: File) {
+        scope.launch {
+            showToast("Downloading $fileName from MineServe Cloud...")
+            cloudManager.downloadCloudBackup(backupId, destination).fold(
+                onSuccess = { saved -> showToast("Downloaded cloud backup to ${saved.name}") },
+                onFailure = { err -> showToast(err.message ?: "Cloud download failed") }
+            )
+        }
+    }
+
+    fun deleteCloudBackup(backupId: String, fileName: String) {
+        scope.launch {
+            cloudManager.deleteCloudBackup(backupId).fold(
+                onSuccess = {
+                    refreshCloudBackups()
+                    showToast("Deleted cloud snapshot $fileName")
+                },
+                onFailure = { err -> showToast(err.message ?: "Cloud delete failed") }
+            )
+        }
+    }
+
     // --- Plugins / Mods / Modrinth / .mrpack ---
 
     fun refreshInstalledPlugins(server: MinecraftServer) {
@@ -853,7 +1014,7 @@ class DesktopViewModel(
         _modrinthBusy.value = true
         scope.launch {
             try {
-                _modrinthResults.value = modrinthApi.search(query, isMod = isMod, loaderFilter = srv.type.name.lowercase(), gameVersion = srv.version)
+                _modrinthResults.value = modrinthApi.search(query, isMod = isMod, loaderFilter = srv.type.modrinthLoader, gameVersion = srv.version)
             } finally {
                 _modrinthBusy.value = false
             }
@@ -871,7 +1032,7 @@ class DesktopViewModel(
         _modrinthBusy.value = true
         scope.launch {
             try {
-                val resolved = modrinthApi.resolveDownloadUrl(projectId, isMod, srv.type.name.lowercase(), srv.version)
+                val resolved = modrinthApi.resolveDownloadUrl(projectId, isMod, srv.type.modrinthLoader, srv.version)
                 if (resolved == null) {
                     showToast("No compatible version found on Modrinth.")
                 } else {
@@ -885,6 +1046,82 @@ class DesktopViewModel(
                 _modrinthBusy.value = false
             }
         }
+    }
+
+    fun requestImportPluginOrModFile(server: MinecraftServer, file: File) {
+        scope.launch(Dispatchers.IO) {
+            val validation = ContentUploadValidator.validatePluginOrModUpload(
+                file = file,
+                originalFileName = file.name,
+                serverType = server.type,
+                serverVersion = server.version
+            )
+            if (validation.hasIssues) {
+                _pendingContentUpload.value = PendingDesktopContentUpload(
+                    serverId = server.id,
+                    serverLabel = "${server.name} (${server.type.displayName} ${server.version})",
+                    file = file,
+                    isModpack = false,
+                    validation = validation
+                )
+            } else {
+                installPluginOrModFile(server, file)
+            }
+        }
+    }
+
+    fun requestImportMrpackFile(file: File) {
+        val srv = getSelectedServer() ?: return
+        if (processManager.isServerRunning(srv.id)) {
+            showToast("Stop the server before importing a .mrpack modpack.")
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            val validation = ContentUploadValidator.validateModpackUpload(
+                file = file,
+                originalFileName = file.name,
+                serverType = srv.type,
+                serverVersion = srv.version
+            )
+            if (validation.hasIssues) {
+                _pendingContentUpload.value = PendingDesktopContentUpload(
+                    serverId = srv.id,
+                    serverLabel = "${srv.name} (${srv.type.displayName} ${srv.version})",
+                    file = file,
+                    isModpack = true,
+                    validation = validation
+                )
+            } else {
+                importMrpackFile(file)
+            }
+        }
+    }
+
+    fun dismissPendingContentUpload() {
+        _pendingContentUpload.value = null
+    }
+
+    fun confirmPendingContentUpload() {
+        val pending = _pendingContentUpload.value ?: return
+        _pendingContentUpload.value = null
+        if (!pending.validation.allowOverride) return
+        if (pending.isModpack) {
+            importMrpackFile(pending.file)
+        } else {
+            val srv = serverRepository.getServer(pending.serverId) ?: return
+            scope.launch(Dispatchers.IO) {
+                installPluginOrModFile(srv, pending.file)
+            }
+        }
+    }
+
+    private fun installPluginOrModFile(server: MinecraftServer, jar: File) {
+        val isModServer = server.type.supportsMods && !server.type.supportsPlugins
+        val folder = if (isModServer) "mods" else "plugins"
+        val destDir = File(serverRepository.getServerDirectory(server.id), folder).apply { mkdirs() }
+        jar.copyTo(File(destDir, jar.name), overwrite = true)
+        refreshInstalledPlugins(server)
+        showToast("Imported ${jar.name}")
     }
 
     fun importMrpackFile(mrpackFile: File) {
@@ -1100,7 +1337,7 @@ class DesktopViewModel(
         val isMod = srv.type.supportsMods && !srv.type.supportsPlugins
         scope.launch {
             showToast("Downloading Squaremap from Modrinth...")
-            val resolved = modrinthApi.resolveDownloadUrl(WebMapPluginType.SQUAREMAP.modrinthSlug, isMod, srv.type.name.lowercase(), srv.version)
+            val resolved = modrinthApi.resolveDownloadUrl(WebMapPluginType.SQUAREMAP.modrinthSlug, isMod, srv.type.modrinthLoader, srv.version)
                 ?: modrinthApi.resolveDownloadUrl(WebMapPluginType.SQUAREMAP.modrinthSlug, isMod, null, null)
             if (resolved == null) {
                 showToast("Could not resolve Squaremap from Modrinth.")

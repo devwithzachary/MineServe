@@ -1,6 +1,6 @@
 # Maintainer: Zachary <https://github.com/devwithzachary/MineServe>
 pkgname=mineserve-bin
-pkgver=1.9.1
+pkgver=2.0.0
 pkgrel=1
 pkgdesc="Native Linux Minecraft Java, Modded, Proxy, and Bedrock Server Manager (Desktop GUI & Headless Web UI)"
 arch=('x86_64')

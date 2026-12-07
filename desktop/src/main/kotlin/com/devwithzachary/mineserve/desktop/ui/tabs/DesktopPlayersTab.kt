@@ -27,7 +27,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
@@ -51,6 +51,7 @@ import com.devwithzachary.mineserve.designsystem.components.MineServeTableRow
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
+import com.devwithzachary.mineserve.desktop.ui.components.DesktopPlayerAvatar
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerMetrics
 import com.devwithzachary.mineserve.model.ServerPlayerLists
@@ -67,6 +68,7 @@ private enum class DesktopPlayerFilter(val label: String) {
 private data class DesktopPlayerRowItem(
     val title: String,
     val subtitle: String,
+    val uuid: String? = null,
     val isOp: Boolean = false,
     val isOnline: Boolean = false,
     val isBanned: Boolean = false,
@@ -157,6 +159,7 @@ fun DesktopPlayersTab(
                 DesktopPlayerRowItem(
                     title = op.name,
                     subtitle = "Level ${op.level} - ${op.uuid.ifBlank { "Offline UUID" }}",
+                    uuid = op.uuid.ifBlank { null },
                     isOp = true
                 )
             }
@@ -164,6 +167,7 @@ fun DesktopPlayersTab(
                 DesktopPlayerRowItem(
                     title = w.name,
                     subtitle = w.uuid.ifBlank { "Whitelisted player" },
+                    uuid = w.uuid.ifBlank { null },
                     isOp = w.name.lowercase(Locale.US) in opNames
                 )
             }
@@ -171,6 +175,7 @@ fun DesktopPlayersTab(
                 DesktopPlayerRowItem(
                     title = b.name,
                     subtitle = "${b.uuid.ifBlank { "Banned" }} - ${b.reason}",
+                    uuid = b.uuid.ifBlank { null },
                     isBanned = true
                 )
             } + playerLists.bannedIps.map { ip ->
@@ -209,11 +214,10 @@ fun DesktopPlayersTab(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = targetPlayer,
                     onValueChange = { targetPlayer = it },
-                    placeholder = { Text("Username or IP...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    singleLine = true,
+                    placeholder = "Username or IP...",
                     modifier = Modifier.width(280.dp)
                 )
                 listOf(
@@ -244,6 +248,8 @@ fun DesktopPlayersTab(
                             }
                         },
                         shape = ShapeDefaults.Small,
+                        modifier = Modifier.height(40.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = if (destructive) colorScheme.errorContainer else colorScheme.surfaceContainerHigh,
                             contentColor = if (destructive) colorScheme.onErrorContainer else colorScheme.onSurface
@@ -278,12 +284,11 @@ fun DesktopPlayersTab(
                         )
                     }
                 }
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search roster...") },
+                    placeholder = "Search roster...",
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    singleLine = true,
                     modifier = Modifier.width(260.dp)
                 )
             }
@@ -310,22 +315,13 @@ fun DesktopPlayersTab(
                                 showDivider = idx < rows.lastIndex,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                             ) {
-                                // Player Avatar Squircle
-                                Surface(
-                                    shape = ShapeDefaults.Small,
-                                    color = if (row.isOp) extended.warningContainer else colorScheme.secondaryContainer,
-                                    contentColor = if (row.isOp) extended.onWarningContainer else colorScheme.onSecondaryContainer,
-                                    border = null,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = row.title.take(1).uppercase(Locale.US),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
+                                DesktopPlayerAvatar(
+                                    username = row.title,
+                                    uuid = row.uuid,
+                                    isOp = row.isOp,
+                                    isIpBan = row.isIpBan,
+                                    size = 36.dp
+                                )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(

@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
@@ -33,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -43,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +60,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.api.ModrinthProjectDetails
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
+import com.devwithzachary.mineserve.designsystem.components.MineServeContentValidationDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
@@ -68,6 +73,7 @@ import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.PluginModEntry
 import com.devwithzachary.mineserve.util.FileStorageUtils
 import java.io.File
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -84,6 +90,8 @@ fun DesktopPluginsTab(
     val opBusy by viewModel.operationBusy.collectAsState()
     val opProgress by viewModel.operationProgress.collectAsState()
     val opStatus by viewModel.operationStatus.collectAsState()
+    val pendingContentUpload by viewModel.pendingContentUpload.collectAsState()
+    val scope = rememberCoroutineScope()
 
     var installedFilter by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
@@ -134,6 +142,18 @@ fun DesktopPluginsTab(
         )
     }
 
+    pendingContentUpload?.takeIf { it.serverId == server.id }?.let { pending ->
+        MineServeContentValidationDialog(
+            fileName = pending.validation.fileName,
+            serverLabel = pending.serverLabel,
+            isError = pending.validation.hasBlockingError,
+            issues = pending.validation.issues.map { "${it.title}: ${it.message}" },
+            allowOverride = pending.validation.allowOverride,
+            onDismiss = { viewModel.dismissPendingContentUpload() },
+            onConfirmOverride = { viewModel.confirmPendingContentUpload() }
+        )
+    }
+
     pendingDelete?.let { file ->
         MineServeDialog(
             onDismissRequest = { pendingDelete = null },
@@ -172,7 +192,7 @@ fun DesktopPluginsTab(
                 .fillMaxHeight()
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -185,13 +205,15 @@ fun DesktopPluginsTab(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(
                         onClick = {
-                            val jar = pickDesktopFile("Select $label .jar", ".jar")
-                            if (jar != null) {
-                                val folder = if (isModServer) "mods" else "plugins"
-                                val destDir = File(viewModel.serverRepository.getServerDirectory(server.id), folder).apply { mkdirs() }
-                                jar.copyTo(File(destDir, jar.name), overwrite = true)
-                                viewModel.refreshInstalledPlugins(server)
-                                viewModel.showToast("Imported ${jar.name}")
+                            scope.launch {
+                                val jar = pickDesktopFileAsync(
+                                    title = "Select $label .jar",
+                                    allowedExtensions = listOf(".jar", ".zip"),
+                                    enforceExtension = false
+                                )
+                                if (jar != null) {
+                                    viewModel.requestImportPluginOrModFile(server, jar)
+                                }
                             }
                         },
                         shape = ShapeDefaults.Small,
@@ -202,12 +224,18 @@ fun DesktopPluginsTab(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Import .jar", style = MaterialTheme.typography.labelMedium)
                     }
-                    if (isModServer) {
+                    if (server.type.supportsMods) {
                         Button(
                             onClick = {
-                                val mrpack = pickDesktopFile("Select Modrinth .mrpack Modpack", ".mrpack")
-                                if (mrpack != null) {
-                                    viewModel.importMrpackFile(mrpack)
+                                scope.launch {
+                                    val mrpack = pickDesktopFileAsync(
+                                        title = "Select Modrinth .mrpack Modpack",
+                                        allowedExtensions = listOf(".mrpack"),
+                                        enforceExtension = false
+                                    )
+                                    if (mrpack != null) {
+                                        viewModel.requestImportMrpackFile(mrpack)
+                                    }
                                 }
                             },
                             enabled = !opBusy,
@@ -225,12 +253,11 @@ fun DesktopPluginsTab(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            OutlinedTextField(
+            MineServeCompactTextField(
                 value = installedFilter,
                 onValueChange = { installedFilter = it },
-                placeholder = { Text("Filter installed $label...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                placeholder = "Filter installed $label...",
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -250,7 +277,10 @@ fun DesktopPluginsTab(
             Spacer(modifier = Modifier.height(12.dp))
 
             if (filteredInstalled.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    contentAlignment = Alignment.Center
+                ) {
                     MineServeEmptyState(
                         icon = Icons.Rounded.Extension,
                         title = if (installed.isEmpty()) "No $label Installed" else "No Matches",
@@ -258,11 +288,12 @@ fun DesktopPluginsTab(
                             "Import a local .jar or install from Modrinth on the right."
                         } else {
                             "Try clearing the filter text."
-                        }
+                        },
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
                     )
                 }
             } else {
-                MineServeTableContainer(modifier = Modifier.fillMaxSize()) {
+                MineServeTableContainer(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         items(filteredInstalled, key = { it.name }) { file ->
                             val enabled = !file.name.endsWith(".disabled")
@@ -317,24 +348,30 @@ fun DesktopPluginsTab(
                 .weight(1f)
                 .fillMaxHeight()
         ) {
-            Text(
-                text = "Modrinth Marketplace (${server.type.displayName} ${server.version})",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colorScheme.onSurface
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Modrinth Marketplace (${server.type.displayName} ${server.version})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search Modrinth plugins & mods...", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    placeholder = "Search Modrinth plugins & mods...",
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    singleLine = true,
                     modifier = Modifier
                         .weight(1f)
                         .onPreviewKeyEvent { event ->
@@ -353,7 +390,8 @@ fun DesktopPluginsTab(
                     onClick = { viewModel.searchModrinth(query) },
                     enabled = !modrinthBusy,
                     shape = ShapeDefaults.Medium,
-                    modifier = Modifier.height(52.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                    modifier = Modifier.height(40.dp)
                 ) {
                     Text(if (modrinthBusy) "Searching..." else "Search")
                 }
@@ -362,16 +400,20 @@ fun DesktopPluginsTab(
             Spacer(modifier = Modifier.height(12.dp))
 
             if (results.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    contentAlignment = Alignment.Center
+                ) {
                     MineServeEmptyState(
                         icon = Icons.Rounded.Search,
                         title = "Search Modrinth",
-                        supportingText = "Enter a plugin or mod name above to browse compatible versions for ${server.type.displayName} ${server.version}."
+                        supportingText = "Enter a plugin or mod name above to browse compatible versions for ${server.type.displayName} ${server.version}.",
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
                     )
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(results, key = { it.id }) { item ->

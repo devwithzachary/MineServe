@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Lan
@@ -38,11 +41,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,6 +60,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServePreferenceRow
 import com.devwithzachary.mineserve.model.ServerBuildInfo
@@ -74,6 +78,7 @@ import com.devwithzachary.mineserve.model.ProxyRoute
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.model.TunnelProvider
 import com.devwithzachary.mineserve.model.determineJavaVersion
+import com.devwithzachary.mineserve.net.portforward.PortForwardProtocol
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -113,6 +118,10 @@ fun DesktopSettingsTab(
 
     val tunnelState by viewModel.tunnelState.collectAsState()
     val pfState by viewModel.portForwardState.collectAsState()
+    val cloudStatusVersion by viewModel.cloudManager.statusVersion.collectAsState()
+    val isCloudLinked = remember(cloudStatusVersion) { viewModel.cloudManager.isLinked }
+    val claimedSubdomains = remember(cloudStatusVersion) { viewModel.cloudManager.getClaimedSubdomains() }
+    var didAutoFillClaimed by remember(server.id) { mutableStateOf(false) }
     var provider by remember(server.id) { mutableStateOf(server.tunnelConfig.provider) }
     var tunnelAutoStart by remember(server.id) { mutableStateOf(server.tunnelConfig.autoStart) }
     var customRelayHost by remember(server.id) { mutableStateOf(server.tunnelConfig.customRelayHost) }
@@ -122,6 +131,7 @@ fun DesktopSettingsTab(
     var cloudDomain by remember(server.id) { mutableStateOf(server.tunnelConfig.cloudDomain.ifBlank { "play.mineserve.app" }) }
     var playitSecret by remember(server.id) { mutableStateOf(server.tunnelConfig.playitSecret) }
     var pfAutoForward by remember(server.id) { mutableStateOf(server.portForwardConfig.autoForward) }
+    var pfProtocol by remember(server.id, server.portForwardConfig.protocol) { mutableStateOf(server.portForwardConfig.protocol) }
 
     var availableVersions by remember(server.type) { mutableStateOf<List<String>>(emptyList()) }
     var targetVersion by remember(server.id) { mutableStateOf(server.version) }
@@ -137,6 +147,24 @@ fun DesktopSettingsTab(
     }
     LaunchedEffect(server.version) {
         targetVersion = server.version
+    }
+    LaunchedEffect(provider, isCloudLinked) {
+        if (provider == TunnelProvider.MINESERVE_CLOUD && isCloudLinked) {
+            viewModel.cloudManager.refreshProfile()
+        }
+    }
+    LaunchedEffect(provider, claimedSubdomains) {
+        if (provider == TunnelProvider.MINESERVE_CLOUD &&
+            !didAutoFillClaimed &&
+            cloudSubdomain.isBlank() &&
+            claimedSubdomains.isNotEmpty()
+        ) {
+            val first = claimedSubdomains.first()
+            cloudSubdomain = first.subdomain
+            cloudRegion = first.region
+            cloudDomain = first.domain
+            didAutoFillClaimed = true
+        }
     }
 
     if (showDeleteDialog) {
@@ -225,11 +253,10 @@ fun DesktopSettingsTab(
                     }
                 }
 
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = jvmArgs,
                     onValueChange = { jvmArgs = it },
-                    label = { Text("Custom JVM Flags") },
-                    singleLine = true,
+                    label = "Custom JVM Flags",
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -254,6 +281,107 @@ fun DesktopSettingsTab(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    when (val ts = tunnelState) {
+                        is DesktopTunnelState.Error -> {
+                            Surface(
+                                shape = ShapeDefaults.Small,
+                                color = colorScheme.errorContainer,
+                                contentColor = colorScheme.onErrorContainer,
+                                border = null,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Warning,
+                                        contentDescription = null,
+                                        tint = colorScheme.error,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Tunnel failed: ${ts.errorMessage}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorScheme.onErrorContainer,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        onClick = { viewModel.copyToClipboard(ts.errorMessage, "Copied tunnel error") },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.ContentCopy,
+                                            contentDescription = null,
+                                            tint = colorScheme.onErrorContainer,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Copy", style = MaterialTheme.typography.labelSmall, color = colorScheme.onErrorContainer)
+                                    }
+                                }
+                            }
+                        }
+                        is DesktopTunnelState.Connected -> {
+                            val endpointLabel = ts.bedrockPort?.takeIf { it > 0 && server.type == ServerType.BEDROCK_GEYSER }
+                                ?.let { "${ts.fullAddress} (Bedrock UDP: $it)" } ?: ts.fullAddress
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Public,
+                                    contentDescription = null,
+                                    tint = colorScheme.tertiary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Connected: $endpointLabel",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                                    color = colorScheme.tertiary
+                                )
+                            }
+                        }
+                        is DesktopTunnelState.Connecting -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Public,
+                                    contentDescription = null,
+                                    tint = extended.warning,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = ts.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = extended.warning
+                                )
+                            }
+                        }
+                        DesktopTunnelState.Disconnected -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Public,
+                                    contentDescription = null,
+                                    tint = colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Disconnected",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -276,25 +404,23 @@ fun DesktopSettingsTab(
 
                     if (provider == TunnelProvider.CUSTOM_BORE) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
+                            MineServeCompactTextField(
                                 value = customRelayHost,
                                 onValueChange = { customRelayHost = it },
-                                label = { Text("Custom Bore Host") },
-                                singleLine = true,
+                                label = "Custom Bore Host",
                                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                 modifier = Modifier.weight(1f)
                             )
-                            OutlinedTextField(
+                            MineServeCompactTextField(
                                 value = customRelayPort,
                                 onValueChange = { customRelayPort = it },
-                                label = { Text("Control Port") },
-                                singleLine = true,
+                                label = "Control Port",
                                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                 modifier = Modifier.width(130.dp)
                             )
                         }
                     } else if (provider == TunnelProvider.MINESERVE_CLOUD) {
-                        if (!viewModel.cloudManager.isLinked) {
+                        if (!isCloudLinked) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -319,11 +445,58 @@ fun DesktopSettingsTab(
                                 }
                             }
                         } else {
-                            OutlinedTextField(
+                            if (claimedSubdomains.isNotEmpty()) {
+                                Text(
+                                    text = "Your Claimed Addresses",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    claimedSubdomains.forEach { info ->
+                                        val regionLabel = when (info.region) {
+                                            "us-east" -> "US East"
+                                            "eu-west" -> "EU West"
+                                            "eu-central" -> "EU Central"
+                                            "ap-southeast" -> "Asia Pacific"
+                                            else -> info.region
+                                        }
+                                        FilterChip(
+                                            selected = cloudSubdomain.equals(info.subdomain, ignoreCase = true) &&
+                                                cloudDomain.equals(info.domain, ignoreCase = true),
+                                            onClick = {
+                                                cloudSubdomain = info.subdomain
+                                                cloudRegion = info.region
+                                                cloudDomain = info.domain
+                                                didAutoFillClaimed = true
+                                            },
+                                            label = {
+                                                Text(
+                                                    text = "${info.hostname} ($regionLabel)",
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = colorScheme.tertiaryContainer,
+                                                selectedLabelColor = colorScheme.onTertiaryContainer,
+                                                containerColor = colorScheme.surfaceContainerHigh,
+                                                labelColor = colorScheme.onSurfaceVariant
+                                            ),
+                                            border = null
+                                        )
+                                    }
+                                }
+                            }
+                            MineServeCompactTextField(
                                 value = cloudSubdomain,
-                                onValueChange = { cloudSubdomain = it },
-                                label = { Text("Preferred Subdomain (.$cloudDomain)") },
-                                singleLine = true,
+                                onValueChange = { raw ->
+                                    cloudSubdomain = raw.lowercase(Locale.US)
+                                        .filter { ch -> ch.isLetterOrDigit() || ch == '-' }
+                                        .take(32)
+                                },
+                                label = "Preferred Subdomain (.$cloudDomain)",
                                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -403,12 +576,11 @@ fun DesktopSettingsTab(
                             }
                         }
                     } else if (provider == TunnelProvider.PLAYIT) {
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = playitSecret,
                             onValueChange = { playitSecret = it },
-                            label = { Text("Playit Secret (optional)") },
-                            placeholder = { Text("Leave blank to claim interactively") },
-                            singleLine = true,
+                            label = "Playit Secret (optional)",
+                            placeholder = "Leave blank to claim interactively",
                             visualTransformation = PasswordVisualTransformation(),
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.fillMaxWidth()
@@ -426,7 +598,10 @@ fun DesktopSettingsTab(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                    if (tunnelState is DesktopTunnelState.Connected || tunnelState is DesktopTunnelState.Connecting) {
+                    if (tunnelState is DesktopTunnelState.Connected ||
+                        tunnelState is DesktopTunnelState.Connecting ||
+                        tunnelState is DesktopTunnelState.Error
+                    ) {
                         FilledTonalButton(
                             onClick = { viewModel.networkManager.stopTunnel(server.id) },
                             shape = ShapeDefaults.Medium,
@@ -435,7 +610,7 @@ fun DesktopSettingsTab(
                                 contentColor = colorScheme.onErrorContainer
                             )
                         ) {
-                            Text("Stop Tunnel")
+                            Text(if (tunnelState is DesktopTunnelState.Error) "Dismiss" else "Stop Tunnel")
                         }
                     }
                     Button(
@@ -498,6 +673,28 @@ fun DesktopSettingsTab(
                     }
                 }
                 HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Forwarding Protocol",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PortForwardProtocol.entries.forEach { proto ->
+                            FilterChip(
+                                selected = pfProtocol == proto,
+                                onClick = { pfProtocol = proto },
+                                label = { Text(proto.name) },
+                                colors = chipColors,
+                                border = null
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
                 MineServePreferenceRow(
                     title = "Auto-Forward Port on Start",
                     checked = pfAutoForward,
@@ -515,7 +712,12 @@ fun DesktopSettingsTab(
                     }
                     Button(
                         onClick = {
-                            val updated = server.copy(portForwardConfig = server.portForwardConfig.copy(autoForward = pfAutoForward))
+                            val updated = server.copy(
+                                portForwardConfig = server.portForwardConfig.copy(
+                                    autoForward = pfAutoForward,
+                                    protocol = pfProtocol
+                                )
+                            )
                             viewModel.serverRepository.updateServer(updated)
                             viewModel.networkManager.startPortForward(updated)
                         },
@@ -534,76 +736,67 @@ fun DesktopSettingsTab(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Server Display Name") },
-                        singleLine = true,
+                        label = "Server Display Name",
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = motd,
                         onValueChange = { motd = it },
-                        label = { Text("MOTD") },
-                        singleLine = true,
+                        label = "MOTD",
                         modifier = Modifier.weight(1.4f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = portText,
                         onValueChange = { portText = it },
-                        label = { Text("Port") },
-                        singleLine = true,
+                        label = "Port",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.width(120.dp)
                     )
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = maxPlayersText,
                         onValueChange = { maxPlayersText = it },
-                        label = { Text("Max Players") },
-                        singleLine = true,
+                        label = "Max Players",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = viewDistText,
                         onValueChange = { viewDistText = it },
-                        label = { Text("View Distance") },
-                        singleLine = true,
+                        label = "View Distance",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = simDistText,
                         onValueChange = { simDistText = it },
-                        label = { Text("Sim Distance") },
-                        singleLine = true,
+                        label = "Sim Distance",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = gamemode,
                         onValueChange = { gamemode = it },
-                        label = { Text("Gamemode") },
-                        singleLine = true,
+                        label = "Gamemode",
                         modifier = Modifier.weight(1.1f)
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = difficulty,
                         onValueChange = { difficulty = it },
-                        label = { Text("Difficulty") },
-                        singleLine = true,
+                        label = "Difficulty",
                         modifier = Modifier.weight(1.1f)
                     )
                 }
 
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = seed,
                     onValueChange = { seed = it },
-                    label = { Text("Level Seed (optional)") },
-                    singleLine = true,
+                    label = "Level Seed (optional)",
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -777,12 +970,11 @@ fun DesktopSettingsTab(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                        MineServeCompactTextField(
                             value = targetVersion,
                             onValueChange = { targetVersion = it },
-                            label = { Text("Target Version (e.g. ${availableVersions.firstOrNull() ?: server.version})") },
-                            singleLine = true,
+                            label = "Target Version (e.g. ${availableVersions.firstOrNull() ?: server.version})",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.weight(1f)
                         )
@@ -815,7 +1007,8 @@ fun DesktopSettingsTab(
                                 }
                             },
                             enabled = !upgrading,
-                            shape = ShapeDefaults.Medium
+                            shape = ShapeDefaults.Medium,
+                            modifier = Modifier.height(40.dp)
                         ) {
                             Icon(Icons.Rounded.SystemUpdateAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -892,14 +1085,14 @@ fun DesktopSettingsTab(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Bottom
                             ) {
                                 Box(modifier = Modifier.weight(1f)) {
                                     val chosen = candidates.firstOrNull { it.id == selectedBackendId } ?: candidates.first()
                                     OutlinedButton(
                                         onClick = { backendMenuOpen = true },
                                         shape = ShapeDefaults.Small,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.fillMaxWidth().height(40.dp)
                                     ) {
                                         Text("${chosen.name} (:${chosen.port})", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
@@ -918,11 +1111,10 @@ fun DesktopSettingsTab(
                                         }
                                     }
                                 }
-                                OutlinedTextField(
+                                MineServeCompactTextField(
                                     value = aliasInput,
                                     onValueChange = { aliasInput = it },
-                                    label = { Text("Alias") },
-                                    singleLine = true,
+                                    label = "Alias",
                                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                     modifier = Modifier.width(120.dp)
                                 )
@@ -941,7 +1133,8 @@ fun DesktopSettingsTab(
                                             )
                                         aliasInput = ""
                                     },
-                                    shape = ShapeDefaults.Small
+                                    shape = ShapeDefaults.Small,
+                                    modifier = Modifier.height(40.dp)
                                 ) {
                                     Text("+ Add")
                                 }

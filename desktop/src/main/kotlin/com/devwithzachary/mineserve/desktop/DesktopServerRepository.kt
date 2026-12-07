@@ -172,7 +172,10 @@ class DesktopServerRepository(
             javaVersion = javaVer,
             jarFileName = jarFileName,
             serverBuild = serverBuild,
-            eulaAccepted = eulaAccepted
+            eulaAccepted = eulaAccepted,
+            portForwardConfig = com.devwithzachary.mineserve.net.portforward.PortForwardConfig(
+                protocol = type.defaultPortForwardProtocol
+            )
         )
         val dir = getServerDirectory(id)
         File(dir, "eula.txt").writeText("eula=$eulaAccepted\n")

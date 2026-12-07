@@ -11,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,29 +19,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.R
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeChangelogItem
 import com.devwithzachary.mineserve.model.ChangelogPlatform
 import com.devwithzachary.mineserve.model.MineServeAboutData
-import com.devwithzachary.mineserve.ui.components.ChangelogItem
-
-data class ReleaseChangelog(
-    val version: String,
-    val date: String,
-    val initialExpanded: Boolean = false,
-    val highlights: List<String>
-)
-
-val APP_CHANGELOG_HISTORY: List<ReleaseChangelog> =
-    MineServeAboutData.getChangelogForPlatform(ChangelogPlatform.ANDROID).map { entry ->
-        ReleaseChangelog(
-            version = entry.version,
-            date = entry.date,
-            initialExpanded = entry.initialExpanded,
-            highlights = entry.highlights
-        )
-    }
 
 @Composable
 fun AboutChangelogSection(modifier: Modifier = Modifier) {
+    val changelogEntries = remember {
+        MineServeAboutData.getChangelogForPlatform(ChangelogPlatform.ANDROID)
+    }
+
     MineServeCard(modifier = modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(
@@ -61,8 +49,8 @@ fun AboutChangelogSection(modifier: Modifier = Modifier) {
                 )
             }
 
-            for (entry in APP_CHANGELOG_HISTORY) {
-                ChangelogItem(
+            for (entry in changelogEntries) {
+                MineServeChangelogItem(
                     version = entry.version,
                     date = entry.date,
                     initialExpanded = entry.initialExpanded,

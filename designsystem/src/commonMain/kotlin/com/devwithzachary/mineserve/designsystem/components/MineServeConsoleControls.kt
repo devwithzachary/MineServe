@@ -1,7 +1,8 @@
-package com.devwithzachary.mineserve.desktop.ui.tabs
+package com.devwithzachary.mineserve.designsystem.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -20,8 +22,9 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -36,15 +39,96 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
-import com.devwithzachary.mineserve.model.ConsoleMacro
-import java.util.UUID
+import kotlin.random.Random
 
+data class MineServeMacroUiItem(
+    val id: String,
+    val label: String,
+    val command: String,
+    val autoExecute: Boolean
+)
+
+private const val MACRO_ID_HEX_CHARS = "0123456789abcdef"
+
+fun generateMacroId(random: Random = Random.Default): String = buildString(8) {
+    repeat(8) {
+        append(MACRO_ID_HEX_CHARS[random.nextInt(MACRO_ID_HEX_CHARS.length)])
+    }
+}
+
+/**
+ * Horizontally scrollable Material 3 quick-macro chip bar with a leading Customize trigger.
+ */
 @Composable
-fun DesktopMacroEditorDialog(
-    macros: List<ConsoleMacro>,
-    onSave: (List<ConsoleMacro>) -> Unit,
+fun MineServeMacroBar(
+    macros: List<MineServeMacroUiItem>,
+    onMacroClick: (MineServeMacroUiItem) -> Unit,
+    onCustomizeClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp)
+) {
+    val colorScheme = MaterialTheme.colorScheme
+
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        item {
+            SuggestionChip(
+                onClick = onCustomizeClick,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = "Customize Macros",
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = "Macros",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                },
+                shape = ShapeDefaults.Small,
+                colors = SuggestionChipDefaults.suggestionChipColors(
+                    containerColor = colorScheme.primaryContainer,
+                    labelColor = colorScheme.onPrimaryContainer,
+                    iconContentColor = colorScheme.onPrimaryContainer
+                ),
+                border = null
+            )
+        }
+
+        items(macros, key = { it.id }) { macro ->
+            SuggestionChip(
+                onClick = { onMacroClick(macro) },
+                label = {
+                    Text(
+                        text = macro.label,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                },
+                shape = ShapeDefaults.Small,
+                colors = SuggestionChipDefaults.suggestionChipColors(
+                    containerColor = colorScheme.surfaceContainerHigh,
+                    labelColor = colorScheme.onSurface
+                ),
+                border = null
+            )
+        }
+    }
+}
+
+/**
+ * Shared Material 3 dialog for adding, deleting, and resetting console quick macros.
+ */
+@Composable
+fun MineServeMacroEditorDialog(
+    macros: List<MineServeMacroUiItem>,
+    onSave: (List<MineServeMacroUiItem>) -> Unit,
     onResetDefaults: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -74,7 +158,8 @@ fun DesktopMacroEditorDialog(
                 Text(
                     text = "Quick shortcuts above the console",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant
+                    color = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onResetDefaults) {
                     Icon(
@@ -156,18 +241,18 @@ fun DesktopMacroEditorDialog(
                         style = MaterialTheme.typography.labelLarge,
                         color = colorScheme.primary
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = labelInput,
                         onValueChange = { labelInput = it },
-                        label = { Text("Label (e.g. Day)") },
-                        singleLine = true,
+                        label = "Label",
+                        placeholder = "e.g. Day",
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = commandInput,
                         onValueChange = { commandInput = it },
-                        label = { Text("Command (e.g. /time set day)") },
-                        singleLine = true,
+                        label = "Command",
+                        placeholder = "e.g. /time set day",
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -191,8 +276,8 @@ fun DesktopMacroEditorDialog(
                             val cleanLabel = labelInput.trim()
                             val cleanCmd = commandInput.trimStart()
                             if (cleanLabel.isNotBlank() && cleanCmd.isNotBlank()) {
-                                val next = macros + ConsoleMacro(
-                                    id = UUID.randomUUID().toString().take(8),
+                                val next = macros + MineServeMacroUiItem(
+                                    id = generateMacroId(),
                                     label = cleanLabel,
                                     command = cleanCmd,
                                     autoExecute = autoExecute

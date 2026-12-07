@@ -18,8 +18,8 @@ android {
         applicationId = "com.devwithzachary.mineserve"
         minSdk = 23
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.9.1"
+        versionCode = 20
+        versionName = "2.0.0"
         buildConfigField("boolean", "IS_PLAY_STORE", isPlayStoreBuild.toString())
         buildConfigField("boolean", "FORCE_PROD_CLOUD", forceProdCloud.toString())
 
@@ -135,7 +135,6 @@ dependencies {
   implementation(libs.okhttp)
   implementation(libs.kotlinx.coroutines.android)
   implementation("io.coil-kt:coil-compose:2.7.0")
-  implementation(libs.zxing.core)
   if (isPlayStoreBuild) {
     implementation("com.android.billingclient:billing-ktx:8.0.0")
   }

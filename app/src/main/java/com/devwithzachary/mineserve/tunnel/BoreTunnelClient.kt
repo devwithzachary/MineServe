@@ -95,9 +95,11 @@ class BoreTunnelClient(
 
     private suspend fun runNativeBoreLoop(parentScope: CoroutineScope, boreBin: File) {
         var retryDelayMs = 2000L
+        var everConnected = false
         val effectiveLocalPort = if (localPort in 1..65535) localPort else 25565
 
         while (parentScope.isActive && !isExplicitlyStopped.get()) {
+            var lastOutputLine = ""
             try {
                 if (isExplicitlyStopped.get()) break
                 onStateChanged(TunnelState.Connecting("Connecting to $relayHost via native bore..."))
@@ -124,6 +126,7 @@ class BoreTunnelClient(
                 while (parentScope.isActive && !isExplicitlyStopped.get()) {
                     val rawLine = reader.readLine() ?: break
                     val line = ANSI_REGEX.replace(rawLine, "").trim()
+                    if (line.isNotBlank()) lastOutputLine = line
                     Log.d(TAG, "[bore] $line")
 
                     val match = LISTENING_REGEX.find(line)
@@ -133,6 +136,7 @@ class BoreTunnelClient(
                         assignedPort = port
                         val fullAddress = "$host:$port"
                         retryDelayMs = 2000L
+                        everConnected = true
                         Log.i(TAG, "Native Bore tunnel connected: $fullAddress")
                         onStateChanged(
                             TunnelState.Connected(
@@ -148,6 +152,13 @@ class BoreTunnelClient(
 
                 val exitCode = proc.waitFor()
                 Log.i(TAG, "Native Bore process exited with code $exitCode")
+                if (!isExplicitlyStopped.get() && parentScope.isActive) {
+                    val errMsg = lastOutputLine.ifBlank {
+                        "Bore tunnel exited (code $exitCode). Check internet connection or relay availability."
+                    }
+                    onStateChanged(TunnelState.Error(errMsg))
+                    if (!everConnected) break
+                }
 
             } catch (e: CancellationException) {
                 Log.d(TAG, "Native Bore tunnel cancelled gracefully")
@@ -159,6 +170,7 @@ class BoreTunnelClient(
                 }
                 Log.e(TAG, "Native Bore tunnel error: ${e.message}", e)
                 onStateChanged(TunnelState.Error(e.message ?: "Bore tunnel connection failed"))
+                if (!everConnected) break
             } finally {
                 destroyProcessSafely(nativeProcess)
                 nativeProcess = null
@@ -309,6 +321,7 @@ class BoreTunnelClient(
                 } else {
                     portReclaimAttempts = 0
                     onStateChanged(TunnelState.Error(e.message ?: "Tunnel connection lost"))
+                    if (assignedPort <= 0) break
                 }
             } finally {
                 try {

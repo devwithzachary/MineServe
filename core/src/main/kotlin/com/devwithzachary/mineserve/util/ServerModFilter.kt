@@ -109,8 +109,8 @@ object ServerModFilter {
         return disabled
     }
 
-    fun detectClientOnlyReason(jarFile: File): String? {
-        val lowerName = jarFile.name.lowercase()
+    fun detectClientOnlyReason(jarFile: File, displayName: String = jarFile.name): String? {
+        val lowerName = displayName.lowercase()
         for (pattern in KNOWN_CLIENT_ONLY_PATTERNS) {
             if (lowerName.contains(pattern)) {
                 return "known client-only rendering/UI mod '$pattern'"

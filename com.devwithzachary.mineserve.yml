@@ -23,9 +23,9 @@ Binaries:
   https://github.com/devwithzachary/MineServe/releases/download/%v/MineServe-%v-release.apk
 
 Builds:
-  - versionName: 1.9.1
-    versionCode: 19
-    commit: 8a1bbf0c5adc8289b2db8bb7acf505db3ac879c4
+  - versionName: 2.0.0
+    versionCode: 20
+    commit: 2.0.0
     subdir: app
     submodules: true
     sudo:
@@ -36,9 +36,9 @@ Builds:
     prebuild:
       - rustup default 1.99.0
       - rustup target add aarch64-linux-android x86_64-linux-android
+      - sed -i -e '/com\.android\.billingclient/d' build.gradle.kts
     scandelete:
       - app/src/main/jniLibs
-      - app/src/playstore
       - external/playit-agent/build-scripts/jsign-5.0.jar
     build: ../scripts/build_native_libs.sh $$NDK$$
     ndk: 28.2.13676358
@@ -47,5 +47,5 @@ AllowedAPKSigningKeys: c532d763fd4ec838fa118005d9eb51ec13ce72167d2b0a1a8452ce36f
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.9.1
-CurrentVersionCode: 19
+CurrentVersion: 2.0.0
+CurrentVersionCode: 20

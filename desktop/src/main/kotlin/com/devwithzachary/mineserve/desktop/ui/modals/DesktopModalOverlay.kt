@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.devwithzachary.mineserve.designsystem.components.MineServeUpdateDialog
 import com.devwithzachary.mineserve.desktop.ui.DesktopModal
 import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
 import com.devwithzachary.mineserve.model.MineServeAboutData
@@ -35,12 +36,19 @@ fun DesktopModalOverlay(
     val availableUpdate by viewModel.availableUpdate.collectAsState()
     if (modal == DesktopModal.NONE) {
         availableUpdate?.let { release ->
-            DesktopUpdateDialog(
-                release = release,
+            MineServeUpdateDialog(
+                latestTag = release.tagName,
                 currentVersion = MineServeAboutData.APP_VERSION,
-                onDownload = { url -> viewModel.openUrlInBrowser(url) },
-                onSkipVersion = { tag -> viewModel.skipUpdateVersion(tag) },
-                onDisableAutoCheck = { viewModel.disableUpdatePrompts() },
+                releaseName = release.name,
+                releaseNotes = release.body,
+                downloadLabel = "Open Release",
+                onDownload = {
+                    viewModel.openUrlInBrowser(release.htmlUrl)
+                    viewModel.dismissUpdateDialog()
+                },
+                onSkipVersion = { viewModel.skipUpdateVersion(release.tagName) },
+                onDisableFuturePrompts = { viewModel.disableUpdatePrompts() },
+                disablePromptsLabel = "Disable Auto-Check",
                 onDismiss = { viewModel.dismissUpdateDialog() }
             )
         }

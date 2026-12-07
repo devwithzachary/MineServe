@@ -23,6 +23,8 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
@@ -47,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.auth.AuditLogCsvExporter
 import com.devwithzachary.mineserve.auth.AuditLogEntry
@@ -432,6 +435,7 @@ private fun UserEditorDialog(
     val isEditing = existingUser != null
     var username by remember { mutableStateOf(existingUser?.username ?: "") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var selectedRole by remember { mutableStateOf(existingUser?.role ?: UserRole.MODERATOR) }
     var restrictServers by remember { mutableStateOf(existingUser?.restrictServers ?: false) }
     var selectedServerIds by remember { mutableStateOf(existingUser?.allowedServerIds?.toSet() ?: emptySet()) }
@@ -480,7 +484,15 @@ private fun UserEditorDialog(
                 value = password,
                 onValueChange = { password = it },
                 label = { Text(if (isEditing) "New Password (optional)" else "Password (min 6 chars)") },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            imageVector = if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = if (passwordVisible) "Hide password" else "Show password"
+                        )
+                    }
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )

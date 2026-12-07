@@ -9,6 +9,10 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.devwithzachary.mineserve.model.getPlayerAvatarFallbackUrl
 import com.devwithzachary.mineserve.model.getPlayerAvatarUrl
 import com.devwithzachary.mineserve.ui.theme.EmeraldPrimary
 import com.devwithzachary.mineserve.ui.theme.Slate700
@@ -35,7 +40,10 @@ fun PlayerAvatar(
     shape: RoundedCornerShape = RoundedCornerShape(8.dp)
 ) {
     val context = LocalContext.current
-    val avatarUrl = getPlayerAvatarUrl(username, uuid)
+    var useFallback by remember(username, uuid) { mutableStateOf(false) }
+    val avatarUrl = remember(username, uuid, useFallback) {
+        if (useFallback) getPlayerAvatarFallbackUrl(username, uuid) else getPlayerAvatarUrl(username, uuid)
+    }
 
     Box(
         modifier = modifier
@@ -48,6 +56,13 @@ fun PlayerAvatar(
             model = ImageRequest.Builder(context)
                 .data(avatarUrl)
                 .crossfade(true)
+                .listener(
+                    onError = { _, _ ->
+                        if (!useFallback) {
+                            useFallback = true
+                        }
+                    }
+                )
                 .build(),
             contentDescription = username,
             contentScale = ContentScale.Crop,

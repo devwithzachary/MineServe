@@ -21,7 +21,8 @@ internal class DesktopWebCoreHandlers(
     private val javaManager: PortableJavaManager,
     private val cloudManager: DesktopCloudManager,
     private val userRepository: UserRepository,
-    private val scopeProvider: () -> CoroutineScope?
+    private val scopeProvider: () -> CoroutineScope?,
+    private val runningHeadlessProvider: () -> Boolean = { false }
 ) {
     companion object {
         private const val TAG = "DesktopWebCoreHandlers"
@@ -42,6 +43,8 @@ internal class DesktopWebCoreHandlers(
             .put("android", "${DesktopPlatform.shortName} Native")
             .put("platform", DesktopPlatform.platformKey)
             .put("isDesktopHost", true)
+            .put("runningHeadless", runningHeadlessProvider())
+            .put("headlessModeEnabled", DesktopDiagnosticsManager.isHeadlessModeEnabled(paths))
             .put("totalRamMb", rt.totalMemory() / (1024 * 1024))
             .put("freeRamMb", rt.freeMemory() / (1024 * 1024))
             .put("deviceTotalRamMb", mem.totalMb)
@@ -108,6 +111,91 @@ internal class DesktopWebCoreHandlers(
                 DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", err.message ?: "Invalid directory path"))
             }
         )
+    }
+
+    fun handleGetHostHeadless(
+        out: OutputStream,
+        runningHeadless: Boolean,
+        bindHost: String,
+        webPort: Int,
+        canSwitch: Boolean
+    ) {
+        DesktopWebJsonUtils.sendJson(
+            out,
+            200,
+            "OK",
+            buildHeadlessStatusJson(runningHeadless, bindHost, webPort, canSwitch)
+        )
+    }
+
+    fun handleUpdateHostHeadless(
+        out: OutputStream,
+        body: String,
+        runningHeadless: Boolean,
+        bindHost: String,
+        webPort: Int,
+        currentUser: PanelUser,
+        effectiveIp: String,
+        onHeadlessModeChanged: ((Boolean) -> Unit)?,
+        onSwitchToHeadlessNow: (() -> Unit)?
+    ) {
+        val j = DesktopWebJsonUtils.parseJson(body)
+        if (j.has("headlessModeEnabled")) {
+            val enabled = j.optBoolean("headlessModeEnabled", false)
+            DesktopDiagnosticsManager.setHeadlessModeEnabled(paths, enabled)
+            onHeadlessModeChanged?.invoke(enabled)
+            userRepository.recordAudit(
+                currentUser,
+                "HOST_HEADLESS_UPDATE",
+                "host",
+                "headlessMode=$enabled",
+                effectiveIp
+            )
+        }
+
+        val switchNow = j.optBoolean("switchNow", false) && !runningHeadless && onSwitchToHeadlessNow != null
+        val resp = buildHeadlessStatusJson(runningHeadless, bindHost, webPort, onSwitchToHeadlessNow != null)
+            .put("success", true)
+            .put("switchingNow", switchNow)
+        DesktopWebJsonUtils.sendJson(out, 200, "OK", resp)
+
+        if (switchNow) {
+            userRepository.recordAudit(
+                currentUser,
+                "HOST_HEADLESS_SWITCH",
+                "host",
+                "Switched desktop session to headless mode",
+                effectiveIp
+            )
+            Thread({
+                try {
+                    Thread.sleep(120)
+                } catch (_: InterruptedException) { /* Proceed with GUI detach */ }
+                onSwitchToHeadlessNow?.invoke()
+            }, "mineserve-switch-headless").start()
+        }
+    }
+
+    private fun buildHeadlessStatusJson(
+        runningHeadless: Boolean,
+        bindHost: String,
+        webPort: Int,
+        canSwitch: Boolean
+    ): JSONObject {
+        val headlessEnabled = DesktopDiagnosticsManager.isHeadlessModeEnabled(paths)
+        return JSONObject()
+            .put("isDesktopHost", true)
+            .put("platform", DesktopPlatform.platformKey)
+            .put("platformName", DesktopPlatform.shortName)
+            .put("runningHeadless", runningHeadless)
+            .put("headlessModeEnabled", headlessEnabled)
+            .put("canSwitchNow", !runningHeadless && canSwitch)
+            .put("webPort", webPort)
+            .put("bindHost", bindHost)
+            .put("cliHeadlessCommand", SystemdServiceInstaller.cliCommandForCurrentOs(paths.rootDir, webPort, bindHost))
+            .put("cliGuiCommand", SystemdServiceInstaller.guiCommandForCurrentOs())
+            .put("serviceConfig", SystemdServiceInstaller.generateForCurrentOs(paths.rootDir, webPort, bindHost))
+            .put("serviceInstallHint", SystemdServiceInstaller.serviceInstallHintForCurrentOs())
     }
 
     fun handleGetJavaStatus(out: OutputStream) {
@@ -246,8 +334,8 @@ internal class DesktopWebCoreHandlers(
         provisioning.handleUpgradeServer(out, server, body, currentUser, effectiveIp)
     fun handleImportServerZip(out: OutputStream, queryParams: Map<String, String>, zipFile: File, user: PanelUser, effectiveIp: String) =
         provisioning.handleImportServerZip(out, queryParams, zipFile, user, effectiveIp)
-    fun handleStartModpackImport(out: OutputStream, serverId: String, mrpackFile: File, user: PanelUser, effectiveIp: String) =
-        provisioning.handleStartModpackImport(out, serverId, mrpackFile, user, effectiveIp)
+    fun handleStartModpackImport(out: OutputStream, serverId: String, queryParams: Map<String, String>, mrpackFile: File, user: PanelUser, effectiveIp: String): Boolean =
+        provisioning.handleStartModpackImport(out, serverId, queryParams, mrpackFile, user, effectiveIp)
     fun handleGetModpackJob(out: OutputStream, serverId: String, jobId: String) =
         provisioning.handleGetModpackJob(out, serverId, jobId)
 

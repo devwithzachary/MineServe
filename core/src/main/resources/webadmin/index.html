@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MineServe Web Admin</title>
+  <link rel="icon" type="image/png" href="/logo.png">
   <link rel="stylesheet" href="/mineserve-m3-tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/layout.css">
@@ -55,7 +56,7 @@
           <div class="brand-meta">
             <div class="brand-title-row">
               <span class="brand-title">MineServe</span>
-              <span id="sidebar-version-pill" class="version-pill mono">v1.9.1</span>
+              <span id="sidebar-version-pill" class="version-pill mono">v2.0.0</span>
             </div>
             <div id="system-info" class="system-info">Loading host info...</div>
           </div>
@@ -184,6 +185,7 @@
           </button>
 
           <span id="net-public-note" class="connection-note"></span>
+          <button id="btn-copy-tunnel-error" class="btn btn-ghost btn-sm hidden" type="button" title="Copy tunnel error">Copy Error</button>
         </div>
       </header>
 
@@ -395,28 +397,32 @@
                   <div id="plugins-installed-list" class="m3-table" style="max-height:46vh;overflow-y:auto;"></div>
                 </div>
 
-                <div class="m3-settings-group">
-                  <h4 class="m3-settings-group-title">Manual &amp; Modpack Imports</h4>
+                <div id="manual-imports-group" class="m3-settings-group">
+                  <h4 id="manual-imports-heading" class="m3-settings-group-title">Manual &amp; Modpack Imports</h4>
                   <div class="m3-card">
                     <h3>Upload Custom .jar</h3>
                     <p class="player-sub">Upload a custom plugin or mod .jar file directly into this server's plugins/ or mods/ directory.</p>
-                    <form id="plugin-upload-form" class="inline-form" style="margin-bottom:14px;">
+                    <form id="plugin-upload-form" class="inline-form" style="margin-bottom:0;">
                       <input type="file" id="plugin-upload-file" accept=".jar" required>
                       <button type="submit" id="plugin-upload-btn" class="btn btn-primary btn-sm">Upload .jar</button>
                     </form>
-                    <h3>Import Modrinth Modpack (.mrpack)</h3>
-                    <p class="player-sub">Upload a Modrinth .mrpack archive to extract overrides and download all server-compatible mods. Stop the server first.</p>
-                    <form id="modpack-import-form" class="inline-form" style="margin-bottom:0;">
-                      <input type="file" id="modpack-import-file" accept=".mrpack" required>
-                      <button type="submit" id="modpack-import-btn" class="btn btn-primary btn-sm">Import .mrpack</button>
-                    </form>
-                    <div id="modpack-import-status" class="player-sub" style="margin-top:8px;"></div>
+                    <div id="modpack-import-section" style="margin-top:14px;">
+                      <h3>Import Modrinth Modpack (.mrpack)</h3>
+                      <p class="player-sub">Upload a Modrinth .mrpack archive to extract overrides and download all server-compatible mods. Stop the server first.</p>
+                      <form id="modpack-import-form" class="inline-form" style="margin-bottom:0;">
+                        <input type="file" id="modpack-import-file" accept=".mrpack" required>
+                        <button type="submit" id="modpack-import-btn" class="btn btn-primary btn-sm">Import .mrpack</button>
+                      </form>
+                      <div id="modpack-import-status" class="player-sub" style="margin-top:8px;"></div>
+                    </div>
                   </div>
                 </div>
               </div>
 
               <div class="m3-card">
-                <h3>Modrinth Marketplace</h3>
+                <div class="files-toolbar" style="margin-bottom:10px;">
+                  <h3 style="margin:0;">Modrinth Marketplace</h3>
+                </div>
                 <form id="modrinth-search-form" class="inline-form">
                   <input type="text" id="modrinth-query" placeholder="Search Modrinth (Geyser, LuckPerms, Lithium, WorldEdit)..." required>
                   <button type="submit" class="btn btn-primary btn-sm">Search</button>
@@ -832,7 +838,10 @@
                   <svg class="ms-icon ms-icon--tertiary" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22"/></svg>
                   <h3>Public Multiplayer Tunnel</h3>
                 </div>
-                <p id="tunnel-status-text" class="player-sub">Disconnected</p>
+                <div class="inline-form" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <p id="tunnel-status-text" class="player-sub" style="margin:0;">Disconnected</p>
+                  <button id="tunnel-copy-error-btn" class="btn btn-ghost btn-sm hidden" type="button">Copy Error</button>
+                </div>
                 <div class="form-grid">
                   <div class="form-group">
                     <label for="net-tunnel-provider">Provider</label>
@@ -863,6 +872,10 @@
                       <option value="playms.uk">playms.uk (Pro)</option>
                     </select>
                   </div>
+                </div>
+                <div id="tunnel-cloud-claimed-wrap" class="hidden" style="margin-bottom:10px;">
+                  <label style="display:block;font-size:12px;color:var(--on-surface-variant);margin-bottom:6px;">Your Claimed Addresses</label>
+                  <div id="tunnel-cloud-claimed-list" class="player-actions" style="flex-wrap:wrap;gap:6px;"></div>
                 </div>
                 <div id="tunnel-cloud-unlinked-callout" class="m3-callout hidden">
                   <div class="m3-callout-title">MineServe Cloud Account Required</div>
@@ -997,9 +1010,25 @@
                     <select id="task-freq">
                       <option value="INTERVAL">Every N Minutes</option>
                       <option value="DAILY_TIME">Daily Time</option>
+                      <option value="EVERY_X_DAYS">Every X Days</option>
+                      <option value="WEEKLY_DAYS">Weekly on Days</option>
+                      <option value="CUSTOM_CRON">Custom Cron</option>
                     </select>
                     <input type="number" id="task-interval" min="1" value="360" placeholder="Minutes" style="max-width:110px;">
+                    <input type="time" id="task-time" value="04:00" class="hidden" style="max-width:125px;">
+                    <input type="number" id="task-day-interval" min="1" max="365" value="2" placeholder="Days" class="hidden" style="max-width:95px;">
+                    <input type="text" id="task-cron" placeholder="Cron (e.g. 0 */6 * * *)" class="hidden" style="max-width:170px;">
+                    <input type="number" id="task-retention" min="1" max="50" value="5" placeholder="Keep #" title="Backups to keep" style="max-width:90px;">
                     <input type="text" id="task-cmd" placeholder="Command / message (optional)">
+                    <div id="task-days-wrap" class="toggle-row hidden" style="width:100%;margin-top:4px;">
+                      <label class="checkbox-label"><input type="checkbox" name="task-dow" value="1" checked><span>Sun</span></label>
+                      <label class="checkbox-label"><input type="checkbox" name="task-dow" value="2"><span>Mon</span></label>
+                      <label class="checkbox-label"><input type="checkbox" name="task-dow" value="3"><span>Tue</span></label>
+                      <label class="checkbox-label"><input type="checkbox" name="task-dow" value="4"><span>Wed</span></label>
+                      <label class="checkbox-label"><input type="checkbox" name="task-dow" value="5"><span>Thu</span></label>
+                      <label class="checkbox-label"><input type="checkbox" name="task-dow" value="6"><span>Fri</span></label>
+                      <label class="checkbox-label"><input type="checkbox" name="task-dow" value="7"><span>Sat</span></label>
+                    </div>
                     <button type="submit" class="btn btn-primary btn-sm">+ Add Task</button>
                   </form>
                   <div id="automation-tasks-list" class="m3-table"></div>
@@ -1285,6 +1314,24 @@
             </div>
           </div>
 
+          <div id="host-headless-group" class="m3-settings-group hidden">
+            <h4 class="m3-settings-group-title">Headless Mode (Always-On)</h4>
+            <div class="m3-card">
+              <div id="host-headless-status" class="player-sub" style="margin-bottom:10px;">Loading headless mode settings...</div>
+              <label class="checkbox-label" style="margin-bottom:10px;">
+                <input type="checkbox" id="host-headless-toggle">
+                <span>Start in Headless Mode (skip desktop GUI on launch)</span>
+              </label>
+              <div id="host-headless-cli" class="mono" style="font-size:12px;background:var(--md-sys-color-surface-container-lowest);padding:10px 12px;border-radius:10px;margin-bottom:10px;word-break:break-all;"></div>
+              <p id="host-headless-hint" class="player-sub" style="margin:0 0 10px;"></p>
+              <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="host-headless-switch-btn" class="btn btn-secondary btn-sm hidden">Switch to Headless Now</button>
+                <button type="button" id="host-headless-copy-cli-btn" class="btn btn-secondary btn-sm">Copy --headless CLI</button>
+                <button type="button" id="host-headless-copy-svc-btn" class="btn btn-primary btn-sm">Copy Service Config</button>
+              </div>
+            </div>
+          </div>
+
           <div id="safeguards-card" class="m3-settings-group">
             <h4 class="m3-settings-group-title">Battery &amp; Thermal Safeguards</h4>
             <div class="m3-card">
@@ -1395,7 +1442,7 @@
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong style="font-size:18px;">MineServe</strong>
-              <span id="about-version-badge" class="status-badge RUNNING">v1.9.1</span>
+              <span id="about-version-badge" class="status-badge RUNNING">v2.0.0</span>
               <span id="about-platform-badge" class="role-badge OWNER">LINUX</span>
               <span class="role-badge VIEWER">GPL-3.0</span>
             </div>
@@ -1790,9 +1837,9 @@
     </div>
 
     <div id="share-active-content">
-      <div class="share-qr-wrap">
+      <div id="share-qr-wrap" class="share-qr-wrap">
         <div id="share-qr-box" class="share-qr-box"></div>
-        <p class="share-qr-caption">Scan to add server in Minecraft Bedrock</p>
+        <p id="share-qr-caption" class="share-qr-caption">Scan to add server in Minecraft Bedrock</p>
       </div>
 
       <div id="share-public-warning" class="share-warning hidden">
@@ -1800,20 +1847,20 @@
       </div>
 
       <div class="share-info-card">
-        <div class="share-info-row">
+        <div id="share-java-row" class="share-info-row">
           <div>
             <span class="share-info-label">Java Edition</span>
             <code id="share-java-addr" class="mono share-info-val"></code>
           </div>
           <button type="button" id="share-copy-java-btn" class="btn btn-ghost btn-sm">Copy</button>
         </div>
-        <div class="share-info-row">
+        <div id="share-bedrock-row" class="share-info-row">
           <div>
             <span class="share-info-label">Bedrock Host / Port</span>
             <code id="share-bedrock-host-port" class="mono share-info-val"></code>
           </div>
         </div>
-        <div class="share-info-row">
+        <div id="share-bedrock-link-row" class="share-info-row">
           <div style="min-width:0;flex:1;">
             <span class="share-info-label">Bedrock 1-Tap Link</span>
             <code id="share-bedrock-link" class="mono share-info-val share-info-val--truncate"></code>
@@ -1821,6 +1868,8 @@
           <button type="button" id="share-copy-bedrock-btn" class="btn btn-ghost btn-sm">Copy</button>
         </div>
       </div>
+
+      <p id="share-bedrock-note" class="player-sub hidden" style="margin:8px 0 0;text-align:center;">Bedrock UDP relay over MineServe Cloud requires MineServe Pro.</p>
 
       <div class="share-actions">
         <a id="share-open-bedrock-btn" class="btn btn-primary btn-sm" href="#">Open in Bedrock</a>

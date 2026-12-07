@@ -31,22 +31,52 @@ function bindContentEvents() {
       }
     });
 
+    const updateTaskFormFields = () => {
+      const freq = $("task-freq")?.value || "INTERVAL";
+      const taskType = $("task-type")?.value || "WORLD_BACKUP";
+      const isTimeBased = freq === "DAILY_TIME" || freq === "EVERY_X_DAYS" || freq === "WEEKLY_DAYS";
+      $("task-interval")?.classList.toggle("hidden", freq !== "INTERVAL");
+      $("task-time")?.classList.toggle("hidden", !isTimeBased);
+      $("task-day-interval")?.classList.toggle("hidden", freq !== "EVERY_X_DAYS");
+      $("task-days-wrap")?.classList.toggle("hidden", freq !== "WEEKLY_DAYS");
+      $("task-cron")?.classList.toggle("hidden", freq !== "CUSTOM_CRON");
+      $("task-retention")?.classList.toggle("hidden", taskType !== "WORLD_BACKUP" && taskType !== "FULL_BACKUP");
+      $("task-cmd")?.classList.toggle("hidden", taskType !== "BROADCAST_MESSAGE" && taskType !== "CUSTOM_COMMAND");
+    };
+    $("task-freq")?.addEventListener("change", updateTaskFormFields);
+    $("task-type")?.addEventListener("change", updateTaskFormFields);
+    updateTaskFormFields();
+
     $("automation-task-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!state.selectedServerId) return;
+      const freq = $("task-freq").value;
+      const timeParts = ($("task-time")?.value || "04:00").split(":");
+      const dailyHour = parseInt(timeParts[0], 10);
+      const dailyMinute = parseInt(timeParts[1], 10);
+      const daysOfWeek = Array.from(document.querySelectorAll('input[name="task-dow"]:checked'))
+        .map((el) => parseInt(el.value, 10))
+        .filter((n) => !Number.isNaN(n));
       try {
         await apiFetch(`/api/servers/${state.selectedServerId}/automation/tasks/add`, {
           method: "POST",
           body: JSON.stringify({
             name: $("task-name").value.trim(),
             taskType: $("task-type").value,
-            frequency: $("task-freq").value,
+            frequency: freq,
             intervalMinutes: parseInt($("task-interval").value, 10) || 360,
+            dailyHour: Number.isNaN(dailyHour) ? 4 : dailyHour,
+            dailyMinute: Number.isNaN(dailyMinute) ? 0 : dailyMinute,
+            dayInterval: parseInt($("task-day-interval")?.value, 10) || 2,
+            daysOfWeek,
+            cronExpression: ($("task-cron")?.value || "").trim(),
+            backupRetentionCount: parseInt($("task-retention")?.value, 10) || 5,
             command: $("task-cmd").value.trim()
           })
         });
         $("task-name").value = "";
         $("task-cmd").value = "";
+        if ($("task-cron")) $("task-cron").value = "";
         showToast("Scheduled task added");
         loadAutomation();
       } catch (err) {
@@ -219,10 +249,38 @@ function bindContentEvents() {
         showToast(err.message, "error");
       }
     };
-    $("net-tunnel-provider").addEventListener("change", updateTunnelProviderFields);
+    $("net-tunnel-provider").addEventListener("change", () => {
+      updateTunnelProviderFields();
+      if ($("net-tunnel-provider").value === "MINESERVE_CLOUD" && state.cloudLinked) {
+        if ($("net-cloud-subdomain").value.trim() === "" && (state.cloudSubdomains || []).length > 0) {
+          const first = state.cloudSubdomains[0];
+          $("net-cloud-subdomain").value = first.subdomain;
+          $("net-cloud-region").value = first.region || "us-east";
+          $("net-cloud-domain").value = first.domain || "play.mineserve.app";
+          renderCloudClaimedSubdomains();
+        }
+        loadCloudAccount(true).then(() => {
+          if ($("net-tunnel-provider").value === "MINESERVE_CLOUD" &&
+              $("net-cloud-subdomain").value.trim() === "" &&
+              (state.cloudSubdomains || []).length > 0) {
+            const first = state.cloudSubdomains[0];
+            $("net-cloud-subdomain").value = first.subdomain;
+            $("net-cloud-region").value = first.region || "us-east";
+            $("net-cloud-domain").value = first.domain || "play.mineserve.app";
+            renderCloudClaimedSubdomains();
+          }
+        });
+      }
+    });
+    $("net-cloud-subdomain")?.addEventListener("input", renderCloudClaimedSubdomains);
+    $("net-cloud-domain")?.addEventListener("change", renderCloudClaimedSubdomains);
     $("tunnel-start-btn").addEventListener("click", () => sendTunnelAction("start"));
     $("tunnel-stop-btn").addEventListener("click", () => sendTunnelAction("stop"));
     $("tunnel-save-btn").addEventListener("click", () => sendTunnelAction("save"));
+    $("tunnel-copy-error-btn")?.addEventListener("click", () => {
+      const errMsg = $("tunnel-copy-error-btn")?.dataset?.error || "";
+      copyTextToClipboard(errMsg, "tunnel error");
+    });
 
     const sendPfAction = async (action) => {
       if (!state.selectedServerId) return;
@@ -316,6 +374,32 @@ function bindContentEvents() {
       }
     });
 
+    const uploadPluginJarFile = async (file, force = false) => {
+      const qs = `name=${encodeURIComponent(file.name)}${force ? "&force=true" : ""}`;
+      const res = await fetch(`/api/servers/${state.selectedServerId}/plugins/upload?${qs}`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data && data.validationWarning) {
+        if (!data.allowOverride) {
+          throw new Error(data.error || "Incompatible file cannot be uploaded.");
+        }
+        const ok = await showConfirmDialog({
+          title: data.hasBlockingError ? "Incompatible File Detected" : "Content Upload Warning",
+          message: data.error || "This file may not be compatible with the selected server.",
+          confirmText: "Upload Anyway",
+          destructive: !!data.hasBlockingError
+        });
+        if (!ok) return null;
+        return uploadPluginJarFile(file, true);
+      }
+      if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+      return data;
+    };
+
     $("plugin-upload-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!state.selectedServerId) return;
@@ -326,14 +410,8 @@ function bindContentEvents() {
       btn.disabled = true;
       btn.textContent = "Uploading...";
       try {
-        const res = await fetch(`/api/servers/${state.selectedServerId}/plugins/upload?name=${encodeURIComponent(file.name)}`, {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/octet-stream" },
-          body: file
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+        const data = await uploadPluginJarFile(file, false);
+        if (!data) return;
         const targetFolder = data.folder ? ` to ${data.folder}/` : "";
         showToast(`Uploaded ${data.fileName || file.name}${targetFolder}`);
         input.value = "";
@@ -345,6 +423,32 @@ function bindContentEvents() {
         btn.textContent = "Upload .jar";
       }
     });
+
+    const uploadModpackFile = async (serverId, file, force = false) => {
+      const qs = `name=${encodeURIComponent(file.name)}${force ? "&force=true" : ""}`;
+      const res = await fetch(`/api/servers/${serverId}/modpack/import?${qs}`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file
+      });
+      const startData = await res.json().catch(() => ({}));
+      if (res.status === 409 && startData && startData.validationWarning) {
+        if (!startData.allowOverride) {
+          throw new Error(startData.error || "Incompatible modpack cannot be imported.");
+        }
+        const ok = await showConfirmDialog({
+          title: startData.hasBlockingError ? "Incompatible Modpack Detected" : "Modpack Import Warning",
+          message: startData.error || "This modpack may not match the selected server.",
+          confirmText: "Import Anyway",
+          destructive: !!startData.hasBlockingError
+        });
+        if (!ok) return null;
+        return uploadModpackFile(serverId, file, true);
+      }
+      if (!res.ok) throw new Error(startData.error || `Import failed (${res.status})`);
+      return startData;
+    };
 
     $("modpack-import-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -359,14 +463,13 @@ function bindContentEvents() {
       statusEl.textContent = "Uploading .mrpack archive...";
       try {
         const serverId = state.selectedServerId;
-        const res = await fetch(`/api/servers/${serverId}/modpack/import`, {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/octet-stream" },
-          body: file
-        });
-        const startData = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(startData.error || `Import failed (${res.status})`);
+        const startData = await uploadModpackFile(serverId, file, false);
+        if (!startData) {
+          statusEl.textContent = "";
+          btn.disabled = false;
+          btn.textContent = "Import .mrpack";
+          return;
+        }
         if (!startData.jobId) throw new Error(startData.error || "Modpack import is not available for this server.");
 
         const jobId = startData.jobId;

@@ -8,6 +8,8 @@ import com.devwithzachary.mineserve.auth.WebAuthSession
 import com.devwithzachary.mineserve.auth.WebSessionManager
 import com.devwithzachary.mineserve.core.CoreLog
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.net.PreFlightPortChecker
+import com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders
 import com.devwithzachary.mineserve.net.http.WebHttpUtils
 import java.io.BufferedInputStream
 import java.io.File
@@ -27,7 +29,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class DesktopWebServer(
-    private val bindHost: String,
+    val bindHost: String,
     private val port: Int,
     private val paths: DesktopDataPaths,
     private val serverRepository: DesktopServerRepository,
@@ -37,7 +39,10 @@ class DesktopWebServer(
     private val networkManager: DesktopNetworkManager,
     private val cloudManager: DesktopCloudManager,
     private val userRepository: UserRepository,
-    private val verbose: Boolean = false
+    private val verbose: Boolean = false,
+    initialRunningHeadless: Boolean = false,
+    private val onHeadlessModeChanged: ((Boolean) -> Unit)? = null,
+    private val onSwitchToHeadlessNow: (() -> Unit)? = null
 ) {
     companion object {
         private const val TAG = "DesktopWebServer"
@@ -48,6 +53,7 @@ class DesktopWebServer(
     private var scope: CoroutineScope? = null
     @Volatile var isRunning: Boolean = false
         private set
+    @Volatile var runningHeadless: Boolean = initialRunningHeadless
 
     val actualPort: Int
         get() = serverSocket?.localPort ?: port
@@ -63,7 +69,8 @@ class DesktopWebServer(
         javaManager = javaManager,
         cloudManager = cloudManager,
         userRepository = userRepository,
-        scopeProvider = { scope }
+        scopeProvider = { scope },
+        runningHeadlessProvider = { runningHeadless }
     )
 
     private val extHandlers = DesktopWebExtendedHandlers(
@@ -256,20 +263,56 @@ class DesktopWebServer(
                 coreHandlers.handleUpdateHostDirectories(out, body, currentUser, effectiveIp)
                 return
             }
+            if (path == "/api/host/headless" && method == "GET") {
+                if (!requirePerm(out, currentUser, Permission.MANAGE_HOST)) return
+                coreHandlers.handleGetHostHeadless(out, runningHeadless, bindHost, actualPort, onSwitchToHeadlessNow != null)
+                return
+            }
+            if (path == "/api/host/headless" && method == "POST") {
+                if (!requirePerm(out, currentUser, Permission.MANAGE_HOST)) return
+                coreHandlers.handleUpdateHostHeadless(
+                    out = out,
+                    body = body,
+                    runningHeadless = runningHeadless,
+                    bindHost = bindHost,
+                    webPort = actualPort,
+                    currentUser = currentUser,
+                    effectiveIp = effectiveIp,
+                    onHeadlessModeChanged = onHeadlessModeChanged,
+                    onSwitchToHeadlessNow = onSwitchToHeadlessNow
+                )
+                return
+            }
             if (path == "/api/about" && method == "GET") {
-                DesktopWebJsonUtils.sendJson(
+                val payload = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildAboutJson(
+                    platform = DesktopPlatform.changelogPlatform,
+                    versionName = com.devwithzachary.mineserve.model.MineServeAboutData.APP_VERSION,
+                    versionCode = com.devwithzachary.mineserve.model.MineServeAboutData.VERSION_CODE,
+                    isPlayStore = false
+                )
+                WebHttpUtils.sendResponse(
                     out,
                     200,
                     "OK",
-                    DesktopDiagnosticsManager.buildAboutJson(
-                        platform = DesktopPlatform.changelogPlatform,
-                        isPlayStore = false
-                    )
+                    "application/json; charset=utf-8",
+                    payload.toByteArray(Charsets.UTF_8)
                 )
                 return
             }
             if (path == "/api/updates/check" && method == "GET") {
-                DesktopWebJsonUtils.sendJson(out, 200, "OK", DesktopDiagnosticsManager.checkGitHubUpdatesJson())
+                val currentVersion = com.devwithzachary.mineserve.model.MineServeAboutData.APP_VERSION
+                val checkResult = com.devwithzachary.mineserve.api.GitHubUpdateChecker().checkLatestRelease(currentVersion)
+                val payload = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildUpdateCheckJson(
+                    result = checkResult,
+                    currentVersion = currentVersion
+                )
+                WebHttpUtils.sendResponse(
+                    out,
+                    200,
+                    "OK",
+                    "application/json; charset=utf-8",
+                    payload.toByteArray(Charsets.UTF_8)
+                )
                 return
             }
             if (path == "/api/updates/prefs" && (method == "GET" || method == "POST")) {
@@ -295,13 +338,19 @@ class DesktopWebServer(
             if (path == "/api/whats-new" && method == "GET") {
                 val hasServers = serverRepository.servers.value.isNotEmpty()
                 val shouldAuto = DesktopDiagnosticsManager.shouldAutoShowWhatsNew(paths, hasServers)
-                val resp = DesktopDiagnosticsManager.buildWhatsNewJson(
+                val payload = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildWhatsNewJson(
                     platform = DesktopPlatform.changelogPlatform,
                     showOnUpdateEnabled = DesktopDiagnosticsManager.isShowWhatsNewOnUpdateEnabled(paths),
                     lastSeenVersion = DesktopDiagnosticsManager.getLastSeenWhatsNewVersion(paths),
                     shouldAutoShow = shouldAuto
                 )
-                DesktopWebJsonUtils.sendJson(out, 200, "OK", resp)
+                WebHttpUtils.sendResponse(
+                    out,
+                    200,
+                    "OK",
+                    "application/json; charset=utf-8",
+                    payload.toByteArray(Charsets.UTF_8)
+                )
                 return
             }
             if (path == "/api/whats-new" && method == "POST") {
@@ -312,13 +361,19 @@ class DesktopWebServer(
                 if (j.has("showOnUpdateEnabled")) {
                     DesktopDiagnosticsManager.setShowWhatsNewOnUpdateEnabled(paths, j.optBoolean("showOnUpdateEnabled", true))
                 }
-                val resp = DesktopDiagnosticsManager.buildWhatsNewJson(
+                val payload = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildWhatsNewJson(
                     platform = DesktopPlatform.changelogPlatform,
                     showOnUpdateEnabled = DesktopDiagnosticsManager.isShowWhatsNewOnUpdateEnabled(paths),
                     lastSeenVersion = DesktopDiagnosticsManager.getLastSeenWhatsNewVersion(paths),
                     shouldAutoShow = false
                 )
-                DesktopWebJsonUtils.sendJson(out, 200, "OK", resp)
+                WebHttpUtils.sendResponse(
+                    out,
+                    200,
+                    "OK",
+                    "application/json; charset=utf-8",
+                    payload.toByteArray(Charsets.UTF_8)
+                )
                 return
             }
             if (path == "/api/diagnostics/logcat" && method == "GET") {
@@ -394,16 +449,7 @@ class DesktopWebServer(
                     "GET" -> macroStore.getMacros()
                     "POST" -> {
                         if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE)) return
-                        val arr = DesktopWebJsonUtils.parseJson(body).optJSONArray("macros") ?: JSONArray()
-                        val parsed = (0 until arr.length()).mapNotNull { i ->
-                            val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                            com.devwithzachary.mineserve.model.ConsoleMacro(
-                                id = o.optString("id", ""),
-                                label = o.optString("label", ""),
-                                command = o.optString("command", ""),
-                                autoExecute = o.optBoolean("autoExecute", true)
-                            )
-                        }
+                        val parsed = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.parseConsoleMacrosJson(body)
                         val saved = macroStore.saveMacros(parsed)
                         userRepository.recordAudit(currentUser, "MACROS_UPDATE", "console", "Saved ${saved.size} console macros", effectiveIp)
                         saved
@@ -413,22 +459,28 @@ class DesktopWebServer(
                         return
                     }
                 }
-                val outArr = JSONArray()
-                macros.forEach { m ->
-                    outArr.put(JSONObject().put("id", m.id).put("label", m.label).put("command", m.command).put("autoExecute", m.autoExecute))
-                }
-                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("macros", outArr))
+                val payload = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildConsoleMacrosJson(macros)
+                WebHttpUtils.sendResponse(
+                    out,
+                    200,
+                    "OK",
+                    "application/json; charset=utf-8",
+                    payload.toByteArray(Charsets.UTF_8)
+                )
                 return
             }
             if (path == "/api/macros/reset" && method == "POST") {
                 if (!requirePerm(out, currentUser, Permission.SERVER_CONSOLE_WRITE)) return
                 val macros = macroStore.resetToDefaults()
                 userRepository.recordAudit(currentUser, "MACROS_RESET", "console", "Reset console macros to defaults", effectiveIp)
-                val outArr = JSONArray()
-                macros.forEach { m ->
-                    outArr.put(JSONObject().put("id", m.id).put("label", m.label).put("command", m.command).put("autoExecute", m.autoExecute))
-                }
-                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("macros", outArr))
+                val payload = com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders.buildConsoleMacrosJson(macros)
+                WebHttpUtils.sendResponse(
+                    out,
+                    200,
+                    "OK",
+                    "application/json; charset=utf-8",
+                    payload.toByteArray(Charsets.UTF_8)
+                )
                 return
             }
             if (path == "/api/software/versions" && method == "GET") {
@@ -530,8 +582,7 @@ class DesktopWebServer(
                 isFileUpload -> coreHandlers.handleFileUpload(out, serverId.orEmpty(), queryParams, tmp, user, effectiveIp)
                 isPluginUpload -> extHandlers.handlePluginUpload(out, serverId.orEmpty(), queryParams, tmp, user, effectiveIp)
                 isModpackUpload -> {
-                    keepTempForAsync = true
-                    coreHandlers.handleStartModpackImport(out, serverId.orEmpty(), tmp, user, effectiveIp)
+                    keepTempForAsync = coreHandlers.handleStartModpackImport(out, serverId.orEmpty(), queryParams, tmp, user, effectiveIp)
                 }
                 isWorldImportUpload -> extHandlers.handleWorldImport(out, serverId.orEmpty(), queryParams, tmp, user, effectiveIp)
             }
@@ -773,9 +824,40 @@ class DesktopWebServer(
                     return
                 }
                 if (!requirePerm(out, currentUser, Permission.SERVER_CONTROL, serverId)) return
-                processManager.startServer(server)
-                userRepository.recordAudit(currentUser, "SERVER_START", server.name, "Started server", effectiveIp)
-                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true))
+                val j = DesktopWebJsonUtils.parseJson(body)
+                val force = j.optBoolean("force", false)
+                val requestedPort = if (j.has("newPort")) j.optInt("newPort", -1) else null
+
+                var targetServer = server
+                if (requestedPort != null) {
+                    if (!requirePerm(out, currentUser, Permission.SERVER_SETTINGS_WRITE, serverId)) return
+                    if (requestedPort !in 1..65535) {
+                        DesktopWebJsonUtils.sendJson(out, 400, "Bad Request", JSONObject().put("error", "Port must be between 1 and 65535"))
+                        return
+                    }
+                    targetServer = server.copy(port = requestedPort)
+                    serverRepository.updateServer(targetServer)
+                    val props = serverRepository.loadServerProperties(server.id)
+                    serverRepository.saveServerProperties(server.id, props.copy(serverPort = requestedPort))
+                    userRepository.recordAudit(currentUser, "SETTINGS_SAVE", targetServer.name, "Updated port to $requestedPort", effectiveIp)
+                }
+
+                if (!force) {
+                    val conflict = PreFlightPortChecker.check(
+                        server = targetServer,
+                        allServers = serverRepository.servers.value,
+                        statuses = processManager.serverStatuses.value
+                    )
+                    if (conflict.hasConflict) {
+                        val payload = WebAdminPayloadBuilders.buildPortConflictJson(conflict)
+                        WebHttpUtils.sendResponse(out, 409, "Conflict", "application/json; charset=utf-8", payload.toByteArray(Charsets.UTF_8))
+                        return
+                    }
+                }
+
+                processManager.startServer(targetServer)
+                userRepository.recordAudit(currentUser, "SERVER_START", targetServer.name, "Started server", effectiveIp)
+                DesktopWebJsonUtils.sendJson(out, 200, "OK", JSONObject().put("success", true).put("port", targetServer.port))
             }
             "stop" -> {
                 if (method != "POST") {

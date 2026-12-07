@@ -85,9 +85,10 @@ internal class WebAdminExtendedHandlers(
     suspend fun handleSearchModrinth(serverId: String, query: String) = plugins.handleSearchModrinth(serverId, query)
     suspend fun handleGetModrinthDetails(serverId: String, projectId: String) = plugins.handleGetModrinthDetails(serverId, projectId)
     suspend fun handleInstallModrinth(serverId: String, body: String) = plugins.handleInstallModrinth(serverId, body)
-    fun handleUploadPluginJar(serverId: String, rawFileName: String, uploadedFile: File) =
-        plugins.handleUploadPluginJar(serverId, rawFileName, uploadedFile)
-    fun handleStartModpackImport(serverId: String, mrpackFile: File) = plugins.handleStartModpackImport(serverId, mrpackFile)
+    fun handleUploadPluginJar(serverId: String, rawFileName: String, uploadedFile: File, force: Boolean = false) =
+        plugins.handleUploadPluginJar(serverId, rawFileName, uploadedFile, force)
+    fun handleStartModpackImport(serverId: String, mrpackFile: File, rawFileName: String = "modpack.mrpack", force: Boolean = false) =
+        plugins.handleStartModpackImport(serverId, mrpackFile, rawFileName, force)
     fun handleGetModpackJobStatus(serverId: String, jobId: String) = plugins.handleGetModpackJobStatus(serverId, jobId)
 
     fun handleGetSafeguards() = system.handleGetSafeguards()

@@ -39,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,10 +60,9 @@ import com.devwithzachary.mineserve.model.DimensionType
 import com.devwithzachary.mineserve.model.InhabitedTimeThreshold
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.util.FileStorageUtils
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -72,6 +72,7 @@ fun DesktopWorldTab(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val monoFont = LocalMineServeMonoFontFamily.current
+    val scope = rememberCoroutineScope()
 
     val dims by viewModel.worldDimensions.collectAsState()
     val regions by viewModel.regionFiles.collectAsState()
@@ -317,116 +318,6 @@ fun DesktopWorldTab(
                 }
             }
 
-            MineServeSettingsGroup(title = "Chunk Pre-Generator") {
-                val pregenStates by com.devwithzachary.mineserve.engine.WorldPregenManager.states.collectAsState()
-                val statuses by viewModel.processManager.serverStatuses.collectAsState()
-                val pregenState = pregenStates[server.id] ?: com.devwithzachary.mineserve.engine.PregenState()
-                val isServerRunning = statuses[server.id] == com.devwithzachary.mineserve.model.ServerStatus.RUNNING
-                var pregenDim by remember(server.id) { mutableStateOf(DimensionType.OVERWORLD) }
-                var pregenRadius by remember(server.id) { mutableStateOf(500) }
-
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Pre-generate chunks in a radius around spawn to eliminate exploration lag. Uses Chunky if installed, or native /forceload batches.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                    Text("Dimension", style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurfaceVariant)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        DimensionType.entries.forEach { d ->
-                            FilterChip(
-                                selected = pregenDim == d,
-                                onClick = { pregenDim = d },
-                                enabled = !pregenState.isRunning,
-                                label = { Text(d.displayName) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = colorScheme.secondaryContainer,
-                                    selectedLabelColor = colorScheme.onSecondaryContainer,
-                                    containerColor = colorScheme.surfaceContainerHigh,
-                                    labelColor = colorScheme.onSurfaceVariant
-                                ),
-                                border = null
-                            )
-                        }
-                    }
-                    Text("Radius", style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurfaceVariant)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(250, 500, 1000, 2000).forEach { r ->
-                            FilterChip(
-                                selected = pregenRadius == r,
-                                onClick = { pregenRadius = r },
-                                enabled = !pregenState.isRunning,
-                                label = { Text("${r}m") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = colorScheme.secondaryContainer,
-                                    selectedLabelColor = colorScheme.onSecondaryContainer,
-                                    containerColor = colorScheme.surfaceContainerHigh,
-                                    labelColor = colorScheme.onSurfaceVariant
-                                ),
-                                border = null
-                            )
-                        }
-                    }
-                    if (pregenState.isRunning || pregenState.percent > 0) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            LinearProgressIndicator(
-                                progress = { (pregenState.percent / 100f).coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Text(
-                                text = "${pregenState.statusMessage} (${pregenState.percent}%)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        if (pregenState.isRunning) {
-                            FilledTonalButton(
-                                onClick = {
-                                    com.devwithzachary.mineserve.engine.WorldPregenManager.stopPregen(server.id) { cmd ->
-                                        viewModel.processManager.sendCommand(server.id, cmd)
-                                    }
-                                    viewModel.showToast("Stopped chunk pre-generation")
-                                },
-                                shape = ShapeDefaults.Medium,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = colorScheme.errorContainer,
-                                    contentColor = colorScheme.onErrorContainer
-                                )
-                            ) {
-                                Text("Stop Pre-Gen")
-                            }
-                        } else {
-                            Button(
-                                onClick = {
-                                    val dir = viewModel.serverRepository.getServerDirectory(server.id)
-                                    com.devwithzachary.mineserve.engine.WorldPregenManager.startPregen(
-                                        serverId = server.id,
-                                        serverDir = dir,
-                                        dimension = pregenDim,
-                                        centerX = 0,
-                                        centerZ = 0,
-                                        radiusBlocks = pregenRadius
-                                    ) { cmd -> viewModel.processManager.sendCommand(server.id, cmd) }
-                                    viewModel.showToast("Started ${pregenDim.displayName} pre-gen (${pregenRadius}m)")
-                                },
-                                enabled = isServerRunning,
-                                shape = ShapeDefaults.Medium
-                            ) {
-                                Text(if (isServerRunning) "Start Pre-Gen" else "Start Server First")
-                            }
-                        }
-                    }
-                }
-            }
-
             Column(
                 modifier = Modifier.weight(1.1f),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -451,11 +342,14 @@ fun DesktopWorldTab(
                     ) {
                         Button(
                             onClick = {
-                                val dialog = FileDialog(null as Frame?, "Select World .zip or .mcworld Archive", FileDialog.LOAD)
-                                dialog.isVisible = true
-                                if (dialog.directory != null && dialog.file != null) {
-                                    val f = File(dialog.directory, dialog.file)
-                                    if (f.exists()) viewModel.importWorldArchive(f)
+                                scope.launch {
+                                    val picked = pickDesktopFileAsync(
+                                        title = "Select World .zip or .mcworld Archive",
+                                        allowedExtensions = listOf(".zip", ".mcworld")
+                                    )
+                                    if (picked != null) {
+                                        viewModel.importWorldArchive(picked)
+                                    }
                                 }
                             },
                             shape = ShapeDefaults.Medium
@@ -464,11 +358,15 @@ fun DesktopWorldTab(
                         }
                         FilledTonalButton(
                             onClick = {
-                                val dialog = FileDialog(null as Frame?, "Save World Export .zip", FileDialog.SAVE)
-                                dialog.file = "${server.name.replace(' ', '_')}_world.zip"
-                                dialog.isVisible = true
-                                if (dialog.directory != null && dialog.file != null) {
-                                    viewModel.exportWorldZip(File(dialog.directory, dialog.file))
+                                scope.launch {
+                                    val dest = pickDesktopSaveFileAsync(
+                                        title = "Save World Export .zip",
+                                        defaultFileName = "${server.name.replace(' ', '_')}_world.zip",
+                                        extensionSuffix = ".zip"
+                                    )
+                                    if (dest != null) {
+                                        viewModel.exportWorldZip(dest)
+                                    }
                                 }
                             },
                             shape = ShapeDefaults.Medium
@@ -507,6 +405,120 @@ fun DesktopWorldTab(
                             ) {
                                 Text("Prune: ${threshold.label}", style = MaterialTheme.typography.labelMedium)
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Chunk Pre-Generator (Full Width)
+        MineServeSettingsGroup(
+            title = "Chunk Pre-Generator",
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            val pregenStates by com.devwithzachary.mineserve.engine.WorldPregenManager.states.collectAsState()
+            val statuses by viewModel.processManager.serverStatuses.collectAsState()
+            val pregenState = pregenStates[server.id] ?: com.devwithzachary.mineserve.engine.PregenState()
+            val isServerRunning = statuses[server.id] == com.devwithzachary.mineserve.model.ServerStatus.RUNNING
+            var pregenDim by remember(server.id) { mutableStateOf(DimensionType.OVERWORLD) }
+            var pregenRadius by remember(server.id) { mutableStateOf(500) }
+
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Pre-generate chunks in a radius around spawn to eliminate exploration lag. Uses Chunky if installed, or native /forceload batches.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant
+                )
+                Text("Dimension", style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DimensionType.entries.forEach { d ->
+                        FilterChip(
+                            selected = pregenDim == d,
+                            onClick = { pregenDim = d },
+                            enabled = !pregenState.isRunning,
+                            label = { Text(d.displayName) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = colorScheme.secondaryContainer,
+                                selectedLabelColor = colorScheme.onSecondaryContainer,
+                                containerColor = colorScheme.surfaceContainerHigh,
+                                labelColor = colorScheme.onSurfaceVariant
+                            ),
+                            border = null
+                        )
+                    }
+                }
+                Text("Radius", style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(250, 500, 1000, 2000).forEach { r ->
+                        FilterChip(
+                            selected = pregenRadius == r,
+                            onClick = { pregenRadius = r },
+                            enabled = !pregenState.isRunning,
+                            label = { Text("${r}m") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = colorScheme.secondaryContainer,
+                                selectedLabelColor = colorScheme.onSecondaryContainer,
+                                containerColor = colorScheme.surfaceContainerHigh,
+                                labelColor = colorScheme.onSurfaceVariant
+                            ),
+                            border = null
+                        )
+                    }
+                }
+                if (pregenState.isRunning || pregenState.percent > 0) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LinearProgressIndicator(
+                            progress = { (pregenState.percent / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = "${pregenState.statusMessage} (${pregenState.percent}%)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    if (pregenState.isRunning) {
+                        FilledTonalButton(
+                            onClick = {
+                                com.devwithzachary.mineserve.engine.WorldPregenManager.stopPregen(server.id) { cmd ->
+                                    viewModel.processManager.sendCommand(server.id, cmd)
+                                }
+                                viewModel.showToast("Stopped chunk pre-generation")
+                            },
+                            shape = ShapeDefaults.Medium,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = colorScheme.errorContainer,
+                                contentColor = colorScheme.onErrorContainer
+                            )
+                        ) {
+                            Text("Stop Pre-Gen")
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                val dir = viewModel.serverRepository.getServerDirectory(server.id)
+                                com.devwithzachary.mineserve.engine.WorldPregenManager.startPregen(
+                                    serverId = server.id,
+                                    serverDir = dir,
+                                    dimension = pregenDim,
+                                    centerX = 0,
+                                    centerZ = 0,
+                                    radiusBlocks = pregenRadius
+                                ) { cmd -> viewModel.processManager.sendCommand(server.id, cmd) }
+                                viewModel.showToast("Started ${pregenDim.displayName} pre-gen (${pregenRadius}m)")
+                            },
+                            enabled = isServerRunning,
+                            shape = ShapeDefaults.Medium
+                        ) {
+                            Text(if (isServerRunning) "Start Pre-Gen" else "Start Server First")
                         }
                     }
                 }

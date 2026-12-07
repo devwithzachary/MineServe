@@ -149,7 +149,9 @@ data class CloudTunnelAllocation(
     val relayPort: Int = 0,
     val region: String = "us-east",
     val protocol: String = "tcp",
-    val clientToken: String = ""
+    val clientToken: String = "",
+    val udpRelayPort: Int? = null,
+    val udpControlPort: Int = 7836
 )
 
 @Serializable

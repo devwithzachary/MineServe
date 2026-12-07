@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # MineServe GPG-Signed Static APT & RPM Repository Publisher
-# Generates https://mineserve.app/apt and https://mineserve.app/rpm inside MineServer-Web.
+# Generates https://mineserve.app/apt and https://mineserve.app/rpm inside MineServe-Web.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
@@ -16,7 +16,7 @@ fi
 
 VERSION_NAME=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed 's/.*"\(.*\)".*/\1/')
 MINESERVE_GPG_KEY="${MINESERVE_GPG_KEY:-}"
-WEB_DIR="$PROJECT_ROOT/../MineServer-Web"
+WEB_DIR="$PROJECT_ROOT/../MineServe-Web"
 DRY_RUN=0
 INIT_GPG=0
 
@@ -31,8 +31,8 @@ Options:
   --init-gpg            Interactively create or select a GPG key and save scripts/.gpg-signing.env
   --gpg-key <key-id>    Use a specific GPG key fingerprint or email
   --version <ver>       Override version (default: versionName in app/build.gradle.kts)
-  --web-dir <path>      Target website repo directory (default: ../MineServer-Web)
-  --dry-run             Stage into release/repo-staging instead of ../MineServer-Web
+  --web-dir <path>      Target website repo directory (default: ../MineServe-Web)
+  --dry-run             Stage into release/repo-staging instead of ../MineServe-Web
   --help, -h            Show this help message
 EOF
 }

@@ -1,0 +1,6 @@
+MineServe v2.0.0:
+- Stable macOS & Windows desktop releases alongside Android, Linux, Docker, and Web Admin.
+- New Obsidian server-block app icon and Android monochrome/notification icons.
+- Persistent Headless Mode, live desktop-to-headless switching, and OS service setup.
+- Bedrock Dedicated Server & Paper+Geyser UDP relay support for Cloud Pro, plus claimed domain management.
+- Pre-flight port conflict checks, mod/plugin upload validation, and rich Modrinth descriptions.

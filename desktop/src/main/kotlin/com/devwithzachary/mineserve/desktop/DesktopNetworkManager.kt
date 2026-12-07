@@ -9,15 +9,20 @@ import com.devwithzachary.mineserve.net.portforward.PortForwardProtocol
 import com.devwithzachary.mineserve.net.portforward.UpnpClient
 import com.devwithzachary.mineserve.net.portforward.UpnpGateway
 import com.devwithzachary.mineserve.net.tunnel.BoreProtocolSupport
+import com.devwithzachary.mineserve.net.tunnel.CloudTunnelProtocolHelper
+import com.devwithzachary.mineserve.net.tunnel.CloudUdpTunnelClient
 import java.io.BufferedReader
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
+import java.net.ConnectException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
@@ -42,7 +47,8 @@ sealed class DesktopTunnelState {
         val publicHost: String,
         val publicPort: Int,
         val fullAddress: String,
-        val panelUrl: String? = null
+        val panelUrl: String? = null,
+        val bedrockPort: Int? = null
     ) : DesktopTunnelState()
     data class Error(val errorMessage: String) : DesktopTunnelState()
 }
@@ -66,6 +72,18 @@ class DesktopNetworkManager(
         private val ANSI_REGEX = Regex("\u001B\\[[0-9;]*[a-zA-Z]")
         private val CLAIM_URL_REGEX = Regex("""https://playit\.gg/claim/[a-zA-Z0-9_-]+""")
         private val PLAYIT_ADDR_REGEX = Regex("""\b([a-zA-Z0-9_.-]+\.(?:ply\.gg|joinmc\.link|playit\.gg)(?::\d+)?)\b""", RegexOption.IGNORE_CASE)
+
+        internal fun formatBoreConnectionError(relayHost: String, relayPort: Int, error: Throwable): String {
+            return when (error) {
+                is UnknownHostException -> "Could not resolve $relayHost. Check your internet connection or relay host."
+                is SocketTimeoutException -> "Timed out connecting to $relayHost:$relayPort. The relay may be unreachable or blocked by a firewall."
+                is ConnectException -> "Connection refused by $relayHost:$relayPort."
+                else -> {
+                    val detail = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+                    "Could not connect to $relayHost:$relayPort: $detail"
+                }
+            }
+        }
     }
 
     private data class ActiveTunnel(
@@ -74,7 +92,8 @@ class DesktopNetworkManager(
         @Volatile var controlSocket: Socket? = null,
         @Volatile var process: Process? = null,
         @Volatile var panelJob: Job? = null,
-        @Volatile var panelSocket: Socket? = null
+        @Volatile var panelSocket: Socket? = null,
+        @Volatile var udpClient: CloudUdpTunnelClient? = null
     )
 
     @Volatile var webAdminPortProvider: () -> Int = { 8080 }
@@ -128,11 +147,18 @@ class DesktopNetworkManager(
                         return@launch
                     }
                     tunnelStates[server.id] = DesktopTunnelState.Connecting("Reserving ${cfg.cloudSubdomain}.${cfg.cloudDomain}...")
+                    cm.refreshProfile()
+                    val isProTier = cm.tier.equals("PRO", ignoreCase = true)
+                    val desiredProtocol = CloudTunnelProtocolHelper.resolveCloudProtocol(server.type, isProTier)
+                    val localBedrockPort = CloudTunnelProtocolHelper.resolveLocalBedrockPort(
+                        server,
+                        File(paths.serversDir, server.id)
+                    )
                     val allocRes = cm.allocateCloudTunnel(
                         serverId = server.id,
                         subdomain = cfg.cloudSubdomain,
                         region = cfg.cloudRegion,
-                        protocol = "tcp",
+                        protocol = desiredProtocol,
                         domain = cfg.cloudDomain
                     )
                     allocRes.fold(
@@ -157,18 +183,67 @@ class DesktopNetworkManager(
                                         ) { sock -> handle.panelSocket = sock }
                                     }
                                 }
-                                runBoreLoop(
-                                    serverId = server.id,
-                                    relayHost = alloc.relayHost,
-                                    relayPort = 7835,
-                                    localPort = server.port,
-                                    requestedRemotePort = alloc.relayPort,
-                                    secret = alloc.clientToken,
-                                    displayHostname = alloc.hostname,
-                                    panelUrl = panelUrl,
-                                    updateState = true,
-                                    stopped = stopped
-                                ) { sock -> handle.controlSocket = sock }
+                                val udpPort = alloc.udpRelayPort
+                                if (desiredProtocol == "udp" && udpPort != null && udpPort in 1..65535) {
+                                    val udpClient = CloudUdpTunnelClient(
+                                        relayHost = alloc.relayHost,
+                                        controlPort = alloc.udpControlPort,
+                                        remoteUdpPort = udpPort,
+                                        localUdpPort = localBedrockPort,
+                                        secret = alloc.clientToken,
+                                        onConnected = {
+                                            tunnelStates[server.id] = DesktopTunnelState.Connected(
+                                                publicHost = alloc.hostname,
+                                                publicPort = udpPort,
+                                                fullAddress = "${alloc.hostname}:$udpPort",
+                                                panelUrl = panelUrl,
+                                                bedrockPort = udpPort
+                                            )
+                                        },
+                                        onError = { msg ->
+                                            if (!stopped.get()) {
+                                                tunnelStates[server.id] = DesktopTunnelState.Error(msg)
+                                            }
+                                        },
+                                        onDisconnected = {
+                                            if (!stopped.get()) {
+                                                tunnelStates[server.id] = DesktopTunnelState.Disconnected
+                                            }
+                                        }
+                                    )
+                                    handle.udpClient = udpClient
+                                    udpClient.start(scope)
+                                } else {
+                                    val exposedBedrockPort = if (desiredProtocol == "both" && udpPort != null && udpPort in 1..65535) {
+                                        udpPort
+                                    } else {
+                                        null
+                                    }
+                                    if (exposedBedrockPort != null) {
+                                        val udpClient = CloudUdpTunnelClient(
+                                            relayHost = alloc.relayHost,
+                                            controlPort = alloc.udpControlPort,
+                                            remoteUdpPort = exposedBedrockPort,
+                                            localUdpPort = localBedrockPort,
+                                            secret = alloc.clientToken
+                                        )
+                                        handle.udpClient = udpClient
+                                        udpClient.start(scope)
+                                    }
+                                    runBoreLoop(
+                                        serverId = server.id,
+                                        relayHost = alloc.relayHost,
+                                        relayPort = 7835,
+                                        localPort = server.port,
+                                        requestedRemotePort = alloc.relayPort,
+                                        secret = alloc.clientToken,
+                                        displayHostname = alloc.hostname,
+                                        panelUrl = panelUrl,
+                                        bedrockPort = exposedBedrockPort,
+                                        updateState = true,
+                                        stopped = stopped
+                                    ) { sock -> handle.controlSocket = sock }
+                                }
                             }
                         },
                         onFailure = { err ->
@@ -185,6 +260,7 @@ class DesktopNetworkManager(
         val active = activeTunnels.remove(serverId)
         if (active != null) {
             active.stopped.set(true)
+            runCatching { active.udpClient?.stop() }
             runCatching { active.controlSocket?.setSoLinger(true, 0) }
             runCatching { active.controlSocket?.close() }
             runCatching { active.panelSocket?.setSoLinger(true, 0) }
@@ -206,11 +282,13 @@ class DesktopNetworkManager(
         secret: String,
         displayHostname: String?,
         panelUrl: String? = null,
+        bedrockPort: Int? = null,
         updateState: Boolean = true,
         stopped: AtomicBoolean,
         onSocket: (Socket?) -> Unit
     ) {
         var retryMs = 2000L
+        var everConnected = false
         while (scope.isActive && !stopped.get()) {
             var socket: Socket? = null
             try {
@@ -240,10 +318,11 @@ class DesktopNetworkManager(
                 val assignedPort = respJson.getInt("Hello")
                 val fullAddress = displayHostname?.takeIf { it.isNotBlank() } ?: "$relayHost:$assignedPort"
                 retryMs = 2000L
+                everConnected = true
 
                 CoreLog.i(TAG, "[Bore] Tunnel active at $fullAddress -> 127.0.0.1:$localPort")
                 if (updateState) {
-                    tunnelStates[serverId] = DesktopTunnelState.Connected(displayHostname ?: relayHost, assignedPort, fullAddress, panelUrl)
+                    tunnelStates[serverId] = DesktopTunnelState.Connected(displayHostname ?: relayHost, assignedPort, fullAddress, panelUrl, bedrockPort)
                 }
 
                 while (scope.isActive && !stopped.get()) {
@@ -265,10 +344,12 @@ class DesktopNetworkManager(
                 break
             } catch (e: Exception) {
                 if (stopped.get()) break
-                CoreLog.w(TAG, "[Bore] Tunnel error: ${e.message}")
+                val friendly = formatBoreConnectionError(relayHost, relayPort, e)
+                CoreLog.w(TAG, "[Bore] Tunnel error: $friendly")
                 if (updateState) {
-                    tunnelStates[serverId] = DesktopTunnelState.Error(e.message ?: "Bore connection failed")
+                    tunnelStates[serverId] = DesktopTunnelState.Error(friendly)
                 }
+                if (!everConnected) break
             } finally {
                 runCatching { socket?.close() }
                 onSocket(null)

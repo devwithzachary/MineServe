@@ -32,7 +32,8 @@ fun MineServeEmptyState(
     supportingText: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onActionClick: (() -> Unit)? = null
+    onActionClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(28.dp)
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
@@ -40,7 +41,7 @@ fun MineServeEmptyState(
         modifier = modifier.fillMaxWidth(),
         shape = ShapeDefaults.Large,
         containerColor = colorScheme.surfaceContainer,
-        contentPadding = PaddingValues(28.dp)
+        contentPadding = contentPadding
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),

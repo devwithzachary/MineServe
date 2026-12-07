@@ -37,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -58,6 +57,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableMonoText
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.desktop.DesktopHostTelemetry
@@ -256,17 +256,15 @@ internal fun CreateServerModal(viewModel: DesktopViewModel) {
                 onExpandedChange = { versionDropdownExpanded = !versionDropdownExpanded },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = version,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("All Versions") },
+                    label = "All Versions",
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = versionDropdownExpanded) },
-                    singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFont),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    fieldModifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 ExposedDropdownMenu(
                     expanded = versionDropdownExpanded,
@@ -343,18 +341,16 @@ internal fun CreateServerModal(viewModel: DesktopViewModel) {
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Server Name") },
-                    singleLine = true,
+                    label = "Server Name",
                     modifier = Modifier.weight(1.4f)
                 )
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = portText,
                     onValueChange = { portText = it.filter { ch -> ch.isDigit() }.take(5) },
-                    label = { Text("Port") },
-                    singleLine = true,
+                    label = "Port",
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFont),
                     modifier = Modifier.weight(0.6f)
                 )
@@ -362,11 +358,10 @@ internal fun CreateServerModal(viewModel: DesktopViewModel) {
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            OutlinedTextField(
+            MineServeCompactTextField(
                 value = motd,
                 onValueChange = { motd = it },
-                label = { Text("MOTD") },
-                singleLine = true,
+                label = "MOTD",
                 modifier = Modifier.fillMaxWidth()
             )
 

@@ -38,7 +38,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
@@ -69,10 +70,9 @@ import com.devwithzachary.mineserve.desktop.ui.DesktopViewModel
 import com.devwithzachary.mineserve.model.FileEntry
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.util.FileStorageUtils
-import java.awt.FileDialog
-import java.awt.Frame
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun DesktopFilesTab(
@@ -82,6 +82,7 @@ fun DesktopFilesTab(
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalMineServeColors.current
     val monoFont = LocalMineServeMonoFontFamily.current
+    val scope = rememberCoroutineScope()
 
     val currentPath by viewModel.currentFilePath.collectAsState()
     val entries by viewModel.directoryEntries.collectAsState()
@@ -198,12 +199,11 @@ fun DesktopFilesTab(
                     }
                     FilledTonalButton(
                         onClick = {
-                            val dialog = FileDialog(null as Frame?, "Upload File to /$currentPath", FileDialog.LOAD)
-                            dialog.isVisible = true
-                            val dir = dialog.directory
-                            val file = dialog.file
-                            if (dir != null && file != null) {
-                                viewModel.importServerFile(server.id, currentPath, File(dir, file))
+                            scope.launch {
+                                val picked = pickDesktopFileAsync("Upload File to /$currentPath")
+                                if (picked != null) {
+                                    viewModel.importServerFile(server.id, currentPath, picked)
+                                }
                             }
                         },
                         shape = ShapeDefaults.Small,
@@ -239,11 +239,10 @@ fun DesktopFilesTab(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
+                MineServeCompactTextField(
                     value = newItemName,
                     onValueChange = { newItemName = it },
-                    placeholder = { Text("New file or folder name...", style = MaterialTheme.typography.bodySmall) },
-                    singleLine = true,
+                    placeholder = "New file or folder name...",
                     modifier = Modifier.weight(1f)
                 )
                 FilledTonalButton(
@@ -253,7 +252,9 @@ fun DesktopFilesTab(
                             newItemName = ""
                         }
                     },
-                    shape = ShapeDefaults.Small
+                    shape = ShapeDefaults.Small,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier.height(40.dp)
                 ) {
                     Icon(Icons.Rounded.NoteAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -266,7 +267,9 @@ fun DesktopFilesTab(
                             newItemName = ""
                         }
                     },
-                    shape = ShapeDefaults.Small
+                    shape = ShapeDefaults.Small,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier.height(40.dp)
                 ) {
                     Icon(Icons.Rounded.CreateNewFolder, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -281,11 +284,10 @@ fun DesktopFilesTab(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedTextField(
+                    MineServeCompactTextField(
                         value = renameText,
                         onValueChange = { renameText = it },
-                        label = { Text("Rename $renameTarget") },
-                        singleLine = true,
+                        placeholder = "Rename $renameTarget...",
                         modifier = Modifier.weight(1f)
                     )
                     Button(
@@ -296,11 +298,16 @@ fun DesktopFilesTab(
                                 renameTarget = null
                             }
                         },
-                        shape = ShapeDefaults.Small
+                        shape = ShapeDefaults.Small,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                        modifier = Modifier.height(40.dp)
                     ) {
                         Text("Apply")
                     }
-                    TextButton(onClick = { renameTarget = null }) {
+                    TextButton(
+                        onClick = { renameTarget = null },
+                        modifier = Modifier.height(40.dp)
+                    ) {
                         Text("Cancel")
                     }
                 }

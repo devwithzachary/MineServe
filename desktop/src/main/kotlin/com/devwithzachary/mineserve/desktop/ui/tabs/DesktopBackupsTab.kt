@@ -3,6 +3,8 @@ package com.devwithzachary.mineserve.desktop.ui.tabs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.backup.cloud.CloudProviderType
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeEmptyState
 import com.devwithzachary.mineserve.designsystem.components.MineServePreferenceRow
@@ -70,7 +73,9 @@ import com.devwithzachary.mineserve.util.FileStorageUtils
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DesktopBackupsTab(
     viewModel: DesktopViewModel,
@@ -80,11 +85,16 @@ fun DesktopBackupsTab(
     val monoFont = LocalMineServeMonoFontFamily.current
     val localBackups by viewModel.localBackups.collectAsState()
     val cloudBackups by viewModel.cloudBackups.collectAsState()
+    val cloudVersion by viewModel.cloudManager.statusVersion.collectAsState()
+    val cloudLinked = remember(cloudVersion) { viewModel.cloudManager.isLinked }
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US) }
     val backupsDir = remember(server.id) { viewModel.serverRepository.getBackupsDirectory(server.id) }
+    val scope = rememberCoroutineScope()
 
     var pendingRestore by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
+    var pendingCloudRestore by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var pendingCloudDelete by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     var cloudSyncEnabled by remember(server.id) { mutableStateOf(server.cloudBackupConfig.enabled) }
     var cloudProvider by remember(server.id) { mutableStateOf(server.cloudBackupConfig.provider) }
@@ -93,7 +103,7 @@ fun DesktopBackupsTab(
     var webDavPass by remember(server.id) { mutableStateOf(server.cloudBackupConfig.webDavPassword) }
     var webDavRemotePath by remember(server.id) { mutableStateOf(server.cloudBackupConfig.webDavRemotePath) }
 
-    LaunchedEffect(server.id) {
+    LaunchedEffect(server.id, cloudVersion) {
         viewModel.refreshCloudBackups()
     }
 
@@ -130,6 +140,45 @@ fun DesktopBackupsTab(
         ) {
             Text(
                 text = "Permanently delete local snapshot $fileName?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    pendingCloudRestore?.let { (backupId, fileName) ->
+        MineServeDialog(
+            onDismissRequest = { pendingCloudRestore = null },
+            title = "Restore Cloud Snapshot?",
+            confirmLabel = "Download & Restore",
+            icon = Icons.Rounded.Restore,
+            onConfirm = {
+                viewModel.restoreCloudBackup(backupId, fileName)
+                pendingCloudRestore = null
+            }
+        ) {
+            Text(
+                text = "Download $fileName from MineServe Cloud and overwrite matching world and server files? Make sure the server is stopped first.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    pendingCloudDelete?.let { (backupId, fileName) ->
+        MineServeDialog(
+            onDismissRequest = { pendingCloudDelete = null },
+            title = "Delete Cloud Snapshot?",
+            confirmLabel = "Delete",
+            isDestructive = true,
+            icon = Icons.Rounded.Delete,
+            onConfirm = {
+                viewModel.deleteCloudBackup(backupId, fileName)
+                pendingCloudDelete = null
+            }
+        ) {
+            Text(
+                text = "Permanently delete $fileName from MineServe Cloud storage?",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colorScheme.onSurfaceVariant
             )
@@ -227,7 +276,7 @@ fun DesktopBackupsTab(
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (viewModel.cloudManager.isLinked) {
+                                    if (cloudLinked) {
                                         FilledTonalButton(
                                             onClick = { viewModel.uploadBackupToCloud(b.fileName) },
                                             shape = ShapeDefaults.Small,
@@ -253,9 +302,11 @@ fun DesktopBackupsTab(
                                     }
                                     IconButton(
                                         onClick = {
-                                            val dest = pickDesktopSaveFile("Export Backup .zip", b.fileName, ".zip")
-                                            if (dest != null) {
-                                                viewModel.exportBackup(b.fileName, dest)
+                                            scope.launch {
+                                                val dest = pickDesktopSaveFileAsync("Export Backup .zip", b.fileName, ".zip")
+                                                if (dest != null) {
+                                                    viewModel.exportBackup(b.fileName, dest)
+                                                }
                                             }
                                         },
                                         modifier = Modifier.size(30.dp)
@@ -295,7 +346,7 @@ fun DesktopBackupsTab(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             MineServeCard(modifier = Modifier.fillMaxWidth()) {
-                val cloudJson = remember(viewModel.cloudManager.isLinked, cloudBackups) {
+                val cloudJson = remember(cloudVersion, cloudBackups) {
                     viewModel.cloudManager.toStatusJson()
                 }
                 val tier = cloudJson.optString("tier", "FREE").uppercase(Locale.US)
@@ -309,10 +360,14 @@ fun DesktopBackupsTab(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.Cloud,
                             contentDescription = null,
@@ -323,27 +378,34 @@ fun DesktopBackupsTab(
                             text = "MineServe Cloud Snapshots",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.onSurface
+                            color = colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     FilledTonalButton(
                         onClick = {
-                            if (viewModel.cloudManager.isLinked) viewModel.refreshCloudBackups()
+                            if (cloudLinked) viewModel.refreshCloudBackups()
                             else viewModel.openModal(DesktopModal.CLOUD)
                         },
                         shape = ShapeDefaults.Small,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = colorScheme.tertiaryContainer,
                             contentColor = colorScheme.onTertiaryContainer
                         )
                     ) {
-                        Text(if (viewModel.cloudManager.isLinked) "Refresh" else "Sign In / Plans")
+                        Text(
+                            text = if (cloudLinked) "Refresh" else "Sign In / Plans",
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                if (!viewModel.cloudManager.isLinked) {
+                if (!cloudLinked) {
                     Text(
                         text = "Store encrypted off-device backups in Cloudflare R2 (10 GB on Plus, 50 GB on Pro). Link your MineServe Cloud account to upload and restore snapshots.",
                         style = MaterialTheme.typography.bodySmall,
@@ -405,6 +467,45 @@ fun DesktopBackupsTab(
                                             color = colorScheme.onSurfaceVariant
                                         )
                                     }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        FilledTonalButton(
+                                            onClick = { pendingCloudRestore = id to name },
+                                            shape = ShapeDefaults.Small,
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                            modifier = Modifier.height(30.dp)
+                                        ) {
+                                            Text("Restore", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    val dest = pickDesktopSaveFileAsync("Save Cloud Backup .zip", name, ".zip")
+                                                    if (dest != null) {
+                                                        viewModel.downloadCloudBackupToFile(id, name, dest)
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Download,
+                                                contentDescription = "Download cloud backup",
+                                                tint = colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { pendingCloudDelete = id to name },
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Delete,
+                                                contentDescription = "Delete cloud backup",
+                                                tint = colorScheme.error,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -425,7 +526,10 @@ fun DesktopBackupsTab(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         CloudProviderType.entries.filter { it != CloudProviderType.SAF_FOLDER }.forEach { provider ->
                             val selected = cloudProvider == provider
                             FilledTonalButton(
@@ -436,49 +540,51 @@ fun DesktopBackupsTab(
                                     contentColor = if (selected) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant
                                 )
                             ) {
-                                Text(provider.displayName, style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    text = provider.displayName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
                     }
                     if (cloudProvider == CloudProviderType.WEBDAV) {
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = webDavUrl,
                             onValueChange = { webDavUrl = it },
-                            label = { Text("WebDAV Endpoint URL") },
-                            singleLine = true,
+                            label = "WebDAV Endpoint URL",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
+                            MineServeCompactTextField(
                                 value = webDavUser,
                                 onValueChange = { webDavUser = it },
-                                label = { Text("Username") },
-                                singleLine = true,
+                                label = "Username",
                                 modifier = Modifier.weight(1f)
                             )
-                            OutlinedTextField(
+                            MineServeCompactTextField(
                                 value = webDavPass,
                                 onValueChange = { webDavPass = it },
-                                label = { Text("Password") },
-                                singleLine = true,
+                                label = "Password",
                                 visualTransformation = PasswordVisualTransformation(),
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = webDavRemotePath,
                             onValueChange = { webDavRemotePath = it },
-                            label = { Text("Remote Folder Path") },
-                            placeholder = { Text("/MineServe/Backups") },
-                            singleLine = true,
+                            label = "Remote Folder Path",
+                            placeholder = "/MineServe/Backups",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (cloudProvider == CloudProviderType.WEBDAV) {
                             FilledTonalButton(
@@ -496,7 +602,7 @@ fun DesktopBackupsTab(
                                 },
                                 shape = ShapeDefaults.Medium
                             ) {
-                                Text("Test Connection")
+                                Text("Test Connection", maxLines = 1, softWrap = false)
                             }
                             FilledTonalButton(
                                 onClick = {
@@ -514,7 +620,7 @@ fun DesktopBackupsTab(
                                 },
                                 shape = ShapeDefaults.Medium
                             ) {
-                                Text("Sync Latest")
+                                Text("Sync Latest", maxLines = 1, softWrap = false)
                             }
                         }
                         Button(
@@ -532,7 +638,7 @@ fun DesktopBackupsTab(
                             },
                             shape = ShapeDefaults.Medium
                         ) {
-                            Text("Save Sync Settings")
+                            Text("Save Sync Settings", maxLines = 1, softWrap = false)
                         }
                     }
                 }

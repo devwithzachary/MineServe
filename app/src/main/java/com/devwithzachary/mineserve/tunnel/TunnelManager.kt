@@ -4,8 +4,13 @@ import android.content.Context
 import android.util.Log
 import com.devwithzachary.mineserve.admin.web.WebAdminPreferences
 import com.devwithzachary.mineserve.cloud.MineServeCloudManager
+import com.devwithzachary.mineserve.engine.PRootEngine
 import com.devwithzachary.mineserve.model.MinecraftServer
+import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.model.TunnelProvider
+import com.devwithzachary.mineserve.net.tunnel.CloudTunnelProtocolHelper
+import com.devwithzachary.mineserve.net.tunnel.CloudUdpTunnelClient
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +50,7 @@ class TunnelManager private constructor(
     private val scope = CoroutineScope(Dispatchers.IO + Job())
     private val activeBoreClients = ConcurrentHashMap<String, BoreTunnelClient>()
     private val activePanelBoreClients = ConcurrentHashMap<String, BoreTunnelClient>()
+    private val activeUdpClients = ConcurrentHashMap<String, CloudUdpTunnelClient>()
     private val activePlayitClients = ConcurrentHashMap<String, PlayitTunnelClient>()
     private val activeCloudJobs = ConcurrentHashMap<String, Job>()
     private val activeTunnelSpecs = ConcurrentHashMap<String, TunnelSpec>()
@@ -67,7 +73,17 @@ class TunnelManager private constructor(
     }
 
     fun startTunnel(server: MinecraftServer, forceRestart: Boolean = false) {
-        startCustomTunnel(server.id, server.port, server.tunnelConfig, server.name, forceRestart)
+        val serverDir = File(PRootEngine(context).serversDir, server.id)
+        val bedrockPort = CloudTunnelProtocolHelper.resolveLocalBedrockPort(server, serverDir)
+        startCustomTunnel(
+            tunnelId = server.id,
+            localPort = server.port,
+            config = server.tunnelConfig,
+            label = server.name,
+            forceRestart = forceRestart,
+            serverType = server.type,
+            localBedrockPort = bedrockPort
+        )
     }
 
     fun startCustomTunnel(
@@ -75,7 +91,9 @@ class TunnelManager private constructor(
         localPort: Int,
         config: com.devwithzachary.mineserve.model.TunnelConfig,
         label: String = tunnelId,
-        forceRestart: Boolean = false
+        forceRestart: Boolean = false,
+        serverType: ServerType = ServerType.PAPER,
+        localBedrockPort: Int = localPort
     ) {
         val spec = TunnelSpec(
             localPort = localPort,
@@ -167,11 +185,18 @@ class TunnelManager private constructor(
                     val effectiveDomain = matchedInfo?.domain?.takeIf { it.isNotBlank() }
                         ?: config.cloudDomain.ifBlank { "play.mineserve.app" }
 
+                    val isProTier = mineServeCloudManager.state.value.profile?.tier.equals("PRO", ignoreCase = true)
+                    val desiredProtocol = if (tunnelId == "web_admin") {
+                        "tcp"
+                    } else {
+                        CloudTunnelProtocolHelper.resolveCloudProtocol(serverType, isProTier)
+                    }
+
                     val allocResult = mineServeCloudManager.allocateCloudTunnel(
                         serverId = tunnelId,
                         subdomain = subdomain,
                         region = effectiveRegion,
-                        protocol = "tcp",
+                        protocol = desiredProtocol,
                         domain = effectiveDomain
                     )
                     allocResult.fold(
@@ -185,31 +210,82 @@ class TunnelManager private constructor(
                                 )
                                 return@fold
                             }
-                            lateinit var client: BoreTunnelClient
-                            client = BoreTunnelClient(
-                                context = context,
-                                relayHost = allocation.relayHost,
-                                relayPort = 7835,
-                                localPort = localPort,
-                                provider = TunnelProvider.MINESERVE_CLOUD,
-                                requestedRemotePort = allocation.relayPort,
-                                secret = allocation.clientToken,
-                                onStateChanged = { newState ->
-                                    if (activeBoreClients[tunnelId] === client || newState is TunnelState.Disconnected) {
-                                        val mapped = when (newState) {
-                                            is TunnelState.Connected -> newState.copy(
+                            val udpPort = allocation.udpRelayPort
+                            if (desiredProtocol == "udp" && udpPort != null && udpPort in 1..65535) {
+                                val udpClient = CloudUdpTunnelClient(
+                                    relayHost = allocation.relayHost,
+                                    controlPort = allocation.udpControlPort,
+                                    remoteUdpPort = udpPort,
+                                    localUdpPort = localBedrockPort,
+                                    secret = allocation.clientToken,
+                                    onConnected = {
+                                        updateTunnelState(
+                                            tunnelId,
+                                            TunnelState.Connected(
                                                 publicHost = allocation.hostname,
-                                                fullAddress = allocation.hostname,
-                                                provider = TunnelProvider.MINESERVE_CLOUD
+                                                publicPort = udpPort,
+                                                fullAddress = "${allocation.hostname}:$udpPort",
+                                                provider = TunnelProvider.MINESERVE_CLOUD,
+                                                bedrockPort = udpPort
                                             )
-                                            else -> newState
+                                        )
+                                    },
+                                    onError = { msg ->
+                                        updateTunnelState(tunnelId, TunnelState.Error(msg))
+                                    },
+                                    onDisconnected = {
+                                        if (activeUdpClients[tunnelId] != null) {
+                                            updateTunnelState(tunnelId, TunnelState.Disconnected)
                                         }
-                                        updateTunnelState(tunnelId, mapped)
                                     }
+                                )
+                                activeUdpClients[tunnelId] = udpClient
+                                udpClient.start(scope)
+                            } else {
+                                val exposedBedrockPort = if (desiredProtocol == "both" && udpPort != null && udpPort in 1..65535) {
+                                    udpPort
+                                } else {
+                                    null
                                 }
-                            )
-                            activeBoreClients[tunnelId] = client
-                            client.start(scope)
+                                lateinit var client: BoreTunnelClient
+                                client = BoreTunnelClient(
+                                    context = context,
+                                    relayHost = allocation.relayHost,
+                                    relayPort = 7835,
+                                    localPort = localPort,
+                                    provider = TunnelProvider.MINESERVE_CLOUD,
+                                    requestedRemotePort = allocation.relayPort,
+                                    secret = allocation.clientToken,
+                                    onStateChanged = { newState ->
+                                        if (activeBoreClients[tunnelId] === client || newState is TunnelState.Disconnected) {
+                                            val mapped = when (newState) {
+                                                is TunnelState.Connected -> newState.copy(
+                                                    publicHost = allocation.hostname,
+                                                    fullAddress = allocation.hostname,
+                                                    provider = TunnelProvider.MINESERVE_CLOUD,
+                                                    bedrockPort = exposedBedrockPort
+                                                )
+                                                else -> newState
+                                            }
+                                            updateTunnelState(tunnelId, mapped)
+                                        }
+                                    }
+                                )
+                                activeBoreClients[tunnelId] = client
+                                client.start(scope)
+
+                                if (exposedBedrockPort != null) {
+                                    val udpClient = CloudUdpTunnelClient(
+                                        relayHost = allocation.relayHost,
+                                        controlPort = allocation.udpControlPort,
+                                        remoteUdpPort = exposedBedrockPort,
+                                        localUdpPort = localBedrockPort,
+                                        secret = allocation.clientToken
+                                    )
+                                    activeUdpClients[tunnelId] = udpClient
+                                    udpClient.start(scope)
+                                }
+                            }
 
                             if (tunnelId != "web_admin" && allocation.relayPort in 20000..39999) {
                                 val webAdminPort = WebAdminPreferences(context).loadConfig().port
@@ -246,6 +322,9 @@ class TunnelManager private constructor(
 
         val boreClient = activeBoreClients.remove(serverId)
         boreClient?.stop()
+
+        val udpClient = activeUdpClients.remove(serverId)
+        udpClient?.stop()
 
         val panelBoreClient = activePanelBoreClients.remove(serverId)
         panelBoreClient?.stop()

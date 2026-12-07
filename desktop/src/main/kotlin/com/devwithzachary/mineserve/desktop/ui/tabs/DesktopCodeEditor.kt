@@ -29,7 +29,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devwithzachary.mineserve.designsystem.components.CodeSyntaxHighlighter
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 
@@ -238,15 +238,15 @@ fun DesktopCodeEditor(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = searchQuery,
                             onValueChange = {
                                 searchQuery = it
                                 currentMatchIndex = 0
                             },
-                            placeholder = { Text("Find...", style = MaterialTheme.typography.bodySmall) },
-                            singleLine = true,
+                            placeholder = "Find...",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                            height = 34.dp,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
@@ -289,12 +289,12 @@ fun DesktopCodeEditor(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OutlinedTextField(
+                        MineServeCompactTextField(
                             value = replaceQuery,
                             onValueChange = { replaceQuery = it },
-                            placeholder = { Text("Replace with...", style = MaterialTheme.typography.bodySmall) },
-                            singleLine = true,
+                            placeholder = "Replace with...",
                             textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
+                            height = 34.dp,
                             modifier = Modifier.weight(1f)
                         )
                         FilledTonalButton(

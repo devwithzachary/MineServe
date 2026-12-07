@@ -2,6 +2,31 @@
 
 All notable changes to the MineServe project will be documented in this file.
 
+## [2.0.0] - 2026-12-07
+
+### What's New
+- Promoted macOS and Windows desktop builds from beta to stable releases alongside Android, Linux, Docker, and the web admin panel.
+- Added persistent Headless Mode in desktop and web admin settings, live switching from desktop to headless without stopping running servers, a `--gui` override alongside `--headless`, and copyable background service setups for Linux, macOS, and Windows.
+- Added pre-flight port conflict checks before starting a server across Android, desktop, and the web admin panel, offering a quick port change when a port is already in use.
+- Added Bedrock Dedicated Server and Paper + Geyser UDP relay support for MineServe Cloud Pro with simultaneous Java TCP and Bedrock UDP tunneling, plus dual Java and Bedrock ports in the Share Server dialog.
+- Added claimed MineServe Cloud domain management, including listing, releasing, and clearing claimed subdomains from account settings.
+- Added upload validation for mods, plugins, and modpacks across Android, desktop, and the web admin panel to warn on mismatched server loaders, client-only mods, resource or shader packs, and datapacks.
+- Added full cloud backup restore, download, and delete controls, all five scheduled task frequency modes, backup retention settings, and router port forwarding protocol selection on desktop and the web admin panel.
+- Added player skin avatars in the Players tab and player action dialog, plus user password updates and access controls in web admin Users & Audit.
+
+### What's Changed
+- Updated the MineServe app icon to the Obsidian server-block mark across Android, desktop, the web admin panel, installers, and packaging, including Android monochrome and notification icons.
+- Rendered formatted Markdown and HTML descriptions with clickable links in Modrinth project details on desktop.
+- Unified desktop text inputs to match button heights and improved compact window layout alignment across modals, dialogs, and server tabs.
+- Used native Linux desktop file and folder pickers instead of Swing fallback dialogs when browsing for archives or folders.
+- Disabled native Bedrock Dedicated Server creation on macOS hosts where no macOS server binary is published, with guidance to use Paper + Geyser cross-play.
+
+### What's Fixed
+- Fixed tunnel error reporting to show detailed relay failure messages with one-click copy support across Android, desktop, and the web admin panel.
+- Fixed Bedrock server sharing showing unsupported non-Cloud tunnel options when a Bedrock server uses a tunnel provider that cannot relay UDP traffic.
+- Fixed the World Import & Export and Chunk Pruner sections disappearing on the desktop World & Map tab.
+- Fixed the web admin login form clearing the password field without signing in, desktop LAN IP detection picking virtual adapter addresses, and Modrinth plugin searches on Paper + Geyser servers.
+
 ## [1.9.1] - 2026-12-03
 
 ### What's New

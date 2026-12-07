@@ -13,13 +13,4 @@ internal fun parseWebJsonObject(body: String): JSONObject =
 internal fun resolveSafeWebChild(parentDir: File, fileName: String): File? =
     FileStorageUtils.resolveSafeChild(parentDir, fileName)
 
-internal fun loaderForServerType(type: ServerType): String = when (type) {
-    ServerType.FABRIC -> "fabric"
-    ServerType.FORGE -> "forge"
-    ServerType.NEOFORGE -> "neoforge"
-    ServerType.VELOCITY -> "velocity"
-    ServerType.BUNGEECORD -> "bungeecord"
-    ServerType.FOLIA -> "folia"
-    ServerType.PURPUR -> "purpur"
-    else -> "paper"
-}
+internal fun loaderForServerType(type: ServerType): String = type.modrinthLoader ?: "paper"

@@ -21,7 +21,6 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -35,7 +34,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.ShapeDefaults
@@ -57,12 +55,12 @@ import androidx.compose.ui.unit.sp
 import com.devwithzachary.mineserve.api.GitHubUpdateChecker
 import com.devwithzachary.mineserve.api.UpdateCheckResult
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
+import com.devwithzachary.mineserve.designsystem.components.MineServeCompactTextField
 import com.devwithzachary.mineserve.designsystem.components.MineServePreferenceRow
 import com.devwithzachary.mineserve.designsystem.components.MineServeSettingsGroup
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableContainer
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableMonoText
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableRow
-import com.devwithzachary.mineserve.designsystem.components.NetworkAddressChip
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.designsystem.theme.ThemeMode
@@ -84,7 +82,6 @@ internal fun DesktopAppSettingsModal(viewModel: DesktopViewModel) {
     val monoFont = LocalMineServeMonoFontFamily.current
 
     var activeSection by remember { mutableIntStateOf(0) } // 0: Appearance & Web Admin, 1: Java Runtimes, 2: Diagnostics & Logs, 3: Updates
-    val webRunning by viewModel.webAdminRunning.collectAsState()
     val uiScale by viewModel.uiScale.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val lanIp = remember { DesktopHostTelemetry.getLocalIpAddress() ?: "127.0.0.1" }
@@ -108,8 +105,6 @@ internal fun DesktopAppSettingsModal(viewModel: DesktopViewModel) {
     }
     var updateBody by remember { mutableStateOf("") }
     var updateUrl by remember { mutableStateOf(MineServeAboutData.GITHUB_RELEASES_URL) }
-
-    var newAdminPass by remember { mutableStateOf("") }
 
     DesktopM3ModalSurface(width = 880.dp, height = 660.dp) {
         Row(
@@ -264,18 +259,18 @@ internal fun DesktopAppSettingsModal(viewModel: DesktopViewModel) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Bottom
                             ) {
-                                OutlinedTextField(
+                                MineServeCompactTextField(
                                     value = serversDirInput,
                                     onValueChange = { serversDirInput = it },
-                                    label = { Text("Servers Directory") },
-                                    singleLine = true,
+                                    label = "Servers Directory",
                                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
-                                    onClick = { viewModel.openInFileManager(viewModel.paths.serversDir) }
+                                    onClick = { viewModel.openInFileManager(viewModel.paths.serversDir) },
+                                    modifier = Modifier.size(40.dp)
                                 ) {
                                     Icon(Icons.Rounded.FolderOpen, contentDescription = "Open Servers Directory")
                                 }
@@ -283,18 +278,18 @@ internal fun DesktopAppSettingsModal(viewModel: DesktopViewModel) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Bottom
                             ) {
-                                OutlinedTextField(
+                                MineServeCompactTextField(
                                     value = runtimesDirInput,
                                     onValueChange = { runtimesDirInput = it },
-                                    label = { Text("Portable Java Runtimes Directory") },
-                                    singleLine = true,
+                                    label = "Portable Java Runtimes Directory",
                                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFont),
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
-                                    onClick = { viewModel.openInFileManager(viewModel.paths.runtimesDir) }
+                                    onClick = { viewModel.openInFileManager(viewModel.paths.runtimesDir) },
+                                    modifier = Modifier.size(40.dp)
                                 ) {
                                     Icon(Icons.Rounded.FolderOpen, contentDescription = "Open Java Runtimes Directory")
                                 }
@@ -328,71 +323,11 @@ internal fun DesktopAppSettingsModal(viewModel: DesktopViewModel) {
                         }
                     }
 
-                    // Web Remote Admin Daemon
-                    MineServeSettingsGroup(title = "Headless WebUI & Remote Admin") {
-                        MineServePreferenceRow(
-                            title = "Web Remote Admin Panel",
-                            subtitle = if (webRunning) "Running on port $webPort" else "Manage all servers remotely from a browser on your LAN",
-                            checked = webRunning,
-                            onCheckedChange = { enabled -> viewModel.setWebAdminEnabled(enabled) },
-                            icon = Icons.Rounded.Dns
-                        )
-                        if (webRunning) {
-                            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
-                            FlowRow(
-                                modifier = Modifier.padding(16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                itemVerticalAlignment = Alignment.CenterVertically
-                            ) {
-                                NetworkAddressChip(
-                                    address = "http://127.0.0.1:$webPort",
-                                    isPublicTunnel = false,
-                                    onCopied = { viewModel.copyToClipboard(it, "Copied local Web Admin URL") }
-                                )
-                                NetworkAddressChip(
-                                    address = "http://$lanIp:$webPort",
-                                    isPublicTunnel = true,
-                                    onCopied = { viewModel.copyToClipboard(it, "Copied LAN Web Admin URL") }
-                                )
-                                Button(
-                                    onClick = { viewModel.openUrlInBrowser("http://127.0.0.1:$webPort") },
-                                    shape = ShapeDefaults.Medium
-                                ) {
-                                    Text("Open in Browser")
-                                }
-                            }
-                        }
-                        HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedTextField(
-                                value = newAdminPass,
-                                onValueChange = { newAdminPass = it },
-                                label = { Text("Reset Primary 'admin' Password (6+ chars)") },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Button(
-                                onClick = {
-                                    val clean = newAdminPass.trim()
-                                    if (clean.length < 6) {
-                                        viewModel.showToast("Password must be at least 6 characters")
-                                    } else {
-                                        viewModel.userRepository.syncPrimaryOwnerCredentials("admin", clean)
-                                        newAdminPass = ""
-                                        viewModel.showToast("Updated 'admin' Owner password")
-                                    }
-                                },
-                                shape = ShapeDefaults.Medium
-                            ) {
-                                Text("Update Password")
-                            }
-                        }
-                    }
+                    DesktopHeadlessSettingsSection(
+                        viewModel = viewModel,
+                        lanIp = lanIp,
+                        webPort = webPort
+                    )
                 }
             }
 

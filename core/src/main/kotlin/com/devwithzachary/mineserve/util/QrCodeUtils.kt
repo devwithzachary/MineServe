@@ -91,21 +91,29 @@ object QrCodeUtils {
         port: Int,
         isPublic: Boolean,
         methodLabel: String = if (isPublic) "Public Online Link" else "Local Network (LAN)",
-        displayAddress: String = "$host:$port"
+        displayAddress: String = "$host:$port",
+        bedrockPort: Int = port,
+        includeJava: Boolean = true,
+        includeBedrock: Boolean = true
     ): String {
-        val bedrockLink = buildBedrockDeepLink(serverName, host, port)
-        return """
-            Join my Minecraft Server!
-
-            Server: $serverName
-            Engine: $serverType ($version)
-            Network: $methodLabel
-
-            Java Edition Address: $displayAddress
-            Bedrock Address: $host (Port: $port)
-            Bedrock 1-Tap Join Link: $bedrockLink
-
-            Hosted with MineServe
-        """.trimIndent()
+        val lines = mutableListOf(
+            "Join my Minecraft Server!",
+            "",
+            "Server: $serverName",
+            "Engine: $serverType ($version)",
+            "Network: $methodLabel",
+            ""
+        )
+        if (includeJava) {
+            lines.add("Java Edition Address: $displayAddress")
+        }
+        if (includeBedrock) {
+            val bedrockLink = buildBedrockDeepLink(serverName, host, bedrockPort)
+            lines.add("Bedrock Address: $host (Port: $bedrockPort)")
+            lines.add("Bedrock 1-Tap Join Link: $bedrockLink")
+        }
+        lines.add("")
+        lines.add("Hosted with MineServe")
+        return lines.joinToString("\n")
     }
 }

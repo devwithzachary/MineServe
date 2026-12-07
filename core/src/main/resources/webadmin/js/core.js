@@ -18,6 +18,7 @@ const state = {
   perfHistory: {},
   systemInfo: null,
   cloudLinked: false,
+  cloudSubdomains: [],
   whatsNewChecked: false,
   crashCheckedForError: {},
   themeMode: "dark",
@@ -242,7 +243,10 @@ async function apiFetch(url, options = {}) {
     throw new Error(data.error || "Session expired");
   }
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const err = new Error(data.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
   }
   return data;
 }
@@ -418,6 +422,7 @@ function applyUserPermissionsUi() {
   });
   const isDesktop = !!(state.systemInfo && (state.systemInfo.isDesktopHost || ["linux", "macos", "windows"].includes(state.systemInfo.platform)));
   $("host-dirs-group")?.classList.toggle("hidden", !isDesktop || !canManageHost);
+  $("host-headless-group")?.classList.toggle("hidden", !isDesktop || !canManageHost);
   $("safeguards-card")?.classList.toggle("hidden", isDesktop || !canManageHost);
   $("open-users-modal-btn")?.classList.toggle("hidden", !canManageUsers && !canViewAudit);
   $("btn-start")?.classList.toggle("hidden", !canControl);
@@ -668,6 +673,7 @@ function renderConnectionStrip(net) {
   const pubBtn = $("btn-copy-public-addr");
   const pubAddr = $("net-public-addr");
   const note = $("net-public-note");
+  const copyErrBtn = $("btn-copy-tunnel-error");
   const localLabel = $("net-local-label");
   const localAddr = $("net-local-addr");
   const copyLocalBtn = $("btn-copy-local-addr");
@@ -683,6 +689,13 @@ function renderConnectionStrip(net) {
   pubAddr.textContent = publicAddress;
   pubAddr.classList.toggle("hidden", !publicAddress);
   pubBtn.dataset.addr = publicAddress;
+
+  if (copyErrBtn) {
+    copyErrBtn.classList.toggle("hidden", tunnelStatus !== "error" || !!publicAddress);
+    copyErrBtn.dataset.error = tunnelStatus === "error" && !publicAddress
+      ? (net.tunnelMessage || "Tunnel connection failed")
+      : "";
+  }
 
   if (publicAddress) {
     pubBtn.className = "m3-chip m3-chip--tertiary net-chip-btn";

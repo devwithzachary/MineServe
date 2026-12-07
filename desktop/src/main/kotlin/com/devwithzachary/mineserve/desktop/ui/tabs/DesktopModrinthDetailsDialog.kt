@@ -1,5 +1,7 @@
 package com.devwithzachary.mineserve.desktop.ui.tabs
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,15 +29,103 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.api.ModrinthProjectDetails
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
+import com.devwithzachary.mineserve.designsystem.components.MineServeRichText
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.model.PluginModEntry
+import java.io.ByteArrayInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import javax.imageio.ImageIO
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Image as SkiaImage
+
+private object DesktopModrinthImageCache {
+    private const val MAX_BYTES = 4 * 1024 * 1024
+    private val cache = ConcurrentHashMap<String, ImageBitmap>()
+    private val failed = ConcurrentHashMap.newKeySet<String>()
+
+    fun get(url: String): ImageBitmap? = cache[url]
+
+    suspend fun load(url: String): ImageBitmap? {
+        cache[url]?.let { return it }
+        if (failed.contains(url) || url.endsWith(".svg", ignoreCase = true)) return null
+        val bitmap = withContext(Dispatchers.IO) { fetchBitmap(url) }
+        if (bitmap != null) {
+            cache[url] = bitmap
+        } else {
+            failed.add(url)
+        }
+        return bitmap
+    }
+
+    private fun fetchBitmap(url: String): ImageBitmap? {
+        return runCatching {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 5000
+                readTimeout = 5000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "MineServe/2.0")
+            }
+            try {
+                if (conn.responseCode !in 200..299) return null
+                val bytes = conn.inputStream.use { it.readBytes() }
+                if (bytes.isEmpty() || bytes.size > MAX_BYTES) return null
+                runCatching { SkiaImage.makeFromEncoded(bytes).toComposeImageBitmap() }
+                    .getOrElse { ImageIO.read(ByteArrayInputStream(bytes))?.toComposeImageBitmap() }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
+    }
+}
+
+@Composable
+private fun DesktopRemoteBannerImage(
+    imageUrl: String,
+    alt: String,
+    linkUrl: String?,
+    onOpenUrl: (String) -> Unit
+) {
+    var bitmap by remember(imageUrl) { mutableStateOf(DesktopModrinthImageCache.get(imageUrl)) }
+    LaunchedEffect(imageUrl) {
+        if (bitmap == null) {
+            bitmap = DesktopModrinthImageCache.load(imageUrl)
+        }
+    }
+    bitmap?.let { img ->
+        Image(
+            bitmap = img,
+            contentDescription = alt.ifBlank { null },
+            contentScale = ContentScale.Fit,
+            filterQuality = FilterQuality.Medium,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 180.dp)
+                .clip(ShapeDefaults.Small)
+                .then(if (linkUrl != null) Modifier.clickable { onOpenUrl(linkUrl) } else Modifier)
+        )
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -141,22 +231,24 @@ fun DesktopModrinthDetailsDialog(
 
                 val bodyPreview = details?.body?.trim().orEmpty()
                 if (bodyPreview.isNotBlank()) {
-                    val clipped = if (bodyPreview.length > 1500) {
-                        bodyPreview.take(1500) + "..."
-                    } else {
-                        bodyPreview
-                    }
                     Surface(
                         shape = ShapeDefaults.Medium,
                         color = colorScheme.surfaceContainer,
                         border = null,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = clipped,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(12.dp)
+                        MineServeRichText(
+                            rawText = bodyPreview,
+                            onOpenUrl = onOpenUrl,
+                            modifier = Modifier.padding(12.dp),
+                            imageSlot = { imgUrl, alt, linkUrl ->
+                                DesktopRemoteBannerImage(
+                                    imageUrl = imgUrl,
+                                    alt = alt,
+                                    linkUrl = linkUrl,
+                                    onOpenUrl = onOpenUrl
+                                )
+                            }
                         )
                     }
                 }

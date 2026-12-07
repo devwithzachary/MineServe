@@ -6,8 +6,10 @@ import com.devwithzachary.mineserve.engine.ServerSoftwareManager
 import com.devwithzachary.mineserve.model.MinecraftServer
 import com.devwithzachary.mineserve.model.ServerType
 import com.devwithzachary.mineserve.modpack.ModpackInstaller
+import com.devwithzachary.mineserve.net.http.WebAdminPayloadBuilders
 import com.devwithzachary.mineserve.repository.PluginRepository
 import com.devwithzachary.mineserve.repository.ServerRepository
+import com.devwithzachary.mineserve.util.ContentUploadValidator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -153,7 +155,7 @@ internal class WebAdminPluginHandlers(
         return webApiOk(JSONObject().put("success", okDownload).put("fileName", resolved.first))
     }
 
-    fun handleUploadPluginJar(serverId: String, rawFileName: String, uploadedFile: File): WebApiResult {
+    fun handleUploadPluginJar(serverId: String, rawFileName: String, uploadedFile: File, force: Boolean = false): WebApiResult {
         val server = serverRepository.getServer(serverId) ?: return webApiNotFound("Server not found")
         if (!server.type.supportsPlugins && !server.type.supportsMods) {
             return webApiBadRequest("This server software does not support plugins or mods.")
@@ -161,6 +163,24 @@ internal class WebAdminPluginHandlers(
         val cleanName = rawFileName.trim().ifBlank { "uploaded_addon.jar" }
         if (!cleanName.endsWith(".jar", ignoreCase = true)) {
             return webApiBadRequest("Only .jar files can be uploaded.")
+        }
+        val validation = ContentUploadValidator.validatePluginOrModUpload(
+            file = uploadedFile,
+            originalFileName = cleanName,
+            serverType = server.type,
+            serverVersion = server.version
+        )
+        if (validation.hasIssues) {
+            if (!force) {
+                return WebApiResult(
+                    statusCode = 409,
+                    statusText = "Conflict",
+                    body = JSONObject(WebAdminPayloadBuilders.buildContentValidationJson(validation))
+                )
+            }
+            if (!validation.allowOverride) {
+                return webApiBadRequest(validation.summaryMessage)
+            }
         }
         val serverDir = serverRepository.getServerDirectory(serverId)
         val isModServer = server.type.supportsMods && !server.type.supportsPlugins
@@ -177,7 +197,7 @@ internal class WebAdminPluginHandlers(
         )
     }
 
-    fun handleStartModpackImport(serverId: String, mrpackFile: File): WebApiResult {
+    fun handleStartModpackImport(serverId: String, mrpackFile: File, rawFileName: String = "modpack.mrpack", force: Boolean = false): WebApiResult {
         val server = serverRepository.getServer(serverId) ?: run {
             mrpackFile.delete()
             return webApiNotFound("Server not found")
@@ -189,6 +209,26 @@ internal class WebAdminPluginHandlers(
         if (!server.type.supportsMods && !server.type.supportsPlugins) {
             mrpackFile.delete()
             return webApiBadRequest("This server software does not support modpacks.")
+        }
+        val validation = ContentUploadValidator.validateModpackUpload(
+            file = mrpackFile,
+            originalFileName = rawFileName,
+            serverType = server.type,
+            serverVersion = server.version
+        )
+        if (validation.hasIssues) {
+            if (!force) {
+                mrpackFile.delete()
+                return WebApiResult(
+                    statusCode = 409,
+                    statusText = "Conflict",
+                    body = JSONObject(WebAdminPayloadBuilders.buildContentValidationJson(validation))
+                )
+            }
+            if (!validation.allowOverride) {
+                mrpackFile.delete()
+                return webApiBadRequest(validation.summaryMessage)
+            }
         }
         val jobId = UUID.randomUUID().toString()
         val job = ModpackImportJob(id = jobId, serverId = serverId)
