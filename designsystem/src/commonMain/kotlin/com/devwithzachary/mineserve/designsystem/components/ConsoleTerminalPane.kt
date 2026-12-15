@@ -309,17 +309,17 @@ fun ConsoleTerminalPane(
                     modifier = Modifier.padding(14.dp)
                 )
             } else {
-                SelectionContainer {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        items(lines) { rawLine ->
-                            val formatted = remember(rawLine, extended.terminalOnSurface) {
-                                MinecraftConsoleFormatter.format(rawLine, extended.terminalOnSurface)
-                            }
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    items(lines) { rawLine ->
+                        val formatted = remember(rawLine, extended.terminalOnSurface) {
+                            MinecraftConsoleFormatter.format(rawLine, extended.terminalOnSurface)
+                        }
+                        SelectionContainer {
                             Text(
                                 text = formatted,
                                 style = MaterialTheme.typography.bodySmall.copy(
