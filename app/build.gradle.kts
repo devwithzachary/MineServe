@@ -138,7 +138,7 @@ dependencies {
   implementation(libs.coil.network.okhttp)
   if (isPlayStoreBuild) {
     // Kept inline so F-Droid prebuild strips proprietary billing coordinates from this file.
-    implementation("com.android.billingclient:billing-ktx:8.0.0")
+    implementation("com.android.billingclient:billing-ktx:9.2.1")
   }
 
   // Tooling
