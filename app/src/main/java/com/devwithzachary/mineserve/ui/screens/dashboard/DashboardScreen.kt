@@ -238,7 +238,7 @@ fun DashboardScreen(
                     }
                 },
                 scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.largeTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = colorScheme.surface,
                     scrolledContainerColor = colorScheme.surfaceContainerLow,
                     titleContentColor = colorScheme.onSurface,

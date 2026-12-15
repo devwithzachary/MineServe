@@ -19,7 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -697,7 +697,7 @@ fun MineServeCloudScreen(
                 showSignOutConfirm = false
                 onSignOutCloud()
             },
-            icon = Icons.Rounded.Logout,
+            icon = Icons.AutoMirrored.Rounded.Logout,
             isDestructive = true
         ) {
             Text(

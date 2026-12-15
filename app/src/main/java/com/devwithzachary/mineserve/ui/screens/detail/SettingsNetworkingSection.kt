@@ -1,5 +1,6 @@
 package com.devwithzachary.mineserve.ui.screens.detail
 
+import android.content.ClipData
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,11 +41,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -97,7 +98,7 @@ internal fun SettingsPortForwardingSection(
     val currentForwardState = portForwardStates[server.id]
         ?: portForwardManager?.getState(server.id)
         ?: PortForwardState.Idle
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
 
     // Router Port Forwarding (UPnP & NAT-PMP)
     MineServeSettingsGroup(title = "Router Port Forwarding (UPnP / NAT-PMP)") {
@@ -168,7 +169,11 @@ internal fun SettingsPortForwardingSection(
                             ) {
                                 FilledTonalButton(
                                     onClick = {
-                                        clipboardManager.setText(AnnotatedString(fState.directAddress))
+                                        scope.launch {
+                                            clipboard.setClipEntry(
+                                                ClipEntry(ClipData.newPlainText("Direct Address", fState.directAddress))
+                                            )
+                                        }
                                         Toast.makeText(context, "Copied ${fState.directAddress} to clipboard!", Toast.LENGTH_SHORT).show()
                                     },
                                     colors = ButtonDefaults.filledTonalButtonColors(

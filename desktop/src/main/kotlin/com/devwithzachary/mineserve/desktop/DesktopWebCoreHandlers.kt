@@ -171,7 +171,7 @@ internal class DesktopWebCoreHandlers(
                 try {
                     Thread.sleep(120)
                 } catch (_: InterruptedException) { /* Proceed with GUI detach */ }
-                onSwitchToHeadlessNow?.invoke()
+                onSwitchToHeadlessNow.invoke()
             }, "mineserve-switch-headless").start()
         }
     }
