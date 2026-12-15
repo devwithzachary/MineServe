@@ -2,6 +2,11 @@
 
 All notable changes to the MineServe project will be documented in this file.
 
+## [2.0.2] - 2026-12-15
+
+### What's Fixed
+- Fixed a crash when selecting and dragging text in the server console while log lines scroll or update.
+
 ## [2.0.1] - 2026-12-15
 
 ### What's New

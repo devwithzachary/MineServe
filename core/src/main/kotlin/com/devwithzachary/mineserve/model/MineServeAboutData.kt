@@ -69,8 +69,8 @@ object MineServeAboutData {
      * Unified release version shared across Android, Linux Desktop, and Web Remote Admin.
      * Always kept in lockstep with `versionName` in `app/build.gradle.kts`.
      */
-    const val APP_VERSION = "2.0.1"
-    const val VERSION_CODE = 21
+    const val APP_VERSION = "2.0.2"
+    const val VERSION_CODE = 22
 
     const val WEBSITE_URL = "https://mineserve.app"
     const val GITHUB_REPO_URL = "https://github.com/devwithzachary/MineServe"
@@ -270,9 +270,20 @@ object MineServeAboutData {
 
     val FULL_CHANGELOG_HISTORY: List<PlatformReleaseChangelog> = listOf(
         PlatformReleaseChangelog(
-            version = "v2.0.1",
+            version = "v2.0.2",
             date = "December 15, 2026",
             initialExpanded = true,
+            highlights = listOf(
+                PlatformChangelogHighlight(
+                    text = "Fixed a crash when selecting and dragging text in the server console while log lines scroll or update.",
+                    platform = ChangelogPlatform.ALL
+                )
+            )
+        ),
+        PlatformReleaseChangelog(
+            version = "v2.0.1",
+            date = "December 15, 2026",
+            initialExpanded = false,
             highlights = listOf(
                 PlatformChangelogHighlight(
                     text = "Added an informed-consent confirmation dialog on F-Droid builds before downloading or reinstalling the external Ubuntu Linux runtime and OpenJDK packages, with equally prominent Decline and Download actions.",

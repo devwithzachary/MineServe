@@ -18,8 +18,8 @@ android {
         applicationId = "com.devwithzachary.mineserve"
         minSdk = 23
         targetSdk = 36
-        versionCode = 21
-        versionName = "2.0.1"
+        versionCode = 22
+        versionName = "2.0.2"
         buildConfigField("boolean", "IS_PLAY_STORE", isPlayStoreBuild.toString())
         buildConfigField("boolean", "FORCE_PROD_CLOUD", forceProdCloud.toString())
 
