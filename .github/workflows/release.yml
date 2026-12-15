@@ -57,6 +57,17 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Cache Android Docker Gradle and Cargo dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/gradle-linux/modules-2
+            ~/.cache/cargo-linux/registry
+            ~/.cache/cargo-linux/git
+          key: android-docker-deps-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'external/**/Cargo.lock') }}
+          restore-keys: |
+            android-docker-deps-
+
       - name: Prepare Android release signing config
         shell: bash
         env:
@@ -83,10 +94,12 @@ jobs:
           RELEASE_VERSION: ${{ needs.meta.outputs.version }}
         run: ./scripts/build_release_linux.sh
 
-      - name: Clean up signing secrets from workspace
+      - name: Clean up signing secrets and Gradle lockfiles
         if: always()
         shell: bash
-        run: rm -f key.properties app/release.keystore
+        run: |
+          rm -f key.properties app/release.keystore
+          rm -f ~/.cache/gradle-linux/modules-2/modules-2.lock ~/.cache/gradle-linux/modules-2/gc.properties
 
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v7

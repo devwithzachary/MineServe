@@ -19,13 +19,13 @@ AutoName: MineServe
 
 RepoType: git
 Repo: https://github.com/devwithzachary/MineServe.git
-Binaries:
+Binaries: 
   https://github.com/devwithzachary/MineServe/releases/download/%v/MineServe-%v-release.apk
 
 Builds:
   - versionName: 2.0.1
     versionCode: 21
-    commit: f1b631dd88e72110152ea0b45b5f400a74d69c42
+    commit: 459187a5ae922e2a3bedf20674cd44f5049201f6
     subdir: app
     submodules: true
     sudo:
@@ -39,8 +39,6 @@ Builds:
       - sed -i -e '/com\.android\.billingclient/d' build.gradle.kts
     scandelete:
       - app/src/main/jniLibs
-      - app/src/playstore
-      - app/proguard-playstore.pro
       - external/playit-agent/build-scripts/jsign-5.0.jar
     build: ../scripts/build_native_libs.sh $$NDK$$
     ndk: 28.2.13676358
