@@ -122,20 +122,21 @@ dependencies {
   // Arch Components
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
-  implementation("androidx.documentfile:documentfile:1.0.1")
+  implementation(libs.androidx.documentfile)
 
   // Compose
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.compose.material3)
-  implementation("androidx.compose.material:material-icons-extended")
+  implementation(libs.androidx.compose.material.icons.extended)
 
   // Serialization & Networking
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.okhttp)
   implementation(libs.kotlinx.coroutines.android)
-  implementation("io.coil-kt:coil-compose:2.7.0")
+  implementation(libs.coil.compose)
   if (isPlayStoreBuild) {
+    // Kept inline so F-Droid prebuild strips proprietary billing coordinates from this file.
     implementation("com.android.billingclient:billing-ktx:8.0.0")
   }
 

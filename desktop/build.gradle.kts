@@ -130,7 +130,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
-    implementation("org.json:json:20240303")
+    implementation(libs.org.json)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
