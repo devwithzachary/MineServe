@@ -211,9 +211,15 @@ fun getDeviceTotalMemoryMb(context: Context): Long {
     return memInfo.totalMem / (1024 * 1024)
 }
 
+fun is32BitArmDevice(): Boolean {
+    val primaryAbi = android.os.Build.SUPPORTED_ABIS?.firstOrNull() ?: return false
+    return primaryAbi.contains("armeabi") || primaryAbi.contains("armv7")
+}
+
 fun getMaxAllocatableRamMb(totalDeviceRamMb: Long): Int {
     val reservedForAndroidMb = if (totalDeviceRamMb <= 3072L) 768L else 1024L
-    val rawMax = (totalDeviceRamMb - reservedForAndroidMb).coerceIn(768L, 32768L).toInt()
+    val maxCapMb = if (is32BitArmDevice()) 1536L else 32768L
+    val rawMax = (totalDeviceRamMb - reservedForAndroidMb).coerceIn(768L, maxCapMb).toInt()
     return ((rawMax / 256) * 256).coerceAtLeast(768)
 }
 
@@ -221,7 +227,8 @@ fun getDefaultAllocatedRamMb(context: Context): Int {
     val totalMb = getDeviceTotalMemoryMb(context)
     val maxAllocatable = getMaxAllocatableRamMb(totalMb)
     val halfRamAligned = (((totalMb / 2) / 256) * 256).toInt()
-    return halfRamAligned.coerceIn(768, 2048).coerceAtMost(maxAllocatable)
+    val defaultCapMb = if (is32BitArmDevice()) 1024 else 2048
+    return halfRamAligned.coerceIn(768, defaultCapMb).coerceAtMost(maxAllocatable)
 }
 
 private fun formatDeviceTotalRamGb(totalDeviceRamMb: Long): String {

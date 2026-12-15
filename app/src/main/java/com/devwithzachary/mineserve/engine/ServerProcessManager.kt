@@ -261,7 +261,17 @@ class ServerProcessManager private constructor(
                         return@launch
                     }
                 } else if (server.type == ServerType.BEDROCK_BDS) {
-                    val isX86_64 = android.os.Build.SUPPORTED_ABIS.firstOrNull()?.contains("x86_64") == true
+                    val primaryAbi = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: ""
+                    val isX86_64 = primaryAbi.contains("x86_64")
+                    val is32BitArm = primaryAbi.contains("armeabi") || primaryAbi.contains("armv7")
+                    if (is32BitArm) {
+                        val errMsg = "\r\n\u001B[31m[MineServe] Bedrock Dedicated Server requires a 64-bit (arm64-v8a or x86_64) device. For Bedrock cross-play on 32-bit ARM devices, use Paper + GeyserMC instead.\u001B[0m\r\n"
+                        emulator.appendBytes(errMsg.toByteArray(Charsets.UTF_8), errMsg.length)
+                        triggerRefresh(server.id)
+                        sessions.remove(server.id)
+                        updateStatus(server.id, ServerStatus.ERROR, onStatusChanged)
+                        return@launch
+                    }
                     val qemuBin = File(pRootEngine.rootfsDir, "usr/bin/qemu-x86_64")
                     val amd64Libc = File(pRootEngine.rootfsDir, "usr/lib/x86_64-linux-gnu/libc.so.6")
                     val amd64Stdcpp = File(pRootEngine.rootfsDir, "usr/lib/x86_64-linux-gnu/libstdc++.so.6")
@@ -318,8 +328,9 @@ class ServerProcessManager private constructor(
                 append("export DEBIAN_FRONTEND=noninteractive DEBIAN_PRIORITY=critical UCF_FORCE_CONFFOLD=1 NEEDRESTART_MODE=a; ")
                 append("chmod 666 /var/lib/dpkg/status* 2>/dev/null; ")
                 append("dpkg --configure -a --force-confold --force-confdef || true; ")
+                append("HOST_ARCH=\$(dpkg --print-architecture); ")
                 append("if [ -f /etc/apt/sources.list.d/ubuntu.sources ] && ! grep -q '^Architectures:' /etc/apt/sources.list.d/ubuntu.sources; then ")
-                append("  sed -i '/^Types: deb$/a Architectures: arm64' /etc/apt/sources.list.d/ubuntu.sources; ")
+                append("  sed -i \"/^Types: deb\$/a Architectures: \$HOST_ARCH\" /etc/apt/sources.list.d/ubuntu.sources; ")
                 append("fi; ")
                 append("CODENAME=\$(. /etc/os-release && echo \"\${VERSION_CODENAME:-noble}\"); ")
                 append("printf 'Types: deb\\nURIs: http://archive.ubuntu.com/ubuntu/\\nSuites: %s %s-updates %s-security\\nComponents: main universe\\nArchitectures: amd64\\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\\n' \"\$CODENAME\" \"\$CODENAME\" \"\$CODENAME\" > /etc/apt/sources.list.d/amd64.sources; ")

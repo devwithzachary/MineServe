@@ -3,14 +3,10 @@ package com.devwithzachary.mineserve.tunnel
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import com.devwithzachary.mineserve.engine.PRootConfig
-import com.devwithzachary.mineserve.engine.PRootEngine
 import com.devwithzachary.mineserve.model.TunnelProvider
 import com.devwithzachary.mineserve.api.MineServeHttpClient
 import java.io.BufferedReader
 import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
 import java.io.InputStreamReader
 import java.util.concurrent.atomic.AtomicBoolean
 import okhttp3.MediaType.Companion.toMediaType
@@ -32,7 +28,6 @@ class PlayitTunnelClient(
 ) {
     companion object {
         private const val TAG = "PlayitTunnelClient"
-        private const val PLAYIT_VERSION = "v0.15.26"
         private val ANSI_REGEX = Regex("\u001B\\[[0-9;]*[a-zA-Z]")
         private val CLAIM_URL_REGEX = Regex("https://playit\\.gg/claim/[a-zA-Z0-9_-]+")
 
@@ -86,11 +81,12 @@ class PlayitTunnelClient(
         val effectiveLocalPort = if (localPort in 1..65535) localPort else 25565
         val nativeLibDir = File(context.applicationInfo.nativeLibraryDir)
         val bundledPlayit = File(nativeLibDir, "libplayit.so")
-        val isNativeExecutableAvailable = bundledPlayit.exists() && bundledPlayit.canExecute()
-
-        val pRootEngine = if (!isNativeExecutableAvailable) PRootEngine(context) else null
-        val rootfsUsrLocalBin = if (!isNativeExecutableAvailable) File(pRootEngine!!.rootfsDir, "usr/local/bin").apply { mkdirs() } else null
-        val rootfsPlayitBin = if (!isNativeExecutableAvailable) File(rootfsUsrLocalBin!!, "playit") else null
+        if (!bundledPlayit.exists() || !bundledPlayit.canExecute()) {
+            val primaryAbi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+            Log.e(TAG, "Bundled Playit binary not found or not executable at ${bundledPlayit.absolutePath} (ABI: $primaryAbi)")
+            onStateChanged(TunnelState.Error("Playit.gg agent is unavailable for this device architecture ($primaryAbi)."))
+            return
+        }
 
         val configDir = File(context.filesDir, ".config/playit_gg").apply { mkdirs() }
         val configFile = File(configDir, "playit.toml")
@@ -121,67 +117,25 @@ class PlayitTunnelClient(
                 if (isExplicitlyStopped.get()) break
                 onStateChanged(TunnelState.Connecting("Initializing Playit.gg agent..."))
 
-                val pb: ProcessBuilder
-                if (isNativeExecutableAvailable) {
-                    // Prepare native process command from nativeLibraryDir outside PRoot
-                    val cmd = mutableListOf(bundledPlayit.absolutePath, "--stdout")
-                    if (secret.isNotBlank()) {
-                        cmd.add("--secret")
-                        cmd.add(secret.trim())
-                    } else {
-                        cmd.add("--secret_path")
-                        cmd.add(configFile.absolutePath)
-                    }
-                    cmd.add("start")
-
-                    Log.i(TAG, "Starting native Playit process: ${cmd.joinToString(" ")}")
-                    onStateChanged(TunnelState.Connecting("Connecting to Playit.gg network..."))
-
-                    pb = ProcessBuilder(cmd)
-                    pb.directory(context.filesDir)
-                    pb.environment()["HOME"] = context.filesDir.absolutePath
-                    pb.environment()["TMPDIR"] = context.cacheDir.absolutePath
-                    if (secret.isNotBlank()) {
-                        pb.environment()["PLAYIT_SECRET"] = secret.trim()
-                    }
+                val cmd = mutableListOf(bundledPlayit.absolutePath, "--stdout")
+                if (secret.isNotBlank()) {
+                    cmd.add("--secret")
+                    cmd.add(secret.trim())
                 } else {
-                    // Fallback to PRoot when bundled native library is not available
-                    val playitBin = rootfsPlayitBin!!
-                    if (!playitBin.exists() || playitBin.length() == 0L || !playitBin.canExecute()) {
-                        onStateChanged(TunnelState.Connecting("Downloading Playit.gg agent..."))
-                        downloadBinary(playitBin)
-                    }
-                    playitBin.setExecutable(true, false)
+                    cmd.add("--secret_path")
+                    cmd.add(configFile.absolutePath)
+                }
+                cmd.add("start")
 
-                    val innerCmd = mutableListOf("/usr/local/bin/playit", "--stdout")
-                    if (secret.isNotBlank()) {
-                        innerCmd.add("--secret")
-                        innerCmd.add(secret.trim())
-                    }
-                    innerCmd.add("start")
+                Log.i(TAG, "Starting native Playit process: ${cmd.joinToString(" ")}")
+                onStateChanged(TunnelState.Connecting("Connecting to Playit.gg network..."))
 
-                    val prootCmd = pRootEngine!!.buildPRootCommand(
-                        command = innerCmd,
-                        config = PRootConfig(
-                            rootfsDir = pRootEngine.rootfsDir,
-                            tmpDir = pRootEngine.tmpDir,
-                            workingDir = "/root"
-                        ),
-                        loginUser = "root"
-                    )
-
-                    Log.i(TAG, "Starting fallback PRoot Playit process: ${prootCmd.joinToString(" ")}")
-                    onStateChanged(TunnelState.Connecting("Connecting to Playit.gg network..."))
-
-                    pb = ProcessBuilder(prootCmd)
-                    pb.directory(pRootEngine.tmpDir)
-                    val envMap = pRootEngine.getEnvironmentVariables("root")
-                    for ((k, v) in envMap) {
-                        pb.environment()[k] = v
-                    }
-                    if (secret.isNotBlank()) {
-                        pb.environment()["PLAYIT_SECRET"] = secret.trim()
-                    }
+                val pb = ProcessBuilder(cmd)
+                pb.directory(context.filesDir)
+                pb.environment()["HOME"] = context.filesDir.absolutePath
+                pb.environment()["TMPDIR"] = context.cacheDir.absolutePath
+                if (secret.isNotBlank()) {
+                    pb.environment()["PLAYIT_SECRET"] = secret.trim()
                 }
 
                 pb.redirectErrorStream(true)
@@ -395,44 +349,6 @@ class PlayitTunnelClient(
 
         if (isExplicitlyStopped.get()) {
             onStateChanged(TunnelState.Disconnected)
-        }
-    }
-
-    private suspend fun downloadBinary(targetFile: File) = withContext(Dispatchers.IO) {
-        val arch = when (Build.SUPPORTED_ABIS.firstOrNull() ?: "") {
-            "arm64-v8a" -> "aarch64"
-            "x86_64" -> "x86_64"
-            "armeabi-v7a", "armeabi" -> "armv7"
-            else -> "aarch64"
-        }
-        val downloadUrl = "https://github.com/playit-cloud/playit-agent/releases/download/$PLAYIT_VERSION/playit-linux-$arch"
-        Log.i(TAG, "Downloading Playit binary from $downloadUrl to ${targetFile.absolutePath}")
-
-        val request = MineServeHttpClient.newGetRequest(downloadUrl)
-
-        val tempFile = File(targetFile.parentFile, "playit.tmp")
-        MineServeHttpClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IOException("Failed to download Playit binary: HTTP ${response.code}")
-            }
-            val body = response.body ?: throw IOException("Empty response downloading Playit")
-            body.byteStream().use { input ->
-                FileOutputStream(tempFile).use { output ->
-                    input.copyTo(output)
-                }
-            }
-        }
-
-        if (tempFile.exists() && tempFile.length() > 0L) {
-            targetFile.delete()
-            if (!tempFile.renameTo(targetFile)) {
-                tempFile.copyTo(targetFile, overwrite = true)
-                tempFile.delete()
-            }
-            targetFile.setExecutable(true, false)
-            Log.i(TAG, "Playit binary downloaded successfully (${targetFile.length()} bytes)")
-        } else {
-            throw Exception("Failed to download Playit agent binary")
         }
     }
 

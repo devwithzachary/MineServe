@@ -159,8 +159,8 @@ docker run --rm \
             echo "Installing Rust & Cargo via rustup..."
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.99.0 --profile minimal >/dev/null
             export PATH="$HOME/.cargo/bin:$PATH"
-            rustup target add aarch64-linux-android x86_64-linux-android >/dev/null
         fi
+        rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android >/dev/null
 
         if [ ! -d "/opt/android-sdk/ndk/28.2.13676358" ]; then
             echo "⬇️  Installing Android NDK 28.2.13676358 (cached on host)..."

@@ -183,6 +183,7 @@ for ABI in "${ABIS[@]}"; do
     case "$ABI" in
         "arm64-v8a")
             TARGET_TRIPLE="aarch64-linux-android"
+            RUST_TARGET="aarch64-linux-android"
             CC="$TOOLCHAIN_BIN/${TARGET_TRIPLE}${MIN_API}-clang"
             CC_32="$TOOLCHAIN_BIN/armv7a-linux-androideabi${MIN_API}-clang"
             LOADER_TEXT_ADDR="0x2000000000"
@@ -192,6 +193,7 @@ for ABI in "${ABIS[@]}"; do
             ;;
         "armeabi-v7a")
             TARGET_TRIPLE="armv7a-linux-androideabi"
+            RUST_TARGET="armv7-linux-androideabi"
             CC="$TOOLCHAIN_BIN/${TARGET_TRIPLE}${MIN_API}-clang"
             CC_32=""
             LOADER_TEXT_ADDR="0x20000000"
@@ -201,6 +203,7 @@ for ABI in "${ABIS[@]}"; do
             ;;
         "x86_64")
             TARGET_TRIPLE="x86_64-linux-android"
+            RUST_TARGET="x86_64-linux-android"
             CC="$TOOLCHAIN_BIN/${TARGET_TRIPLE}${MIN_API}-clang"
             CC_32="$TOOLCHAIN_BIN/i686-linux-android${MIN_API}-clang"
             LOADER_TEXT_ADDR="0x600000000000"
@@ -278,72 +281,68 @@ for ABI in "${ABIS[@]}"; do
 
     cp "$PROOT_SRC_COPY/proot" "$ABI_WORK_DIR/libproot.so"
 
-    # 6. Build libplayit.so from source (arm64-v8a and x86_64 only)
-    if [ "$ABI" = "arm64-v8a" ] || [ "$ABI" = "x86_64" ]; then
-        if command -v cargo >/dev/null 2>&1; then
-            echo "-> Building libplayit.so with Cargo ($TARGET_TRIPLE)..."
-            if [ -d "$EXTERNAL_DIR/playit-agent" ]; then
-                PLAYIT_SRC="$EXTERNAL_DIR/playit-agent"
-            else
-                PLAYIT_SRC="$BUILD_WORK_DIR/playit_src"
-                if [ ! -d "$PLAYIT_SRC" ]; then
-                    git clone --depth 1 --branch v0.15.26 https://github.com/playit-cloud/playit-agent.git "$PLAYIT_SRC"
-                fi
-            fi
-
-            ENV_TRIPLE_NAME=$(echo "$TARGET_TRIPLE" | tr '-' '_')
-            export CC_${ENV_TRIPLE_NAME}="$CC"
-            export AR_${ENV_TRIPLE_NAME}="$TOOLCHAIN_BIN/llvm-ar"
-            ENV_CARGO_TARGET=$(echo "$TARGET_TRIPLE" | tr '[:lower:]' '[:upper:]' | tr '-' '_')
-            export CARGO_TARGET_${ENV_CARGO_TARGET}_LINKER="$CC"
-
-            CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
-            export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME_DIR}=/cargo --remap-path-prefix=${BUILD_WORK_DIR}=/build --remap-path-prefix=${EXTERNAL_DIR}=/external"
-
-            (
-                cd "$PLAYIT_SRC"
-                cargo build --release --locked --target "$TARGET_TRIPLE" -p playit-cli
-            )
-            if [ -f "$PLAYIT_SRC/target/$TARGET_TRIPLE/release/playit-cli" ]; then
-                cp "$PLAYIT_SRC/target/$TARGET_TRIPLE/release/playit-cli" "$ABI_WORK_DIR/libplayit.so"
-            fi
+    # 6. Build libplayit.so from source for all supported ABIs
+    if command -v cargo >/dev/null 2>&1; then
+        echo "-> Building libplayit.so with Cargo ($RUST_TARGET)..."
+        if [ -d "$EXTERNAL_DIR/playit-agent" ]; then
+            PLAYIT_SRC="$EXTERNAL_DIR/playit-agent"
         else
-            echo "Cargo not found in PATH; skipping libplayit.so build (PRoot fallback will be used)."
+            PLAYIT_SRC="$BUILD_WORK_DIR/playit_src"
+            if [ ! -d "$PLAYIT_SRC" ]; then
+                git clone --depth 1 --branch v0.15.26 https://github.com/playit-cloud/playit-agent.git "$PLAYIT_SRC"
+            fi
         fi
+
+        ENV_TRIPLE_NAME=$(echo "$RUST_TARGET" | tr '-' '_')
+        export CC_${ENV_TRIPLE_NAME}="$CC"
+        export AR_${ENV_TRIPLE_NAME}="$TOOLCHAIN_BIN/llvm-ar"
+        ENV_CARGO_TARGET=$(echo "$RUST_TARGET" | tr '[:lower:]' '[:upper:]' | tr '-' '_')
+        export CARGO_TARGET_${ENV_CARGO_TARGET}_LINKER="$CC"
+
+        CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
+        export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME_DIR}=/cargo --remap-path-prefix=${BUILD_WORK_DIR}=/build --remap-path-prefix=${EXTERNAL_DIR}=/external"
+
+        (
+            cd "$PLAYIT_SRC"
+            cargo build --release --locked --target "$RUST_TARGET" -p playit-cli
+        )
+        if [ -f "$PLAYIT_SRC/target/$RUST_TARGET/release/playit-cli" ]; then
+            cp "$PLAYIT_SRC/target/$RUST_TARGET/release/playit-cli" "$ABI_WORK_DIR/libplayit.so"
+        fi
+    else
+        echo "Cargo not found in PATH; skipping libplayit.so build."
     fi
 
-    # 7. Build libbore.so from source (arm64-v8a and x86_64 only)
-    if [ "$ABI" = "arm64-v8a" ] || [ "$ABI" = "x86_64" ]; then
-        if command -v cargo >/dev/null 2>&1; then
-            echo "-> Building libbore.so with Cargo ($TARGET_TRIPLE)..."
-            if [ -d "$EXTERNAL_DIR/bore" ]; then
-                BORE_SRC="$EXTERNAL_DIR/bore"
-            else
-                BORE_SRC="$BUILD_WORK_DIR/bore_src"
-                if [ ! -d "$BORE_SRC" ]; then
-                    git clone --depth 1 --branch v0.6.0 https://github.com/ekzhang/bore.git "$BORE_SRC"
-                fi
-            fi
-
-            ENV_TRIPLE_NAME=$(echo "$TARGET_TRIPLE" | tr '-' '_')
-            export CC_${ENV_TRIPLE_NAME}="$CC"
-            export AR_${ENV_TRIPLE_NAME}="$TOOLCHAIN_BIN/llvm-ar"
-            ENV_CARGO_TARGET=$(echo "$TARGET_TRIPLE" | tr '[:lower:]' '[:upper:]' | tr '-' '_')
-            export CARGO_TARGET_${ENV_CARGO_TARGET}_LINKER="$CC"
-
-            CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
-            export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME_DIR}=/cargo --remap-path-prefix=${BUILD_WORK_DIR}=/build --remap-path-prefix=${EXTERNAL_DIR}=/external"
-
-            (
-                cd "$BORE_SRC"
-                cargo build --release --locked --target "$TARGET_TRIPLE"
-            )
-            if [ -f "$BORE_SRC/target/$TARGET_TRIPLE/release/bore" ]; then
-                cp "$BORE_SRC/target/$TARGET_TRIPLE/release/bore" "$ABI_WORK_DIR/libbore.so"
-            fi
+    # 7. Build libbore.so from source for all supported ABIs
+    if command -v cargo >/dev/null 2>&1; then
+        echo "-> Building libbore.so with Cargo ($RUST_TARGET)..."
+        if [ -d "$EXTERNAL_DIR/bore" ]; then
+            BORE_SRC="$EXTERNAL_DIR/bore"
         else
-            echo "Cargo not found in PATH; skipping libbore.so build (pure Kotlin socket fallback will be used)."
+            BORE_SRC="$BUILD_WORK_DIR/bore_src"
+            if [ ! -d "$BORE_SRC" ]; then
+                git clone --depth 1 --branch v0.6.0 https://github.com/ekzhang/bore.git "$BORE_SRC"
+            fi
         fi
+
+        ENV_TRIPLE_NAME=$(echo "$RUST_TARGET" | tr '-' '_')
+        export CC_${ENV_TRIPLE_NAME}="$CC"
+        export AR_${ENV_TRIPLE_NAME}="$TOOLCHAIN_BIN/llvm-ar"
+        ENV_CARGO_TARGET=$(echo "$RUST_TARGET" | tr '[:lower:]' '[:upper:]' | tr '-' '_')
+        export CARGO_TARGET_${ENV_CARGO_TARGET}_LINKER="$CC"
+
+        CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
+        export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME_DIR}=/cargo --remap-path-prefix=${BUILD_WORK_DIR}=/build --remap-path-prefix=${EXTERNAL_DIR}=/external"
+
+        (
+            cd "$BORE_SRC"
+            cargo build --release --locked --target "$RUST_TARGET"
+        )
+        if [ -f "$BORE_SRC/target/$RUST_TARGET/release/bore" ]; then
+            cp "$BORE_SRC/target/$RUST_TARGET/release/bore" "$ABI_WORK_DIR/libbore.so"
+        fi
+    else
+        echo "Cargo not found in PATH; skipping libbore.so build (pure Kotlin socket fallback will be used)."
     fi
 
     # 8. Strip and copy to app/src/main/jniLibs/<abi>/

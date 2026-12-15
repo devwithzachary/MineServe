@@ -416,8 +416,12 @@ fun PerformanceTab(
                 PerformanceInfoRow(
                     label = if (server.type.isBedrockNative) "Runtime Engine" else "Java Runtime",
                     value = if (server.type.isBedrockNative) {
-                        val isX86_64 = Build.SUPPORTED_ABIS.firstOrNull()?.contains("x86_64") == true
-                        if (isX86_64) "Native Linux x86_64" else "Native x86_64 (qemu-x86_64)"
+                        val primaryAbi = Build.SUPPORTED_ABIS.firstOrNull() ?: ""
+                        when {
+                            primaryAbi.contains("x86_64") -> "Native Linux x86_64"
+                            primaryAbi.contains("armeabi") || primaryAbi.contains("armv7") -> "Requires 64-bit ARM or x86_64"
+                            else -> "Native x86_64 (qemu-x86_64)"
+                        }
                     } else {
                         "OpenJDK ${server.javaVersion} (Headless)"
                     }
