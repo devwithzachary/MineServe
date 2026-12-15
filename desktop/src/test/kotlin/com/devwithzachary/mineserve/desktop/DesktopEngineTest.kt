@@ -796,7 +796,15 @@ class DesktopEngineTest {
             userRepository = userRepo
         )
 
-        java.net.ServerSocket(0).use { busySocket ->
+        val nonEphemeralBusySocket = (26000..31999).firstNotNullOfOrNull { candidate ->
+            try {
+                java.net.ServerSocket(candidate)
+            } catch (_: java.io.IOException) {
+                // Port already in use on host; continue scanning for a free test port.
+                null
+            }
+        } ?: java.net.ServerSocket(0)
+        nonEphemeralBusySocket.use { busySocket ->
             val occupiedPort = busySocket.localPort
             val srv = serverRepo.createServer("PortTest", ServerType.PAPER, "1.21.4", occupiedPort, 2048, "MOTD")
             try {
