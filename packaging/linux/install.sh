@@ -44,7 +44,7 @@ Usage:
   curl -fsSL https://mineserve.app/install.sh | bash -s -- [options]
 
 Options:
-  --headless          Install and immediately enable/start the headless systemd service (port 8080)
+  --headless          Install and immediately enable/start the Web-Only systemd service (port 8080)
   --user, --rootless  Install to ~/.local/opt/mineserve without sudo/root
   --version <ver>     Install a specific release version (e.g. 1.8.0)
   --uninstall         Remove MineServe binaries, desktop launcher, and systemd service (keeps server data)
@@ -213,9 +213,9 @@ else
     install_from_tarball
 fi
 
-# 4. Optional Headless Service Activation
+# 4. Optional Web-Only Service Activation
 if [ "$MODE_HEADLESS" -eq 1 ]; then
-    echo "-> Configuring MineServe Headless Web Admin service..."
+    echo "-> Configuring MineServe Web-Only Admin service..."
     SERVICE_USER="${SUDO_USER:-$(whoami)}"
     SERVICE_HOME="$(eval echo "~$SERVICE_USER")"
     DATA_DIR="${SERVICE_HOME}/.local/share/mineserve"
@@ -228,7 +228,7 @@ if [ "$MODE_HEADLESS" -eq 1 ]; then
         UNIT_FILE="$TMP_DIR/mineserve.service"
         cat > "$UNIT_FILE" << EOF
 [Unit]
-Description=MineServe Headless Minecraft Server Manager
+Description=MineServe Web-Only Minecraft Server Manager
 After=network-online.target
 Wants=network-online.target
 
@@ -248,14 +248,14 @@ EOF
         run_privileged install -Dm644 "$UNIT_FILE" /etc/systemd/system/mineserve.service
         run_privileged systemctl daemon-reload
         run_privileged systemctl enable --now mineserve.service
-        echo "-> Headless service started (systemctl status mineserve.service)"
+        echo "-> Web-Only service started (systemctl status mineserve.service)"
         echo "-> View initial 'admin' password with: journalctl -u mineserve.service -n 30"
         echo "-> Or reset it anytime with: mineserve --reset-admin"
     elif [ "$MODE_USER" -eq 1 ] && command -v systemctl >/dev/null 2>&1; then
         UNIT_FILE="$TMP_DIR/mineserve.service"
         cat > "$UNIT_FILE" << EOF
 [Unit]
-Description=MineServe Headless Minecraft Server Manager (User)
+Description=MineServe Web-Only Minecraft Server Manager (User)
 After=network-online.target
 Wants=network-online.target
 
@@ -274,11 +274,11 @@ EOF
         install -Dm644 "$UNIT_FILE" "$HOME/.config/systemd/user/mineserve.service"
         systemctl --user daemon-reload
         systemctl --user enable --now mineserve.service
-        echo "-> User headless service started (systemctl --user status mineserve.service)"
+        echo "-> User Web-Only service started (systemctl --user status mineserve.service)"
         echo "-> View initial 'admin' password with: journalctl --user -u mineserve.service -n 30"
         echo "-> Or reset it anytime with: ${BIN_PATH} --reset-admin --data-dir ${DATA_DIR}"
     else
-        echo "-> Warning: 'systemctl' is not available on this host; start headless mode manually with '${BIN_PATH} --headless'."
+        echo "-> Warning: 'systemctl' is not available on this host; start Web-Only mode manually with '${BIN_PATH} --headless'."
     fi
 fi
 
@@ -287,7 +287,7 @@ echo ""
 echo "============================================================"
 echo "  MineServe v${TARGET_VERSION} Installed Successfully!"
 echo "  - Launch Desktop GUI:  mineserve"
-echo "  - Launch Headless CLI: mineserve --headless"
+echo "  - Launch Web-Only CLI: mineserve --headless"
 echo "  - Reset Admin Pass:    mineserve --reset-admin"
 echo "  - Web Admin Panel:     http://${LAN_IP:-127.0.0.1}:8080"
 echo "============================================================"

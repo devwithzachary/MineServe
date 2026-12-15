@@ -12,7 +12,7 @@ object SystemdServiceInstaller {
     ): String {
         return """
             [Unit]
-            Description=MineServe Headless Minecraft Server Manager
+            Description=MineServe Web-Only Minecraft Server Manager
             After=network-online.target
             Wants=network-online.target
 

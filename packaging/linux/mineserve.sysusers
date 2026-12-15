@@ -1,1 +1,1 @@
-u mineserve - "MineServe Headless Daemon" /var/lib/mineserve /usr/sbin/nologin
+u mineserve - "MineServe Web-Only Daemon" /var/lib/mineserve /usr/sbin/nologin

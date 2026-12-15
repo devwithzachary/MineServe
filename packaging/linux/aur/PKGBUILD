@@ -2,7 +2,7 @@
 pkgname=mineserve-bin
 pkgver=2.0.0
 pkgrel=1
-pkgdesc="Native Linux Minecraft Java, Modded, Proxy, and Bedrock Server Manager (Desktop GUI & Headless Web UI)"
+pkgdesc="Native Linux Minecraft Java, Modded, Proxy, and Bedrock Server Manager (Desktop GUI & Web-Only Mode)"
 arch=('x86_64')
 url="https://github.com/devwithzachary/MineServe"
 license=('GPL-3.0-or-later')

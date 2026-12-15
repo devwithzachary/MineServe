@@ -453,9 +453,9 @@ class DesktopViewModel(
         }
         showToast(
             if (enabled) {
-                "Headless Mode enabled for future launches (Web Admin active)"
+                "Web-Only Mode enabled for future launches (Web Admin active)"
             } else {
-                "Headless Mode disabled; desktop GUI will open on launch"
+                "Web-Only Mode disabled; desktop GUI will open on launch"
             }
         )
     }
@@ -488,7 +488,7 @@ class DesktopViewModel(
             }
             showToast(
                 if (wasHeadless) {
-                    "Web Remote Admin stopped (Headless Mode disabled)"
+                    "Web Remote Admin stopped (Web-Only Mode disabled)"
                 } else {
                     "Web Remote Admin stopped"
                 }

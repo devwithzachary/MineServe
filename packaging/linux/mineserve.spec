@@ -11,7 +11,7 @@ AutoReqProv:    no
 MineServe is a free and open-source Minecraft server manager for Linux and Android.
 It supports Paper, Purpur, Folia, Fabric, NeoForge, Forge, Vanilla, Velocity, BungeeCord,
 and Bedrock servers with automatic portable OpenJDK provisioning, built-in Bore/Playit/UPnP
-networking, an adaptive Compose Desktop GUI, and a headless Web Remote Admin daemon mode.
+networking, an adaptive Compose Desktop GUI, and a Web-Only remote admin daemon mode.
 
 %pre
 getent group mineserve >/dev/null || groupadd -r mineserve

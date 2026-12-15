@@ -12,7 +12,7 @@ COPY app/src/main/res/drawable/ic_launcher_logo.png ./app/src/main/res/drawable/
 
 RUN chmod +x ./gradlew && ./gradlew :desktop:installDist -PexcludeAndroid=true --no-daemon
 
-# Stage 2: Lightweight Production Headless Container
+# Stage 2: Lightweight Production Web-Only Container
 FROM eclipse-temurin:21-jre
 LABEL org.opencontainers.image.title="MineServe" \
       org.opencontainers.image.description="Native Linux Minecraft Java, Modded, Proxy & Bedrock Server Manager" \
