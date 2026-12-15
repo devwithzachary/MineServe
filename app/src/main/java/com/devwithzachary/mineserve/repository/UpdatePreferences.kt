@@ -13,9 +13,9 @@ class UpdatePreferences(context: Context) {
         private const val KEY_LAST_SEEN_WHATS_NEW_VERSION = "last_seen_whats_new_version"
 
         /**
-         * Extracts the major (1.x) release key from a full version string (e.g. "1.7.0" -> "1.7").
-         * Minor/patch bug-fix updates (e.g. "1.7.1") share the same "1.7" key so the What's New
-         * screen only triggers once per major (1.x) feature release.
+         * Extracts the feature release key (MAJOR.MINOR) from a full version string (e.g. "2.0.0" -> "2.0").
+         * Patch bug-fix updates (e.g. "2.0.1") share the same "2.0" key so the What's New
+         * screen only triggers once per feature release.
          */
         fun extractMajorReleaseKey(versionName: String): String {
             val clean = versionName.trim().removePrefix("v")

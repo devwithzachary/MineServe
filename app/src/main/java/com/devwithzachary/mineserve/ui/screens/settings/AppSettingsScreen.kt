@@ -375,7 +375,7 @@ fun AppSettingsScreen(
             MineServeSettingsGroup(title = "App Updates & Releases") {
                 MineServePreferenceRow(
                     title = "Show What's New After Updates",
-                    subtitle = "Open the What's New feature guide when launching a new major (1.x) update.",
+                    subtitle = "Open the What's New feature guide when launching a new major or feature update.",
                     checked = isShowWhatsNewOnUpdateEnabled,
                     onCheckedChange = onToggleShowWhatsNewOnUpdate,
                     icon = Icons.Rounded.AutoAwesome

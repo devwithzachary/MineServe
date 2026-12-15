@@ -192,7 +192,7 @@ function renderWhatsNewModal(data) {
   if ($("whatsnew-version-badge")) $("whatsnew-version-badge").textContent = data.displayVersion || "v1.8";
   if ($("whatsnew-subtitle")) $("whatsnew-subtitle").textContent = data.subtitle || "";
   if ($("open-whatsnew-from-settings-btn")) {
-    $("open-whatsnew-from-settings-btn").textContent = `What's New in ${data.displayVersion || "v1.8"}`;
+    $("open-whatsnew-from-settings-btn").textContent = `What's New in ${data.displayVersion || "v2.0"}`;
   }
   const showEnabled = data.showOnUpdateEnabled !== false;
   if ($("settings-whatsnew-autoshow")) $("settings-whatsnew-autoshow").checked = showEnabled;

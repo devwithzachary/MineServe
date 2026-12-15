@@ -19,13 +19,13 @@ AutoName: MineServe
 
 RepoType: git
 Repo: https://github.com/devwithzachary/MineServe.git
-Binaries: 
+Binaries:
   https://github.com/devwithzachary/MineServe/releases/download/%v/MineServe-%v-release.apk
 
 Builds:
-  - versionName: 2.0.0
-    versionCode: 20
-    commit: 2.0.0
+  - versionName: 2.0.1
+    versionCode: 21
+    commit: f1b631dd88e72110152ea0b45b5f400a74d69c42
     subdir: app
     submodules: true
     sudo:
@@ -35,7 +35,7 @@ Builds:
       - yes
     prebuild:
       - rustup default 1.99.0
-      - rustup target add aarch64-linux-android x86_64-linux-android
+      - rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
       - sed -i -e '/com\.android\.billingclient/d' build.gradle.kts
     scandelete:
       - app/src/main/jniLibs
@@ -47,5 +47,5 @@ AllowedAPKSigningKeys: c532d763fd4ec838fa118005d9eb51ec13ce72167d2b0a1a8452ce36f
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 2.0.0
-CurrentVersionCode: 20
+CurrentVersion: 2.0.1
+CurrentVersionCode: 21
