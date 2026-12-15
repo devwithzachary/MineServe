@@ -270,9 +270,48 @@ object MineServeAboutData {
 
     val FULL_CHANGELOG_HISTORY: List<PlatformReleaseChangelog> = listOf(
         PlatformReleaseChangelog(
+            version = "v2.0.1",
+            date = "December 15, 2026",
+            initialExpanded = true,
+            highlights = listOf(
+                PlatformChangelogHighlight(
+                    text = "Added an informed-consent confirmation dialog on F-Droid builds before downloading or reinstalling the external Ubuntu Linux runtime and OpenJDK packages, with equally prominent Decline and Download actions.",
+                    platform = ChangelogPlatform.ANDROID
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added a Local Rootfs Import guide showing the detected device architecture, expected Ubuntu Base filename, official releases URL with one-tap copy, and archive requirements before opening the file picker.",
+                    platform = ChangelogPlatform.ANDROID
+                ),
+                PlatformChangelogHighlight(
+                    text = "Added full 32-bit ARM support with bundled native Playit.gg and Bore tunnel agents compiled from source, removing runtime Playit binary downloads on Android.",
+                    platform = ChangelogPlatform.ANDROID
+                ),
+                PlatformChangelogHighlight(
+                    text = "Renamed remaining \"Headless\" labels to \"Web-Only\" across the desktop app, web admin panel, service configs, and Linux installer while keeping existing command-line flags working.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Updated F-Droid builds to hide the Google Play rating button and note that F-Droid users receive app updates through F-Droid.",
+                    platform = ChangelogPlatform.ANDROID
+                ),
+                PlatformChangelogHighlight(
+                    text = "Updated core networking, image loading, serialization, and Google Play billing libraries across Android and desktop.",
+                    platform = ChangelogPlatform.ALL
+                ),
+                PlatformChangelogHighlight(
+                    text = "Fixed 32-bit ARM Android devices attempting to install incompatible 64-bit Bedrock emulation or allocate more memory than 32-bit processes support.",
+                    platform = ChangelogPlatform.ANDROID
+                ),
+                PlatformChangelogHighlight(
+                    text = "Fixed stale version wording in the What's New settings description and web admin placeholders.",
+                    platform = ChangelogPlatform.ALL
+                )
+            )
+        ),
+        PlatformReleaseChangelog(
             version = "v2.0.0",
             date = "December 7, 2026",
-            initialExpanded = true,
+            initialExpanded = false,
             highlights = listOf(
                 PlatformChangelogHighlight(
                     text = "Promoted macOS and Windows desktop builds from beta to stable releases alongside Android, Linux, Docker, and the web admin panel.",

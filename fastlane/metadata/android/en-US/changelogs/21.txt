@@ -1,0 +1,10 @@
+What's New
+- Added an informed-consent dialog on F-Droid builds before downloading the Ubuntu runtime.
+- Added a Local Rootfs Import guide showing device architecture, expected filename, and Ubuntu releases link.
+- Added bundled 32-bit ARM Playit.gg and Bore tunnels with no runtime Playit downloads.
+
+What's Changed
+- Renamed "Headless" labels to "Web-Only" and updated core libraries.
+
+What's Fixed
+- Fixed 32-bit ARM RAM limits and Bedrock checks.
