@@ -23,8 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
+import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.devwithzachary.mineserve.model.getPlayerAvatarFallbackUrl
 import com.devwithzachary.mineserve.model.getPlayerAvatarUrl
 import com.devwithzachary.mineserve.ui.theme.EmeraldPrimary
