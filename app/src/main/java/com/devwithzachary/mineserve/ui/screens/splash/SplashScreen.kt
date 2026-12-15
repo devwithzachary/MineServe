@@ -36,6 +36,10 @@ import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,12 +47,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.devwithzachary.mineserve.BuildConfig
 import com.devwithzachary.mineserve.R
 import com.devwithzachary.mineserve.designsystem.assets.MineServeBrandAssets
 import com.devwithzachary.mineserve.designsystem.components.MineServeCard
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeColors
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
+import com.devwithzachary.mineserve.engine.RootfsManager
 import com.devwithzachary.mineserve.engine.RootfsSetupState
+import com.devwithzachary.mineserve.ui.components.ExternalRuntimeConsentDialog
+import com.devwithzachary.mineserve.ui.components.ImportLocalRootfsDialog
 import com.devwithzachary.mineserve.ui.components.NotificationPermissionCard
 import com.devwithzachary.mineserve.ui.theme.LayoutManager
 
@@ -65,6 +73,17 @@ fun SplashScreen(
     val scrollState = rememberScrollState()
     val extColors = LocalMineServeColors.current
     val monoFont = LocalMineServeMonoFontFamily.current
+    val expectedRootfs = remember { RootfsManager.getExpectedRootfsInfo() }
+    var showExternalDownloadConsent by remember { mutableStateOf(false) }
+    var showImportRootfsGuide by remember { mutableStateOf(false) }
+
+    val requestStartSetup: () -> Unit = {
+        if (BuildConfig.IS_PLAY_STORE) {
+            onStartSetup()
+        } else {
+            showExternalDownloadConsent = true
+        }
+    }
 
     val localRootfsPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -149,7 +168,7 @@ fun SplashScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Button(
-                                    onClick = onStartSetup,
+                                    onClick = requestStartSetup,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -166,7 +185,7 @@ fun SplashScreen(
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 FilledTonalButton(
-                                    onClick = { localRootfsPicker.launch(arrayOf("application/gzip", "application/x-gzip", "*/*")) },
+                                    onClick = { showImportRootfsGuide = true },
                                     colors = ButtonDefaults.filledTonalButtonColors(
                                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -177,10 +196,21 @@ fun SplashScreen(
                                     Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Import Local Rootfs (.tar.gz)",
+                                        text = stringResource(R.string.splash_import_local_rootfs_btn),
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = stringResource(
+                                        R.string.splash_import_local_rootfs_hint,
+                                        expectedRootfs.ubuntuArch
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
                     }
@@ -319,7 +349,7 @@ fun SplashScreen(
 
                             Spacer(modifier = Modifier.height(16.dp))
                             Button(
-                                onClick = onStartSetup,
+                                onClick = requestStartSetup,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -334,7 +364,7 @@ fun SplashScreen(
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             FilledTonalButton(
-                                onClick = { localRootfsPicker.launch(arrayOf("application/gzip", "application/x-gzip", "*/*")) },
+                                onClick = { showImportRootfsGuide = true },
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -345,7 +375,7 @@ fun SplashScreen(
                                 Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Import Local Rootfs (.tar.gz)",
+                                    text = stringResource(R.string.splash_import_local_rootfs_btn),
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -386,6 +416,33 @@ fun SplashScreen(
                 }
             }
         }
+    }
+
+    if (showExternalDownloadConsent) {
+        ExternalRuntimeConsentDialog(
+            title = stringResource(R.string.runtime_consent_title),
+            acceptLabel = stringResource(R.string.runtime_consent_accept_btn),
+            onAccept = {
+                showExternalDownloadConsent = false
+                onStartSetup()
+            },
+            onDecline = {
+                showExternalDownloadConsent = false
+            }
+        )
+    }
+
+    if (showImportRootfsGuide) {
+        ImportLocalRootfsDialog(
+            expectedRootfs = expectedRootfs,
+            onChooseFile = {
+                showImportRootfsGuide = false
+                localRootfsPicker.launch(arrayOf("application/gzip", "application/x-gzip", "*/*"))
+            },
+            onDismiss = {
+                showImportRootfsGuide = false
+            }
+        )
     }
 }
 

@@ -190,8 +190,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         refreshData()
 
-        if (rootfsManager.hasIncompleteSetup()) {
-            startRootfsSetup(forceReinstall = false)
+        if (rootfsManager.hasIncompleteSetup() && (BuildConfig.IS_PLAY_STORE || rootfsManager.hasExternalDownloadConsent())) {
+            startRootfsSetup(forceReinstall = false, recordConsent = false)
         }
 
         if (!BuildConfig.IS_PLAY_STORE && updatePreferences.isCheckGitHubUpdatesEnabled) {
@@ -236,7 +236,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startRootfsSetup(forceReinstall: Boolean = false) {
+    fun startRootfsSetup(forceReinstall: Boolean = false, recordConsent: Boolean = true) {
+        if (recordConsent) {
+            rootfsManager.recordExternalDownloadConsent()
+        }
         viewModelScope.launch {
             rootfsManager.performRootfsSetup(javaRuntimeManager, forceReinstall = forceReinstall) {
                 refreshData()

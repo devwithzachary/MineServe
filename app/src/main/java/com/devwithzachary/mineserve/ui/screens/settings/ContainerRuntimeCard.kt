@@ -28,10 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.devwithzachary.mineserve.BuildConfig
 import com.devwithzachary.mineserve.R
 import com.devwithzachary.mineserve.designsystem.components.MineServeDialog
 import com.devwithzachary.mineserve.designsystem.components.MineServeSettingsGroup
 import com.devwithzachary.mineserve.designsystem.components.MineServeTableMonoText
+import com.devwithzachary.mineserve.ui.components.ExternalRuntimeConsentDialog
 import java.util.Locale
 
 @Composable
@@ -120,23 +122,36 @@ fun ContainerRuntimeCard(
     }
 
     if (showConfirmReinstall) {
-        MineServeDialog(
-            onDismissRequest = { showConfirmReinstall = false },
-            title = stringResource(R.string.settings_reinstall_runtime_btn),
-            confirmLabel = "Reinstall",
-            onConfirm = {
-                showConfirmReinstall = false
-                onReinstallRuntime()
-            },
-            dismissLabel = stringResource(R.string.cancel),
-            icon = Icons.Rounded.Download,
-            isDestructive = true
-        ) {
-            Text(
-                text = "Reinstalling the Ubuntu Linux container will refresh the PRoot rootfs environment. Server worlds and files are preserved.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        if (!BuildConfig.IS_PLAY_STORE) {
+            ExternalRuntimeConsentDialog(
+                title = stringResource(R.string.runtime_consent_reinstall_title),
+                acceptLabel = stringResource(R.string.runtime_consent_reinstall_btn),
+                additionalNote = stringResource(R.string.runtime_consent_reinstall_note),
+                onAccept = {
+                    showConfirmReinstall = false
+                    onReinstallRuntime()
+                },
+                onDecline = { showConfirmReinstall = false }
             )
+        } else {
+            MineServeDialog(
+                onDismissRequest = { showConfirmReinstall = false },
+                title = stringResource(R.string.settings_reinstall_runtime_btn),
+                confirmLabel = "Reinstall",
+                onConfirm = {
+                    showConfirmReinstall = false
+                    onReinstallRuntime()
+                },
+                dismissLabel = stringResource(R.string.cancel),
+                icon = Icons.Rounded.Download,
+                isDestructive = true
+            ) {
+                Text(
+                    text = "Reinstalling the Ubuntu Linux container will refresh the PRoot rootfs environment. Server worlds and files are preserved.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

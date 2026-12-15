@@ -41,6 +41,14 @@ sealed class RootfsSetupState {
     data class Error(val message: String, val logs: List<String> = emptyList()) : RootfsSetupState()
 }
 
+data class ExpectedRootfsInfo(
+    val ubuntuArch: String,
+    val androidAbi: String,
+    val fileName: String,
+    val releasesUrl: String,
+    val directDownloadUrl: String
+)
+
 internal data class AptProgressSnapshot(
     val percent: Int,
     val statusMessage: String
@@ -209,8 +217,10 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
     companion object {
         private const val TAG = "RootfsManager"
         private const val KEY_PART_URL = "rootfs_part_url"
+        private const val KEY_EXTERNAL_DOWNLOAD_CONSENT = "external_runtime_download_consent"
 
         // Official Ubuntu 24.04 LTS (Noble) Base images
+        private const val UBUNTU_24_RELEASES_URL = "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/"
         private const val UBUNTU_24_ARM64 = "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.4-base-arm64.tar.gz"
         private const val UBUNTU_24_AMD64 = "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.4-base-amd64.tar.gz"
         private const val UBUNTU_24_ARMHF = "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.4-base-armhf.tar.gz"
@@ -219,6 +229,24 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
         private const val UBUNTU_22_ARM64 = "https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/ubuntu-base-22.04.5-base-arm64.tar.gz"
         private const val UBUNTU_22_AMD64 = "https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/ubuntu-base-22.04.5-base-amd64.tar.gz"
         private const val UBUNTU_22_ARMHF = "https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/ubuntu-base-22.04.5-base-armhf.tar.gz"
+
+        fun getExpectedRootfsInfo(
+            abi: String = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
+        ): ExpectedRootfsInfo {
+            val (ubuntuArch, directUrl) = when {
+                abi.contains("arm64") -> "arm64" to UBUNTU_24_ARM64
+                abi.contains("x86_64") -> "amd64" to UBUNTU_24_AMD64
+                abi.contains("armeabi") || abi.contains("armv7") -> "armhf" to UBUNTU_24_ARMHF
+                else -> "arm64" to UBUNTU_24_ARM64
+            }
+            return ExpectedRootfsInfo(
+                ubuntuArch = ubuntuArch,
+                androidAbi = abi,
+                fileName = directUrl.substringAfterLast('/'),
+                releasesUrl = UBUNTU_24_RELEASES_URL,
+                directDownloadUrl = directUrl
+            )
+        }
     }
 
     private val prefs = context.getSharedPreferences("mineserve_rootfs_prefs", Context.MODE_PRIVATE)
@@ -248,6 +276,13 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
 
     fun refreshInstalledState() {
         _isInstalled.value = isInstalled()
+    }
+
+    fun hasExternalDownloadConsent(): Boolean =
+        prefs.getBoolean(KEY_EXTERNAL_DOWNLOAD_CONSENT, false)
+
+    fun recordExternalDownloadConsent() {
+        prefs.edit().putBoolean(KEY_EXTERNAL_DOWNLOAD_CONSENT, true).apply()
     }
 
     suspend fun performRootfsSetup(
