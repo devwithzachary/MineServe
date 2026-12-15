@@ -17,7 +17,7 @@ Key Features:
   - Bedrock Dedicated Server (Beta): Official Mojang Bedrock server (native x86_64, qemu-user on ARM64).
   - Velocity & BungeeCord: Link multiple backend servers into one proxy network.
 
-* Isolated Java Runtimes: Automatically downloads OpenJDK 8, 17, 21, and 25 with resumable downloads and local .jar / .tar.gz imports.
+* Isolated Java Runtimes: Installs OpenJDK 8, 17, 21, and 25 on user request with resumable downloads and local .jar / .tar.gz imports.
 
 * Multi-User Web Remote Admin: Manage live SSE console logs, browser file editor (drag-and-drop upload and .zip extraction), RBAC team accounts (Owner, Admin, Moderator, Viewer), Audit Log with CSV export, players, backups, plugins/mods, world tools, Squaremap live map, and performance charts.
 
@@ -33,7 +33,7 @@ Key Features:
 Network Access & External Downloads:
 To run dedicated Minecraft servers on Android, MineServe connects to external services:
 * Server Software: Official Mojang manifests/binaries, PaperMC, Purpur, Fabric, Forge, NeoForge, and BungeeCord builds.
-* Container Environment: Minimal Ubuntu rootfs and Adoptium OpenJDK runtimes (Java 8, 17, 21, 25).
+* Container Environment: Minimal Ubuntu rootfs and Ubuntu OpenJDK packages (Java 8, 17, 21, 25).
 * Tunnel & Cloud Services: bore.pub, Playit.gg, or optional MineServe Cloud (api.mineserve.app & Cloudflare R2) when enabled.
 * Community Content: Modrinth REST APIs for plugins, mods, and modpacks, plus Minotar and mc-heads.net for player avatars.
 * Application Updates: Optional version checks against GitHub Releases API (disabled by default; configurable in Settings).

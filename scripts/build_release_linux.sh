@@ -160,6 +160,7 @@ docker run --rm \
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.99.0 --profile minimal >/dev/null
             export PATH="$HOME/.cargo/bin:$PATH"
         fi
+        rustup default 1.99.0 >/dev/null
         rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android >/dev/null
 
         if [ ! -d "/opt/android-sdk/ndk/28.2.13676358" ]; then

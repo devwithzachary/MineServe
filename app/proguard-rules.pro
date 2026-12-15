@@ -32,7 +32,3 @@
 
 # Compose ships its own consumer ProGuard rules; only suppress optional tooling warnings
 -dontwarn androidx.compose.**
-
-# Google Play Billing rules (for Play Store builds)
--dontwarn com.android.billingclient.**
--keep class com.android.vending.billing.** { *; }

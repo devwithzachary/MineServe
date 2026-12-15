@@ -69,7 +69,6 @@ fun AboutScreen(
     val monoFont = LocalMineServeMonoFontFamily.current
 
     val websiteUrl = stringResource(R.string.about_website_url)
-    val playstoreUrl = stringResource(R.string.about_playstore_url)
     val discordUrl = stringResource(R.string.about_discord_url)
     val patreonUrl = stringResource(R.string.credits_patreon_url)
     val buymeacoffeeUrl = stringResource(R.string.credits_buymeacoffee_url)
@@ -400,18 +399,21 @@ fun AboutScreen(
                         }
                     }
 
-                    FilledTonalButton(
-                        onClick = { uriHandler.openUri(playstoreUrl) },
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        shape = ShapeDefaults.Small,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Rounded.Star, contentDescription = null, tint = extColors.warning, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.about_rate_playstore), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+                    if (BuildConfig.IS_PLAY_STORE) {
+                        val playstoreUrl = stringResource(R.string.about_playstore_url)
+                        FilledTonalButton(
+                            onClick = { uriHandler.openUri(playstoreUrl) },
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            shape = ShapeDefaults.Small,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Star, contentDescription = null, tint = extColors.warning, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.about_rate_playstore), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+                        }
                     }
 
                     FilledTonalButton(

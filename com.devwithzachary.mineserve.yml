@@ -39,6 +39,8 @@ Builds:
       - sed -i -e '/com\.android\.billingclient/d' build.gradle.kts
     scandelete:
       - app/src/main/jniLibs
+      - app/src/playstore
+      - app/proguard-playstore.pro
       - external/playit-agent/build-scripts/jsign-5.0.jar
     build: ../scripts/build_native_libs.sh $$NDK$$
     ndk: 28.2.13676358

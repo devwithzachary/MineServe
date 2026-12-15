@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.devwithzachary.mineserve.api.GitHubRelease
 import com.devwithzachary.mineserve.designsystem.components.MineServeUpdateDialog
@@ -78,6 +79,12 @@ fun GitHubUpdateDialog(
                             "2. Uninstall the Play Store version.\n" +
                             "3. Install the GitHub APK (future GitHub updates will install in place without uninstalling).",
                         style = MaterialTheme.typography.bodySmall
+                    )
+
+                    Text(
+                        text = "F-Droid users receive updates directly through F-Droid.",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

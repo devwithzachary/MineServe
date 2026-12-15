@@ -39,6 +39,7 @@
     <string name="runtime_import_url_copied_toast">Copied Ubuntu releases URL to clipboard</string>
     <string name="runtime_import_format_note">Use a rootfs .tar.gz archive containing Linux system folders (etc, usr, bin, dpkg), not a .iso or .img disk image.</string>
     <string name="runtime_import_java_note">If OpenJDK 21 is already bundled in your archive, setup finishes offline. Otherwise, MineServe installs openjdk-21-jre-headless via Ubuntu APT after extraction.</string>
+    <string name="runtime_import_java_note_fdroid">If OpenJDK 21 is already bundled in your archive, setup finishes offline. Otherwise, MineServe installs openjdk-21-jre-headless via Ubuntu APT after extraction, which downloads external binaries outside F-Droid\'s verification checks.</string>
     <string name="runtime_import_choose_file_btn">Choose File</string>
     <string name="runtime_consent_title">Download External Runtime?</string>
     <string name="runtime_consent_reinstall_title">Reinstall External Runtime?</string>

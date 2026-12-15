@@ -394,7 +394,7 @@ fun AppSettingsScreen(
                     HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
                     MineServePreferenceRow(
                         title = "Check for GitHub Releases",
-                        subtitle = "Notify when new updates are published to GitHub.",
+                        subtitle = "Notify when new updates are published to GitHub. F-Droid users receive updates through F-Droid.",
                         checked = isCheckGitHubUpdatesEnabled,
                         onCheckedChange = onToggleCheckGitHubUpdates,
                         icon = Icons.Rounded.Update

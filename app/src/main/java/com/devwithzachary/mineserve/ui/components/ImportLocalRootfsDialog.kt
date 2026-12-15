@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.devwithzachary.mineserve.BuildConfig
 import com.devwithzachary.mineserve.R
 import com.devwithzachary.mineserve.designsystem.theme.LocalMineServeMonoFontFamily
 import com.devwithzachary.mineserve.engine.ExpectedRootfsInfo
@@ -157,7 +158,13 @@ fun ImportLocalRootfsDialog(
                 )
 
                 Text(
-                    text = stringResource(R.string.runtime_import_java_note),
+                    text = stringResource(
+                        if (BuildConfig.IS_PLAY_STORE) {
+                            R.string.runtime_import_java_note
+                        } else {
+                            R.string.runtime_import_java_note_fdroid
+                        }
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth()

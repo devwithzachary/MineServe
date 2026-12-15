@@ -60,7 +60,14 @@ android {
                     signingConfig = releaseConfig
                 }
             }
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            val proguardRuleFiles = mutableListOf<Any>(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (isPlayStoreBuild) {
+                proguardRuleFiles.add("proguard-playstore.pro")
+            }
+            proguardFiles(*proguardRuleFiles.toTypedArray())
         }
     }
 
