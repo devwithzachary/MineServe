@@ -33,7 +33,7 @@ class GitHubUpdateChecker(
                     return@withContext UpdateCheckResult.Error("GitHub API HTTP error: ${resp.code}")
                 }
 
-                val body = resp.body?.string() ?: return@withContext UpdateCheckResult.Error("Empty response from GitHub")
+                val body = resp.body.string()
                 val obj = json.parseToJsonElement(body).jsonObject
 
                 val tagName = obj["tag_name"]?.jsonPrimitive?.contentOrNull ?: ""

@@ -243,7 +243,7 @@ class MineServeCloudManager(context: Context) {
                 .build()
             MineServeHttpClient.newCall(req).execute().use { resp ->
                 if (resp.isSuccessful) {
-                    val body = resp.body?.string().orEmpty()
+                    val body = resp.body.string().orEmpty()
                     val res = json.decodeFromString<DeviceLinkResponse>(body)
                     prefs.edit()
                         .putString(KEY_AUTH_TOKEN, res.token)
@@ -277,7 +277,7 @@ class MineServeCloudManager(context: Context) {
                 .build()
             MineServeHttpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    val err = parseErrorMessage(resp.body?.string().orEmpty(), resp.code)
+                    val err = parseErrorMessage(resp.body.string().orEmpty(), resp.code)
                     return@withContext Result.failure(IllegalStateException(err))
                 }
             }
@@ -300,7 +300,7 @@ class MineServeCloudManager(context: Context) {
                 .post(reqJson.toRequestBody(jsonMediaType))
                 .build()
             val authRes = MineServeHttpClient.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (!resp.isSuccessful) {
                     val err = parseErrorMessage(body, resp.code)
                     return@withContext Result.failure(IllegalStateException(err))
@@ -317,7 +317,7 @@ class MineServeCloudManager(context: Context) {
                     .build()
                 MineServeHttpClient.newCall(linkReq).execute().use { linkResp ->
                     if (linkResp.isSuccessful) {
-                        json.decodeFromString<DeviceLinkResponse>(linkResp.body?.string().orEmpty())
+                        json.decodeFromString<DeviceLinkResponse>(linkResp.body.string().orEmpty())
                     } else {
                         authRes
                     }
@@ -361,7 +361,7 @@ class MineServeCloudManager(context: Context) {
                 .post(reqJson.toRequestBody(jsonMediaType))
                 .build()
             MineServeHttpClient.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (!resp.isSuccessful) {
                     val err = parseErrorMessage(body, resp.code)
                     return@withContext Result.failure(IllegalStateException(err))
@@ -410,7 +410,7 @@ class MineServeCloudManager(context: Context) {
                 .build()
 
             MineServeHttpClient.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (resp.code == 401) {
                     signOut()
                     _state.value = CloudAccountState(
@@ -486,7 +486,7 @@ class MineServeCloudManager(context: Context) {
                 .build()
 
             val uploadMeta = MineServeHttpClient.newCall(urlReq).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (resp.code == 401) {
                     signOut()
                     return@withContext Result.failure(IllegalStateException("MineServe Cloud session expired. Please sign in again."))
@@ -543,7 +543,7 @@ class MineServeCloudManager(context: Context) {
                 .build()
 
             MineServeHttpClient.newCall(confirmReq).execute().use { confirmResp ->
-                val body = confirmResp.body?.string().orEmpty()
+                val body = confirmResp.body.string().orEmpty()
                 if (!confirmResp.isSuccessful) {
                     return@withContext Result.failure(IllegalStateException(parseErrorMessage(body, confirmResp.code)))
                 }
@@ -567,7 +567,7 @@ class MineServeCloudManager(context: Context) {
                 .get()
                 .build()
             MineServeHttpClient.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (resp.code == 401) {
                     signOut()
                     return@withContext Result.failure(IllegalStateException("MineServe Cloud session expired. Please sign in again."))
@@ -603,7 +603,7 @@ class MineServeCloudManager(context: Context) {
                 .get()
                 .build()
             val downloadMeta = MineServeHttpClient.newCall(urlReq).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (resp.code == 401) {
                     signOut()
                     return@withContext Result.failure(IllegalStateException("MineServe Cloud session expired. Please sign in again."))
@@ -622,7 +622,6 @@ class MineServeCloudManager(context: Context) {
                     )
                 }
                 val body = dlResp.body
-                    ?: return@withContext Result.failure(IllegalStateException("Empty response body from cloud storage"))
                 val totalBytes = body.contentLength()
                 destFile.parentFile?.mkdirs()
                 val tmpFile = File(destFile.parentFile, "${destFile.name}.tmp")
@@ -666,7 +665,7 @@ class MineServeCloudManager(context: Context) {
                 .delete()
                 .build()
             MineServeHttpClient.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (resp.code == 401) {
                     signOut()
                     return@withContext Result.failure(IllegalStateException("MineServe Cloud session expired. Please sign in again."))
@@ -711,7 +710,7 @@ class MineServeCloudManager(context: Context) {
                 .post(reqJson.toRequestBody(jsonMediaType))
                 .build()
             MineServeHttpClient.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (resp.code == 401) {
                     signOut()
                     return@withContext Result.failure(IllegalStateException("MineServe Cloud session expired. Please sign in again."))
@@ -738,7 +737,7 @@ class MineServeCloudManager(context: Context) {
                 .delete()
                 .build()
             MineServeHttpClient.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (resp.code == 401) {
                     signOut()
                     return@withContext Result.failure(IllegalStateException("MineServe Cloud session expired. Please sign in again."))

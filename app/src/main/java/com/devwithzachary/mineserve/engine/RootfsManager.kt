@@ -611,7 +611,7 @@ class RootfsManager(private val context: Context, private val pRootEngine: PRoot
                             emitLog("Resumed archive already complete (${archiveFile.length() / (1024 * 1024)} MB)")
                         } else if (response.isSuccessful) {
                             val isPartial = response.code == 206 && existingBytes > 0L
-                            val body = response.body ?: throw IOException("Empty response body from $downloadUrl")
+                            val body = response.body
                             val remainingLength = body.contentLength()
                             val startOffset = if (isPartial) existingBytes else 0L
                             val totalLength = if (remainingLength > 0) startOffset + remainingLength else -1L

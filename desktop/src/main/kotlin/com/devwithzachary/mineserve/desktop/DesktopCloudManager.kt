@@ -168,7 +168,7 @@ class DesktopCloudManager(
                 .build()
             MineServeHttpClient.client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    val err = parseError(resp.body?.string().orEmpty(), resp.code)
+                    val err = parseError(resp.body.string().orEmpty(), resp.code)
                     return@withContext Result.failure(IllegalStateException(err))
                 }
             }
@@ -191,7 +191,7 @@ class DesktopCloudManager(
                 .post(payload.toRequestBody(JSON_MEDIA))
                 .build()
             val verifyJson = MineServeHttpClient.client.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (!resp.isSuccessful) {
                     return@withContext Result.failure(IllegalStateException(parseError(body, resp.code)))
                 }
@@ -213,7 +213,7 @@ class DesktopCloudManager(
                     .build()
                 MineServeHttpClient.client.newCall(linkReq).execute().use { linkResp ->
                     if (linkResp.isSuccessful) {
-                        val linked = JSONObject(linkResp.body?.string().orEmpty())
+                        val linked = JSONObject(linkResp.body.string().orEmpty())
                         linked.optString("token", "").takeIf { it.isNotBlank() }?.let { finalToken = it }
                         linked.optJSONObject("user")?.let { finalUser = it }
                     }
@@ -237,7 +237,7 @@ class DesktopCloudManager(
                 .get()
                 .build()
             MineServeHttpClient.client.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (resp.code == 401) {
                     signOut()
                     return@withContext false
@@ -280,7 +280,7 @@ class DesktopCloudManager(
                 .post(payload.toRequestBody(JSON_MEDIA))
                 .build()
             MineServeHttpClient.client.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (resp.code == 401) {
                     signOut()
                     return@withContext Result.failure(IllegalStateException("MineServe Cloud session expired. Please sign in again."))
@@ -328,7 +328,7 @@ class DesktopCloudManager(
                 .get()
                 .build()
             MineServeHttpClient.client.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (resp.code == 401) {
                     signOut()
                     return@withContext Result.failure(IllegalStateException("MineServe Cloud session expired."))
@@ -367,7 +367,7 @@ class DesktopCloudManager(
                 .post(initPayload.toRequestBody(JSON_MEDIA))
                 .build()
             val uploadMeta = MineServeHttpClient.client.newCall(initReq).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (!resp.isSuccessful) return@withContext Result.failure(IllegalStateException(parseError(body, resp.code)))
                 JSONObject(body)
             }
@@ -389,7 +389,7 @@ class DesktopCloudManager(
                 .post("{}".toRequestBody(JSON_MEDIA))
                 .build()
             MineServeHttpClient.client.newCall(confirmReq).execute().use { confirmResp ->
-                val body = confirmResp.body?.string().orEmpty()
+                val body = confirmResp.body.string().orEmpty()
                 if (!confirmResp.isSuccessful) return@withContext Result.failure(IllegalStateException(parseError(body, confirmResp.code)))
             }
             refreshProfile()
@@ -408,14 +408,14 @@ class DesktopCloudManager(
                 .get()
                 .build()
             val dlUrl = MineServeHttpClient.client.newCall(urlReq).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (!resp.isSuccessful) return@withContext Result.failure(IllegalStateException(parseError(body, resp.code)))
                 JSONObject(body).getString("downloadUrl")
             }
             val dlReq = Request.Builder().url(dlUrl).get().build()
             MineServeHttpClient.client.newCall(dlReq).execute().use { dlResp ->
                 if (!dlResp.isSuccessful) return@withContext Result.failure(IllegalStateException("Cloud download failed (HTTP ${dlResp.code})"))
-                val body = dlResp.body ?: return@withContext Result.failure(IllegalStateException("Empty cloud backup body"))
+                val body = dlResp.body
                 destFile.parentFile?.mkdirs()
                 FileOutputStream(destFile).use { out -> body.byteStream().copyTo(out) }
             }
@@ -434,7 +434,7 @@ class DesktopCloudManager(
                 .delete()
                 .build()
             MineServeHttpClient.client.newCall(req).execute().use { resp ->
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body.string().orEmpty()
                 if (!resp.isSuccessful) return@withContext Result.failure(IllegalStateException(parseError(body, resp.code)))
             }
             refreshProfile()

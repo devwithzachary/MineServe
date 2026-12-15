@@ -169,7 +169,7 @@ fun DesktopLiveMapTab(
                     val req = MineServeHttpClient.newRequestBuilder("$localLoopbackUrl/tiles/settings.json").get().build()
                     MineServeHttpClient.client.newCall(req).execute().use { resp ->
                         if (resp.isSuccessful) {
-                            val json = JSONObject(resp.body?.string().orEmpty())
+                            val json = JSONObject(resp.body.string().orEmpty())
                             val worldsArr = json.optJSONArray("worlds")
                             if (worldsArr != null && worldsArr.length() > 0) {
                                 val parsed = mutableListOf<String>()
@@ -191,7 +191,7 @@ fun DesktopLiveMapTab(
                         val pReq = MineServeHttpClient.newRequestBuilder("$localLoopbackUrl/tiles/$targetWorld/players.json").get().build()
                         MineServeHttpClient.client.newCall(pReq).execute().use { resp ->
                             if (resp.isSuccessful) {
-                                val json = JSONObject(resp.body?.string().orEmpty())
+                                val json = JSONObject(resp.body.string().orEmpty())
                                 val pArr = json.optJSONArray("players")
                                 val markers = mutableListOf<SquaremapPlayerMarker>()
                                 if (pArr != null) {
@@ -246,8 +246,8 @@ fun DesktopLiveMapTab(
                             val req = MineServeHttpClient.newRequestBuilder(url).get().build()
                             MineServeHttpClient.client.newCall(req).execute().use { resp ->
                                 if (resp.isSuccessful) {
-                                    val bytes = resp.body?.bytes()
-                                    if (bytes != null && bytes.isNotEmpty()) {
+                                    val bytes = resp.body.bytes()
+                                    if (bytes.isNotEmpty()) {
                                         ImageIO.read(ByteArrayInputStream(bytes))?.toComposeImageBitmap()
                                     } else {
                                         null

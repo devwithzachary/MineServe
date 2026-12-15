@@ -25,7 +25,7 @@ class MojangApiClient(
             val req = MineServeHttpClient.newGetRequest(MANIFEST_URL)
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext emptyList()
-                val body = resp.body?.string() ?: return@withContext emptyList()
+                val body = resp.body.string()
                 val obj = json.parseToJsonElement(body).jsonObject
                 val versions = obj["versions"]?.jsonArray ?: return@withContext emptyList()
 
@@ -47,7 +47,7 @@ class MojangApiClient(
             val req = MineServeHttpClient.newGetRequest(MANIFEST_URL)
             val versionUrl = client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
-                val body = resp.body?.string() ?: return@use null
+                val body = resp.body.string()
                 val obj = json.parseToJsonElement(body).jsonObject
                 val versions = obj["versions"]?.jsonArray ?: return@use null
 
@@ -63,7 +63,7 @@ class MojangApiClient(
                 val detailReq = MineServeHttpClient.newGetRequest(versionUrl)
                 val officialUrl = client.newCall(detailReq).execute().use { detailResp ->
                     if (!detailResp.isSuccessful) return@use null
-                    val detailBody = detailResp.body?.string() ?: return@use null
+                    val detailBody = detailResp.body.string()
                     val detailObj = json.parseToJsonElement(detailBody).jsonObject
 
                     detailObj["downloads"]?.jsonObject?.get("server")?.jsonObject?.get("url")?.jsonPrimitive?.content

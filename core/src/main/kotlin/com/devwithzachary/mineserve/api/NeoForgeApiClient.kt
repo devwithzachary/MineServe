@@ -24,7 +24,7 @@ class NeoForgeApiClient(
             val req = MineServeHttpClient.newGetRequest(BASE_URL)
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext defaultFallbackVersions()
-                val body = resp.body?.string() ?: return@withContext defaultFallbackVersions()
+                val body = resp.body.string()
                 val obj = json.parseToJsonElement(body).jsonObject
                 val array = obj["versions"]?.jsonArray
                 if (array != null) {

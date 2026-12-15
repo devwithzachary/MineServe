@@ -441,7 +441,7 @@ class DesktopNetworkManager(
         try {
             client.newCall(MineServeHttpClient.newRequestBuilder(url).build()).execute().use { resp ->
                 if (!resp.isSuccessful) throw IllegalStateException("Failed downloading playit agent (HTTP ${resp.code})")
-                val body = resp.body ?: throw IllegalStateException("Empty playit download body")
+                val body = resp.body
                 FileOutputStream(tmp).use { out -> body.byteStream().copyTo(out) }
             }
             if (!isWin) tmp.setExecutable(true, false)

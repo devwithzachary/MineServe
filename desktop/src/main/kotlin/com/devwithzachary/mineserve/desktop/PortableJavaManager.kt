@@ -102,7 +102,7 @@ class PortableJavaManager(
                     if (!resp.isSuccessful) {
                         return@withLock Result.failure(IllegalStateException("Adoptium API returned HTTP ${resp.code} for Java $version ($arch)"))
                     }
-                    val body = resp.body ?: return@withLock Result.failure(IllegalStateException("Empty download body"))
+                    val body = resp.body
                     val total = body.contentLength()
                     body.byteStream().use { input ->
                         FileOutputStream(archiveFile).use { output ->

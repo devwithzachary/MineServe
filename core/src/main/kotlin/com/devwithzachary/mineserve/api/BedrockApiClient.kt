@@ -31,7 +31,7 @@ class BedrockApiClient(
             val req = MineServeHttpClient.newGetRequest(BDS_LINKS_API)
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
-                val body = resp.body?.string() ?: return@withContext null
+                val body = resp.body.string()
                 val root = json.parseToJsonElement(body).jsonObject
                 val links = root["result"]?.jsonObject?.get("links")?.jsonArray ?: return@withContext null
                 for (item in links) {

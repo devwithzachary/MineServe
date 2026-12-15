@@ -29,7 +29,7 @@ class BungeeCordApiClient(
             val req = MineServeHttpClient.newGetRequest(JENKINS_API_URL)
             client.newCall(req).execute().use { resp ->
                 if (resp.isSuccessful) {
-                    val body = resp.body?.string()
+                    val body = resp.body.string()
                     if (!body.isNullOrEmpty()) {
                         val obj = json.parseToJsonElement(body).jsonObject
                         val buildNum = obj["number"]?.jsonPrimitive?.content

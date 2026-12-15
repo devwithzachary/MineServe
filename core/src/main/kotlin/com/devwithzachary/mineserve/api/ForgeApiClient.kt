@@ -115,7 +115,7 @@ class ForgeApiClient(
             val req = MineServeHttpClient.newGetRequest(PROMOTIONS_URL)
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext emptyMap()
-                val body = resp.body?.string() ?: return@withContext emptyMap()
+                val body = resp.body.string()
                 val obj = json.parseToJsonElement(body).jsonObject
                 val promosObj = obj["promos"]?.jsonObject ?: return@withContext emptyMap()
                 val map = promosObj.mapValues { it.value.jsonPrimitive.content }

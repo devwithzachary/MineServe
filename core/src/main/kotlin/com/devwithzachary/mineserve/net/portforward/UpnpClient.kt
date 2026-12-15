@@ -87,8 +87,8 @@ class UpnpClient {
             val req = MineServeHttpClient.newGetRequest(locationUrl)
             val xml = MineServeHttpClient.client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
-                resp.body?.string()
-            } ?: return@withContext null
+                resp.body.string()
+            }
 
             val friendlyName = extractTag(xml, "friendlyName") ?: "UPnP Router"
 
@@ -226,7 +226,7 @@ class UpnpClient {
                     Log.w(TAG, "SOAP HTTP error ${resp.code} for $action")
                     return@withContext null
                 }
-                resp.body?.string()
+                resp.body.string()
             }
         } catch (e: Exception) {
             Log.e(TAG, "SOAP execution error for $action: ${e.message}")

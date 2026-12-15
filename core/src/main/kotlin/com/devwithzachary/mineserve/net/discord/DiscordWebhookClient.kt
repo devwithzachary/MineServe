@@ -176,7 +176,7 @@ object DiscordWebhookClient {
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    val errText = response.body?.string()?.take(200) ?: ""
+                    val errText = response.body.string().take(200)
                     throw IllegalStateException("Discord returned HTTP ${response.code}: $errText")
                 }
             }

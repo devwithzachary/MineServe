@@ -25,7 +25,7 @@ class FabricApiClient(
             val req = MineServeHttpClient.newGetRequest("$BASE_URL/versions/game")
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext DEFAULT_MINECRAFT_FALLBACK_VERSIONS
-                val body = resp.body?.string() ?: return@withContext DEFAULT_MINECRAFT_FALLBACK_VERSIONS
+                val body = resp.body.string()
                 val array = json.parseToJsonElement(body).jsonArray
                 val stableList = array.mapNotNull {
                     val obj = it.jsonObject
@@ -47,7 +47,7 @@ class FabricApiClient(
             val req = MineServeHttpClient.newGetRequest("$BASE_URL/versions/loader")
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext "0.16.10"
-                val body = resp.body?.string() ?: return@withContext "0.16.10"
+                val body = resp.body.string()
                 val array = json.parseToJsonElement(body).jsonArray
                 return@withContext array.firstOrNull()?.jsonObject?.get("version")?.jsonPrimitive?.content ?: "0.16.10"
             }
@@ -62,7 +62,7 @@ class FabricApiClient(
             val req = MineServeHttpClient.newGetRequest("$BASE_URL/versions/installer")
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext "1.0.1"
-                val body = resp.body?.string() ?: return@withContext "1.0.1"
+                val body = resp.body.string()
                 val array = json.parseToJsonElement(body).jsonArray
                 return@withContext array.firstOrNull()?.jsonObject?.get("version")?.jsonPrimitive?.content ?: "1.0.1"
             }

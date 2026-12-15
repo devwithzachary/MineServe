@@ -139,7 +139,7 @@ class ModpackInstaller {
                         val req = MineServeHttpClient.newGetRequest(downloadUrl)
                         MineServeHttpClient.client.newCall(req).execute().use { resp ->
                             if (resp.isSuccessful) {
-                                val body = resp.body ?: return@use
+                                val body = resp.body
                                 body.byteStream().use { input ->
                                     FileOutputStream(targetFile).use { output ->
                                         input.copyTo(output)

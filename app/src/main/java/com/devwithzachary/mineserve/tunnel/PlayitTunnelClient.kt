@@ -389,7 +389,7 @@ class PlayitTunnelClient(
 
             MineServeHttpClient.newCall(request).execute().use { response ->
                 if (response.isSuccessful) {
-                    val responseText = response.body?.string() ?: return@withContext null
+                    val responseText = response.body.string()
                     return@withContext parsePlayitRunData(responseText)
                 }
             }

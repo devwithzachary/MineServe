@@ -25,7 +25,7 @@ class PurpurApiClient(
             val req = MineServeHttpClient.newGetRequest(BASE_URL)
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext DEFAULT_MINECRAFT_FALLBACK_VERSIONS
-                val body = resp.body?.string() ?: return@withContext DEFAULT_MINECRAFT_FALLBACK_VERSIONS
+                val body = resp.body.string()
                 val obj = json.parseToJsonElement(body).jsonObject
                 val versionsArray = obj["versions"]?.jsonArray
                 if (versionsArray != null) {
@@ -48,7 +48,7 @@ class PurpurApiClient(
             val req = MineServeHttpClient.newGetRequest("$BASE_URL/$version")
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext Pair("latest", getDownloadUrl(version))
-                val body = resp.body?.string() ?: return@withContext Pair("latest", getDownloadUrl(version))
+                val body = resp.body.string()
                 val obj = json.parseToJsonElement(body).jsonObject
                 val latestBuild = obj["builds"]?.jsonObject?.get("latest")?.jsonPrimitive?.content
                 if (!latestBuild.isNullOrBlank()) {

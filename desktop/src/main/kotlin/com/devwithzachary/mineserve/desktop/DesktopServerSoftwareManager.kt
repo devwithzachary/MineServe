@@ -56,7 +56,7 @@ class DesktopServerSoftwareManager(
             if (!resp.isSuccessful) {
                 throw IllegalStateException("Download failed with HTTP ${resp.code} from $url")
             }
-            val body = resp.body ?: throw IllegalStateException("Empty download response")
+            val body = resp.body
             val total = body.contentLength()
             body.byteStream().use { input ->
                 FileOutputStream(destFile).use { output ->

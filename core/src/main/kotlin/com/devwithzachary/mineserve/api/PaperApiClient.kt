@@ -25,7 +25,7 @@ class PaperApiClient(
             val req = MineServeHttpClient.newGetRequest("$V3_BASE_URL/projects/$project")
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext DEFAULT_MINECRAFT_FALLBACK_VERSIONS
-                val body = resp.body?.string() ?: return@withContext DEFAULT_MINECRAFT_FALLBACK_VERSIONS
+                val body = resp.body.string()
                 val obj = json.parseToJsonElement(body).jsonObject
 
                 // In v3, "versions" is a map of major version to list of patch versions
@@ -64,7 +64,7 @@ class PaperApiClient(
             val req = MineServeHttpClient.newGetRequest("$V3_BASE_URL/projects/$project/versions/$version")
             client.newCall(req).execute().use { resp ->
                 if (resp.isSuccessful) {
-                    val body = resp.body?.string()
+                    val body = resp.body.string()
                     if (!body.isNullOrEmpty()) {
                         val obj = json.parseToJsonElement(body).jsonObject
                         val buildsArray = obj["builds"]?.jsonArray
@@ -75,7 +75,7 @@ class PaperApiClient(
                             val buildReq = MineServeHttpClient.newGetRequest("$V3_BASE_URL/projects/$project/versions/$version/builds/$latestBuild")
                             client.newCall(buildReq).execute().use { buildResp ->
                                 if (buildResp.isSuccessful) {
-                                    val buildBody = buildResp.body?.string()
+                                    val buildBody = buildResp.body.string()
                                     if (!buildBody.isNullOrEmpty()) {
                                         val buildObj = json.parseToJsonElement(buildBody).jsonObject
                                         val downloads = buildObj["downloads"]?.jsonObject

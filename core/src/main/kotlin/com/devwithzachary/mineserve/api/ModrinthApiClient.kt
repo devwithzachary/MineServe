@@ -143,7 +143,7 @@ class ModrinthApiClient(
                     Log.w(TAG, "Search HTTP error: ${resp.code}")
                     return@withContext emptyList()
                 }
-                val body = resp.body?.string() ?: return@withContext emptyList()
+                val body = resp.body.string()
                 val obj = json.parseToJsonElement(body).jsonObject
                 val hits = obj["hits"]?.jsonArray ?: return@withContext emptyList()
 
@@ -186,7 +186,7 @@ class ModrinthApiClient(
             val req = MineServeHttpClient.newGetRequest(url)
             val details = client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
-                val body = resp.body?.string() ?: return@withContext null
+                val body = resp.body.string()
                 val obj = json.parseToJsonElement(body).jsonObject
 
                 val id = obj["id"]?.jsonPrimitive?.contentOrNull ?: projectIdOrSlug
@@ -240,7 +240,7 @@ class ModrinthApiClient(
             val req = MineServeHttpClient.newGetRequest(url)
             val versionsArray = client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
-                val body = resp.body?.string() ?: return@withContext null
+                val body = resp.body.string()
                 json.parseToJsonElement(body).jsonArray
             }
 

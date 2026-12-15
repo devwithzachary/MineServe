@@ -122,7 +122,7 @@ class ServerSoftwareManager(
                 throw IOException("Server returned HTTP ${response.code} for $fileUrl")
             }
             val isPartial = response.code == 206 && existingBytes > 0L
-            val body = response.body ?: throw IOException("Empty response body from $fileUrl")
+            val body = response.body
             val remainingLength = body.contentLength()
             val startOffset = if (isPartial) existingBytes else 0L
             val totalLength = if (remainingLength > 0) startOffset + remainingLength else -1L
